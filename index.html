@@ -3382,6 +3382,19 @@ function settleBless3(){
   }).catch(function(){}).then(function(){ blessing3=false; });
   return true;
 }
+/* ── towers catch it ──  once (fixes/towersick1), 28 Nov: the gods say in the chat that sparing towers was a silly rule */
+var towerSick=false;
+function settleTowerSick(){
+  if(!online||towerSick||!G||!G.players||dirty||ELIM||!boardFresh()||!pestOn()||(G.fixes&&G.fixes.towersick1)) return false;
+  var now=Date.now(), rec0={t:now}; towerSick=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/towersick1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.towersick1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.towersick1=rec0; bumpRev().then(ok,fail);
+    plagueChat('The gods confess a silly rule: towers were said never to catch the plague. Nonsense. A tower is full of men breathing the same foul air. From now on towers catch the plague like any other square. Castles and churches are still spared.',now,'towersick1');
+  }).catch(function(){}).then(function(){ towerSick=false; });
+  return true;
+}
 /* ── ten more sick squares ──  once (fixes/pest2, claimed with a conditional write), 28 Nov: the steward wanted the plague to
    break out on 10 more random squares of people's land, with no announcement. They catch it the way every square does (hidden
    for a day while already spreading), and join the outbreak origins so the spread near them is as fierce as near the first ten. */
@@ -3390,7 +3403,7 @@ function settlePest2(){
   if(!online||pesting2||!G||!G.players||dirty||ELIM||!boardFresh()||!pestOn()||(G.fixes&&G.fixes.pest2)) return false;
   if(!Object.keys(G.cells).length) return false;
   var now=Date.now();
-  var pool=Object.keys(G.cells).filter(function(k){ var c=G.cells[k]; return c&&c.o&&G.players[c.o]&&!c.k&&!building(c)&&!c.ch&&!carrier(c,now)&&!recovering(c,now)&&!burning(c,now); }).sort();
+  var pool=Object.keys(G.cells).filter(function(k){ var c=G.cells[k]; return c&&c.o&&G.players[c.o]&&(!c.k||c.k===TOWER)&&!building(c)&&!c.ch&&!carrier(c,now)&&!recovering(c,now)&&!burning(c,now); }).sort();
   var rng=mulberry32(newSeed()), picks=[];
   while(picks.length<PEST2_N&&pool.length){ var i=Math.floor(rng()*pool.length); picks.push(pool[i]); pool.splice(i,1); }
   if(!picks.length) return false;
@@ -4177,7 +4190,7 @@ function stewardFaith(){
 }
 var PEST_SEEDS=10;                                   // the plague breaks out on this many squares at once, chosen at random
 function pestOrigins(n){
-  var ks=Object.keys(G.cells).filter(function(k){ var c=G.cells[k]; return c.o&&!c.k&&!building(c)&&!c.ch; }).sort(), out=[], rng=mulberry32(newSeed());
+  var ks=Object.keys(G.cells).filter(function(k){ var c=G.cells[k]; return c.o&&(!c.k||c.k===TOWER)&&!building(c)&&!c.ch; }).sort(), out=[], rng=mulberry32(newSeed());   // (28 Nov: towers can catch it too)
   while(out.length<n&&ks.length){ var i=Math.floor(rng()*ks.length); out.push(pkey(ks[i])); ks.splice(i,1); }
   return out;
 }
@@ -4648,7 +4661,7 @@ var FAITH_STEPS=[
   {title:'The sickness spreads', plague:true, pic:function(){
      return crSvg(fcSick(140,60,22)+crHex(94,34,20,'#dfe8d0')+crHex(94,86,20,'#dfe8d0')+crHex(186,34,20,'#dfe8d0')+crHex(186,86,20,'#dfe8d0')+crHex(228,60,20,'#dfe8d0')+crHex(52,60,20,'#dfe8d0')
        +crTxt(94,38,'20%',11)+crTxt(186,38,'20%',11)+crTxt(94,90,'20%',11)+crTxt(186,90,'20%',11)); },
-   html:'<p><b>It hides at first.</b> A square that catches the plague looks healthy for <b>a day</b>, but it is already spreading it to its neighbours. Only then does the sickness show.</p><p>A sick square gives <b>half its harvest</b> for <b>3 days</b>, then it <b>recovers</b>, and can&rsquo;t be caught again for <b>2 days</b>; after that it can. <b>If it is not cured or burned in those 3 days, there is a 10% chance the land is lost</b>: the square becomes nobody&rsquo;s, and any band on it dies. (Castles, towers and churches never catch it.). Bands standing on a sick square <b>lose a man every 2 ticks</b> (and those who die leave corpses).</p>'
+   html:'<p><b>It hides at first.</b> A square that catches the plague looks healthy for <b>a day</b>, but it is already spreading it to its neighbours. Only then does the sickness show.</p><p>A sick square gives <b>half its harvest</b> for <b>3 days</b>, then it <b>recovers</b>, and can&rsquo;t be caught again for <b>2 days</b>; after that it can. <b>If it is not cured or burned in those 3 days, there is a 10% chance the land is lost</b>: the square becomes nobody&rsquo;s, and any band on it dies. (Castles and churches never catch it; towers do.). Bands standing on a sick square <b>lose a man every 2 ticks</b> (and those who die leave corpses).</p>'
      +'<p>Each tick it spreads to a neighbour with a <b>20%</b> chance, <b>35%</b> road to road, a little less the farther from where it began. Soldiers don&rsquo;t carry it.</p>'},
   {title:'Priests tend the sick', plague:true, pic:function(){
      return crSvg(fcSick(80,60,26)+fcPriestSvg(150,86,0.85,'#8E1B1B')+crHex(222,60,26,'#dfe8d0')+'<path d="M108 60 H128" stroke="#3a2f18" stroke-width="2"/>'+crTxt(222,100,'cured',11)); },
@@ -9619,6 +9632,7 @@ function render(){
     settleBless2();
     settleBless3();
     settlePest2();
+    settleTowerSick();
     settleCaravansOut();
     settleMoveRafael();
     settleMoveAnna();
@@ -11784,6 +11798,11 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'towersick1', eyebrow:'Hear the gods', title:'&#9763; Towers can catch the plague',
+   when:function(){ return pestOn(); },
+   html:'<p>The gods have looked again at their own rules and found one of them <b>silly</b>: that towers could never catch the plague. A tower is full of men breathing the same air. Of course it can.</p>'
+     +'<p>From now on <b>towers catch the plague like any other square</b>: it hides for a day, then shows, and it can spread on from a sick tower. Priests can tend a sick tower, and you may burn one if you must, but the tower burns with it.</p>'
+     +'<p>Castles and churches are still spared.</p>', go:'Understood'},
   {id:'chron-btn1', eyebrow:'Something new', title:'&#128220; The chronicle of your realm', forNew:true,
    html:chronPic()+'<p>There is a new <b>scroll button &#128220;</b> in the column of buttons at the right edge of the map, just under the wheat &#127806;. Tap it any time to read <b>what happened to your realm in the last day</b>:</p><ul>'
      +'<li>who <b>took your squares</b>, tore down your towers or carried off your goods;</li>'
@@ -11799,7 +11818,7 @@ var NOTES=[
      +'<li><b>It hides for a day.</b> A square that catches it looks perfectly healthy for a day, but it is <b>already spreading it</b>. By the time you see one sick square, its neighbours may carry it too.</li>'
      +'<li><b>Then it shows</b>: green mist and a skull, for <b>3 days</b>. A sick square gives <b>half its harvest</b>, and a band on it loses a soldier every 8 hours.</li>'
      +'<li><b>1 in 10 is lost.</b> If a sick square isn&rsquo;t cured or burned by the end of those 3 days, there is a <b>10% chance the land is lost</b> for good. Otherwise it recovers, and can&rsquo;t catch it again for 2 days.</li>'
-     +'<li><b>How it spreads.</b> Every 4 hours, each carrier passes it to each neighbour with a <b>20%</b> chance (<b>35%</b> road to road). <b>Walls</b> cut that to a half, a third or a quarter. Castles, towers and churches never catch it.</li>'
+     +'<li><b>How it spreads.</b> Every 4 hours, each carrier passes it to each neighbour with a <b>20%</b> chance (<b>35%</b> road to road). <b>Walls</b> cut that to a half, a third or a quarter. Castles and churches never catch it; towers do.</li>'
      +'<li><b>Priests are the cure.</b> A priest guards his own square and the six around it. At wisdom 10 he cuts the spread there by <b>80%</b>, cures a sick square with an <b>80%</b> chance every 4 hours, and keeps its soldiers alive. But each sick square near him is a risk he dies of it.</li>'
      +'<li><b>Fire is certain, and costly.</b> Burn any square of yours (not a castle) and nothing can catch it there; burn a sick one and the sickness is gone, but <b>so is the square</b>, with anything and anyone on it.</li>'
      +'<li><b>The Siege of Caffa.</b> While it rages, a trebuchet can hurl a plague corpse at an enemy square up to 3 away: it and its neighbours catch it. The gods will name whoever does it.</li></ul>'
