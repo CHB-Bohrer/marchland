@@ -3382,6 +3382,35 @@ function settleBless3(){
   }).catch(function(){}).then(function(){ blessing3=false; });
   return true;
 }
+/* ── ten more sick squares ──  once (fixes/pest2, claimed with a conditional write), 28 Nov: the steward wanted the plague to
+   break out on 10 more random squares of people's land, with no announcement. They catch it the way every square does (hidden
+   for a day while already spreading), and join the outbreak origins so the spread near them is as fierce as near the first ten. */
+var PEST2_N=10, pesting2=false;
+function settlePest2(){
+  if(!online||pesting2||!G||!G.players||dirty||ELIM||!boardFresh()||!pestOn()||(G.fixes&&G.fixes.pest2)) return false;
+  if(!Object.keys(G.cells).length) return false;
+  var now=Date.now();
+  var pool=Object.keys(G.cells).filter(function(k){ var c=G.cells[k]; return c&&c.o&&G.players[c.o]&&!c.k&&!building(c)&&!c.ch&&!carrier(c,now)&&!recovering(c,now)&&!burning(c,now); }).sort();
+  var rng=mulberry32(newSeed()), picks=[];
+  while(picks.length<PEST2_N&&pool.length){ var i=Math.floor(rng()*pool.length); picks.push(pool[i]); pool.splice(i,1); }
+  if(!picks.length) return false;
+  var rec0={t:now,cells:picks};
+  pesting2=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/pest2',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.pest2=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.pest2=rec0;
+    var patch={}, os=arr(G.pest.os).length?arr(G.pest.os).slice():[G.pest.o||[0,0]];
+    picks.forEach(function(k){
+      var a=pkey(k), c=cellOf(a[0],a[1]); infectCell(c,now); writeCell(a[0],a[1],c); var w=G.cells[k];
+      ['pi','pz','pr'].forEach(function(f){ patch['cells/'+k+'/'+f]=w[f]; });   // only the plague's own fields, so nothing else on the square is touched
+      os.push(a);
+    });
+    G.pest.os=os; patch['pest/os']=os; patch.rev=now; myRev=now; cellsGen++;
+    return dbPatch('/marchland/'+gameCode,patch).then(ok,fail).then(function(){ render(); });
+  }).catch(function(){}).then(function(){ pesting2=false; });
+  return true;
+}
 /* ── Rafael moved ──  "It's me guys" (Rafael) joined boxed in by neighbours. Once (fixes/move1, claimed with a conditional write):
    his land is lifted off the board and he starts again on the most open ground there is: the square farthest from anyone
    else's land, castle or ruin. He keeps his resources, marches and soldiers (they wait at the new keep). */
@@ -9588,6 +9617,7 @@ function render(){
     settleBless();
     settleBless2();
     settleBless3();
+    settlePest2();
     settleCaravansOut();
     settleMoveRafael();
     settleMoveAnna();
