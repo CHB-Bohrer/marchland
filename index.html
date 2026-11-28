@@ -1295,7 +1295,7 @@ function cellOf(q,r){
 }
 function writeCell(q,r,c){
   var k=key(q,r);
-  if(!c.o && !c.k && !(c.gv && c.gv.length)){ delete G.cells[k]; return; }   // (a cell with crosses stays until they fade)
+  if(!c.o && !c.k && !(c.gv && c.gv.length) && !(c.bn>Date.now())){ delete G.cells[k]; return; }   // (ashes stay while they smoulder)   // (a cell with crosses stays until they fade)
   G.cells[k]={o:c.o||null,w:c.w||0,k:c.k||null,l:c.l||0,g:c.g||0,d:c.d||0};
   if(c.b>0 && c.o){ G.cells[k].b=c.b; if(c.sv>0) G.cells[k].sv=c.sv; }   // a band of soldiers standing here (sv: ticks it has been cut off from every castle, see strandedCells)
   if(c.f) G.cells[k].f=c.f;
@@ -1331,7 +1331,7 @@ function tidyBoard(g){
       gl=gl.filter(function(t){ return nowT-t<GRAVE_MS; });
       if(gl.length) c.gv=gl; else delete c.gv;
     }
-    if(!c.o && !c.k && !c.gv){ delete g.cells[k]; continue; }   // nothing left on it
+    if(!c.o && !c.k && !c.gv && !(c.bn>Date.now())){ delete g.cells[k]; continue; }   // nothing left on it (ashes stay while they smoulder)
   }
 }
 /* a bridge that is still going up: owned, but nothing crosses it or draws supply through it yet.
@@ -4275,6 +4275,7 @@ function burySquare(q,r){
   pl.res.iron-=n*BURY_IRON; delete c.gv; writeCell(q,r,c); render(); pushCell(q,r); pushMe();
   say('The fallen are laid to rest &mdash; the crosses are gone ('+n*BURY_IRON+' iron).');
 }
+var ASH_FIRE_MS=3*3600e3;                             // how long the ashes of a burned square smoulder on the map
 function burnSquare(q,r){
   var c=cellOf(q,r), now=Date.now();
   if(!(c.o===ME)) return nope('You can only burn your own land.');
@@ -4283,10 +4284,12 @@ function burnSquare(q,r){
     cancel:false, buttons:[{label:'Hold back',value:false},{label:'Burn it',value:true,primary:true}]}).then(function(res){
     if(!res.value) return;
     var c2=cellOf(q,r), k=key(q,r), t=Date.now(); if(!(c2.o===ME)||c2.k===CASTLE) return;   // (28 Nov: any square of your own, sick or not, can be burned; a firebreak)
-    var c3={o:null,gv:arr(c2.gv).slice(),bn:t+PEST_BURN_MS,pr:t+PEST_BURN_MS};
+    var c3={o:null,gv:arr(c2.gv).slice(),bn:t+ASH_FIRE_MS,pr:t+PEST_BURN_MS};   // (bn: the ashes smoulder, drawn as flames, for a few hours)
     if(c2.b>0) addGraves(c3,c2.b);
     for(var id in (G.priests||{})){ var pp=G.priests[id]; if(pp&&pp.h===k) killPriest(id,'his church burned'); }
+    logMove('burn',q,r,null,null,0,{pk:c2.k||null,pw:c2.w||0,pl:c2.l||0,label:'Burned to the ground'});
     writeCell(q,r,c3); cellsGen++; render(); pushCell(q,r);
+    play({pid:ME,k:'burn',q:wrapQ(q),r:wrapR(r),pk:c2.k||null,pw:c2.w||0,pl:c2.l||0,label:'Burned to the ground'},0);
     say('The square burns to the ground. It is no longer yours, and the sickness dies with it.');
   });
 }
@@ -7457,7 +7460,7 @@ function artArrow(g,x0,y0,x1,y1,k,h){                 // k 0–1 along a lobbed 
           · upgrade (bk, lvl) · muster · claim (n soldiers, label)
    pos(q,r) gives screen [x,y]; s is the hex radius on screen. ANIM_REVEAL is when the
    map should start showing the finished result under the animation (0: nothing hidden). */
-var ANIM_DUR={move:1.6, march:1.6, battle:3.0, build:1.8, wall:2.1, raise:2.9, upgrade:2.2, muster:1.9, claim:2.7, raze:1.7, shot:2.0, loot:1.8};
+var ANIM_DUR={move:1.6, march:1.6, battle:3.0, build:1.8, wall:2.1, raise:2.9, upgrade:2.2, muster:1.9, claim:2.7, raze:1.7, shot:2.0, loot:1.8, burn:3.4};
 var ANIM_REVEAL={move:1.15, march:1.15, battle:2.35, build:1.4, wall:1.55, raise:2.35, upgrade:1.45, muster:0, claim:0, raze:0.45, shot:1.25, loot:0};
 var ART_ROMAN=['','I','II','III'];
 function crewSpot(B,s,i,n){ var ang=Math.PI*(0.15+0.7*(n>1?i/(n-1):0.5)); return [B[0]+Math.cos(ang)*s*0.62*(i%2?1:-1), B[1]+s*0.34+Math.sin(ang)*s*0.12]; }
@@ -7546,6 +7549,30 @@ function drawWorks(g,a,t,A,B,s,h){
   if(a.kind==='loot'){                                 // the spoils carried off, floating up from the square
     artSpark(g,B[0],B[1]-s*0.2,s*0.45,t/0.5); artCoins(g,B[0],B[1]-s*0.1,s*0.9,t/1.3,7,a.to[0]*3+a.to[1]);
     artLabel(g,B[0],B[1]-s*0.6-ease3(t/1.2)*s*0.5,a.label||'',Math.max(10,s*0.34),a.col,Math.min(1,t/0.2));
+    return;
+  }
+  if(a.kind==='burn'){                                 // a square burned to the ground: a spark, a roaring blaze that swallows it, smoke and embers, then ash
+    var kg=ease3((t-0.15)/0.7), kd=t>2.5?Math.max(0,1-(t-2.5)/0.9):1, fs=kg*kd, hq=a.to[0], hr=a.to[1];
+    if(t<0.5){ artRing(g,B[0],B[1]+s*0.2,s*0.5,t/0.5,'#FFB347',Math.max(1.5,s*0.06)); artStars(g,B[0],B[1],s*0.5,t/0.5,6,hq*3+hr,'#FFD86B'); }
+    if(fs>0.01){
+      var gl=g.createRadialGradient(B[0],B[1],0,B[0],B[1],s*1.4*fs);         // the glow it throws on the land around
+      gl.addColorStop(0,'rgba(255,160,60,'+(0.55*fs).toFixed(3)+')'); gl.addColorStop(0.6,'rgba(220,80,30,'+(0.2*fs).toFixed(3)+')'); gl.addColorStop(1,'rgba(220,80,30,0)');
+      g.save(); g.fillStyle=gl; g.beginPath(); g.arc(B[0],B[1],s*1.4*fs,0,6.284); g.fill(); g.restore();
+      g.save(); g.globalAlpha=0.94;
+      for(var fi=0;fi<7;fi++){
+        var fx=B[0]+(artHash(hq,hr,410+fi)-0.5)*s*1.0, fy=B[1]+s*(0.1+artHash(hq,hr,420+fi)*0.25), fl=1+0.2*Math.sin(t*9+fi*2.3)+0.1*Math.sin(t*15+fi*4);
+        var fh=s*1.05*fs*fl*(0.7+0.5*artHash(hq,hr,430+fi)), fw=s*0.19*Math.max(0.3,fs), sw=Math.sin(t*6+fi*1.7)*fw*0.8;
+        flameShape(g,fx,fy,fw,fh,sw,'#C8361A'); flameShape(g,fx,fy,fw*0.72,fh*0.74,sw*0.7,'#F08A24'); flameShape(g,fx,fy,fw*0.4,fh*0.45,sw*0.4,'#FFE07A');
+      }
+      for(var e=0;e<14;e++){                           // embers whirling up
+        var h1=artHash(hq,hr,440+e), ue=((t*(0.5+0.4*h1)+h1*2)%1), ex=B[0]+(h1-0.5)*s*1.1+Math.sin(ue*8+e)*s*0.12, ey=B[1]+s*0.1-ue*s*1.9;
+        g.globalAlpha=(1-ue)*fs; g.fillStyle=e%2?'#FFD36A':'#FF7A2A'; g.beginPath(); g.arc(ex,ey,Math.max(0.8,s*0.03*(1-ue*0.5)),0,6.284); g.fill();
+      }
+      g.restore();
+    }
+    for(var sm=0;sm<4;sm++){ var ksm=(t-0.6-sm*0.35)/1.9; if(ksm>0&&ksm<1){ g.save(); g.globalAlpha*=0.5*(1-ksm); g.fillStyle='#3A322E'; g.beginPath(); g.arc(B[0]+(artHash(hq,hr,460+sm)-0.5)*s*0.6+ksm*s*0.4,B[1]-s*0.4-ksm*s*1.6,s*(0.2+0.45*ksm),0,6.284); g.fill(); g.restore(); } }
+    if(t>2.4){ var ka=Math.min(1,(t-2.4)/0.6); g.save(); g.globalAlpha*=0.55*ka; g.fillStyle='#2A1A12'; g.beginPath(); g.ellipse(B[0],B[1]+s*0.12,s*0.6,s*0.34,0,0,6.284); g.fill(); g.restore(); }   // ash where it stood
+    artLabel(g,B[0],B[1]-s*1.25-ease3((t-0.7)/1.4)*s*0.35,a.label||'Burned to the ground',Math.max(10,s*0.36),'#E0701F',t>0.7?Math.min(1,(t-0.7)/0.25):0);
     return;
   }
   if(a.kind==='raze'){                                 // something torn down: a billow of dust, stones tumbling out, and what came back
@@ -8667,9 +8694,9 @@ function animTick(){
 }
 /* event kinds: m march · b battle · br bridge · w wall · tw tower · cs castle · up upgrade · ms muster
    (claims are not logged twice: the claim log already has them, and replays read it) */
-var ANIM_KIND={brk:'move',m:'march',b:'battle',br:'build',w:'wall',tw:'raise',cs:'raise',up:'upgrade',ms:'muster',claim:'claim',dm:'raze',duel:'battle',fire:'shot',collapse:'raze',spoils:'loot',tbk:'build',road:'build',roadbreak:'battle',crusade:'loot',crusadejoin:'loot',crusadepay:'loot',crusadestrike:'battle',crusadeend:'loot'};
+var ANIM_KIND={brk:'move',m:'march',b:'battle',br:'build',w:'wall',tw:'raise',cs:'raise',up:'upgrade',ms:'muster',claim:'claim',dm:'raze',duel:'battle',fire:'shot',collapse:'raze',spoils:'loot',tbk:'build',road:'build',roadbreak:'battle',crusade:'loot',crusadejoin:'loot',crusadepay:'loot',crusadestrike:'battle',crusadeend:'loot',burn:'burn'};
 /* replays play only kinds this version knows; anything older (the October guillotine, for one) is skipped quietly */
-var REPLAY_KINDS={m:1,b:1,br:1,w:1,tw:1,cs:1,up:1,ms:1,mv:1,brk:1,cv:1,claim:1,dm:1,duel:1,fire:1,collapse:1,spoils:1,tbk:1,road:1,roadbreak:1,crusade:1,crusadejoin:1,crusadepay:1,crusadestrike:1,crusadeend:1};
+var REPLAY_KINDS={m:1,b:1,br:1,w:1,tw:1,cs:1,up:1,ms:1,mv:1,brk:1,cv:1,claim:1,dm:1,duel:1,fire:1,collapse:1,spoils:1,tbk:1,road:1,roadbreak:1,crusade:1,crusadejoin:1,crusadepay:1,crusadestrike:1,crusadeend:1,burn:1};
 function replayable(e){ return !!(e && REPLAY_KINDS[e.k] && !e.ex && !e.bt && !e.gs); }
 function veilFor(ev){                                // how the cell looked just before this move
   switch(ev.k){
@@ -8678,6 +8705,7 @@ function veilFor(ev){                                // how the cell looked just
     case 'brk': return {o:ev.prev||ev.pid};
     case 'b': case 'duel': case 'crusadestrike': return {o:ev.prev||null, w:ev.pw||0, k:ev.pk||null, l:ev.pl||0, g:ev.pg||0};
     case 'w': return {o:ev.pid, w:(ev.lvl||1)-1, k:ev.bk||null, l:ev.bl||0};
+    case 'burn': return {o:ev.pid, w:ev.pw||0, k:ev.pk||null, l:ev.pl||0};   // the square as it stood, until the fire takes it
     case 'dm': return ev.dm==='bridge'?{o:ev.pid}:{o:ev.pid, w:ev.pw||0, k:ev.pk||null, l:ev.pl||0};
     case 'tw': case 'cs': return {o:ev.pid, w:ev.pw||0};
     case 'up': var bk=ev.bk===CASTLE?CASTLE:TOWER, l=(ev.lvl||2)-1; return {o:ev.pid, k:bk, l:l, g:bk===CASTLE?SPEC[CASTLE].gar[l]:0};
