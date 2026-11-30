@@ -3382,6 +3382,62 @@ function settleBless3(){
   }).catch(function(){}).then(function(){ blessing3=false; });
   return true;
 }
+/* ── caravans carry the plague (30 Nov) ──
+   A wagon rolls in a straight line from keep to keep. On each square of its road it can pick the plague up: CVP_ON if that
+   square carries it (hidden or showing), CVP_BY if a square beside it does. Once it carries it, every owned square it rolls
+   over can catch it (CVP_DROP), and at the far keep one square at or beside the keep can (CVP_END). It is worked out once,
+   when the wagon arrives, by the first screen to see it (claimed on the wagon itself, pd), from the wagon's id, so every
+   screen would get the same answer. Nobody is told until the first time it happens: then the gods announce the discovery. */
+var CVP_FROM=1796036126252, CVP_ON=0.5, CVP_BY=0.2, CVP_DROP=0.15, CVP_END=0.75, cvPestBusy={};
+function cvRoute(c){
+  var B=nearCopy(c.tq,c.tr,c.fq,c.fr), n=hexDist(c.fq,c.fr,B[0],B[1]), out=[], seen={};
+  for(var i=0;i<=n;i++){ var k=n?i/n:0, h=cubeRound(c.fq+(B[0]-c.fq)*k+1e-6,c.fr+(B[1]-c.fr)*k+1e-6), q=wrapQ(h[0]), r=wrapR(h[1]), kk=key(q,r); if(!seen[kk]){ seen[kk]=1; out.push([q,r]); } }
+  return out;
+}
+function cvPestPlan(id,c,now){
+  var h=2166136261; for(var i=0;i<id.length;i++){ h^=id.charCodeAt(i); h=Math.imul(h,16777619); }
+  var rng=mulberry32(h>>>0), route=cvRoute(c), has=false, got=[];
+  var can=function(cc){ return !!(cc&&cc.o&&G.players[cc.o]&&!building(cc)&&!carrier(cc,now)&&!recovering(cc,now)&&!burning(cc,now)); };
+  var sickAt=function(q,r){ var cc=G.cells[key(q,r)]; return carrier(cc,now)||bandSick(cc,now); };
+  route.forEach(function(a,ix){
+    var k=key(a[0],a[1]), cc=G.cells[k], last=ix===route.length-1;
+    if(!has){
+      var by=false; for(var d=0;d<6;d++) if(sickAt(a[0]+AX[d][0],a[1]+AX[d][1])) by=true;
+      if(sickAt(a[0],a[1])){ if(rng()<CVP_ON) has=true; } else if(by){ if(rng()<CVP_BY) has=true; }
+      return;
+    }
+    if(last){                                          // unloading at the keep: one square at or beside it
+      var pool=[[a[0],a[1]]].concat(AX.map(function(d){ return [wrapQ(a[0]+d[0]),wrapR(a[1]+d[1])]; })).filter(function(b){ var x=G.cells[key(b[0],b[1])]; return can(x)&&x.o===c.to&&got.indexOf(key(b[0],b[1]))<0; });
+      var roll=rng(), pick=rng(); if(pool.length&&roll<CVP_END) got.push(key(pool[Math.floor(pick*pool.length)][0],pool[Math.floor(pick*pool.length)][1]));
+    } else if(can(cc)&&rng()<CVP_DROP) got.push(k);
+  });
+  return got;
+}
+function settleCvPest(){
+  if(!online||!G||!G.players||!me()||dirty||ELIM||!boardFresh()||!pestOn()) return;
+  var now=Date.now();
+  Object.keys(G.caravans||{}).forEach(function(id){
+    var c=G.caravans[id]; if(!c||c.pd||c.h||cvPestBusy[id]||!(c.eta<=now)||!(c.eta>CVP_FROM)||c.fq==null||c.tq==null) return;
+    cvPestBusy[id]=1;
+    dbPutIf('/marchland/'+gameCode+'/caravans/'+id+'/pd',now,'null_etag').then(function(x){
+      if(x.halted) return;
+      if(!x.ok){ if(G.caravans[id]) G.caravans[id].pd=x.v||now; return; }
+      if(G.caravans[id]) G.caravans[id].pd=now;
+      var got=cvPestPlan(id,c,now); if(!got.length) return;
+      var patch={};
+      got.forEach(function(k){ var a=pkey(k), cc=cellOf(a[0],a[1]); infectCell(cc,now); writeCell(a[0],a[1],cc); var w=G.cells[k]; ['pi','pz','pr'].forEach(function(f){ patch['cells/'+k+'/'+f]=w[f]; }); });
+      patch.rev=now; myRev=now; cellsGen++;
+      return dbPatch('/marchland/'+gameCode,patch).then(ok,fail).then(function(){
+        return dbPutIf('/marchland/'+gameCode+'/fixes/cvpest1',{t:now,cv:id,n:got.length},'null_etag');     // the first time ever: the discovery is announced
+      }).then(function(y){
+        if(y&&y.ok){ G.fixes=G.fixes||{}; G.fixes.cvpest1={t:now,cv:id}; bumpRev().then(ok,fail);
+          plagueChat('A discovery, and a grim one: the plague rides in the caravans. A wagon that rolls over or beside sick land can pick the sickness up, drop it on the ground it crosses, and unload it at the keep it was sent to. Think before you send, and before you welcome, a wagon.',now,'cvpest1'); }
+        else if(y&&y.v){ G.fixes=G.fixes||{}; G.fixes.cvpest1=y.v; }
+        render();
+      });
+    }).catch(function(){}).then(function(){ delete cvPestBusy[id]; });
+  });
+}
 /* ── towers catch it ──  once (fixes/towersick1), 28 Nov: the gods say in the chat that sparing towers was a silly rule */
 var towerSick=false;
 function settleTowerSick(){
@@ -3399,8 +3455,8 @@ function settleTowerSick(){
    break out on 10 more random squares of people's land, with no announcement. They catch it the way every square does (hidden
    for a day while already spreading), and join the outbreak origins so the spread near them is as fierce as near the first ten. */
 var PEST2_N=10, pesting2=false;
-function settlePest2(){
-  if(!online||pesting2||!G||!G.players||dirty||ELIM||!boardFresh()||!pestOn()||(G.fixes&&G.fixes.pest2)) return false;
+function settlePestMore(tag){
+  if(!online||pesting2||!G||!G.players||dirty||ELIM||!boardFresh()||!pestOn()||(G.fixes&&G.fixes[tag])) return false;
   if(!Object.keys(G.cells).length) return false;
   var now=Date.now();
   var pool=Object.keys(G.cells).filter(function(k){ var c=G.cells[k]; return c&&c.o&&G.players[c.o]&&(!c.k||c.k===TOWER)&&!building(c)&&!c.ch&&!carrier(c,now)&&!recovering(c,now)&&!burning(c,now); }).sort();
@@ -3409,10 +3465,10 @@ function settlePest2(){
   if(!picks.length) return false;
   var rec0={t:now,cells:picks};
   pesting2=true;
-  dbPutIf('/marchland/'+gameCode+'/fixes/pest2',rec0).then(function(x){
+  dbPutIf('/marchland/'+gameCode+'/fixes/'+tag,rec0).then(function(x){
     if(x.halted) return;
-    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.pest2=x.v; } return; }
-    G.fixes=G.fixes||{}; G.fixes.pest2=rec0;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes[tag]=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes[tag]=rec0;
     var patch={}, os=arr(G.pest.os).length?arr(G.pest.os).slice():[G.pest.o||[0,0]];
     picks.forEach(function(k){
       var a=pkey(k), c=cellOf(a[0],a[1]); infectCell(c,now); writeCell(a[0],a[1],c); var w=G.cells[k];
@@ -3424,6 +3480,8 @@ function settlePest2(){
   }).catch(function(){}).then(function(){ pesting2=false; });
   return true;
 }
+function settlePest2(){ return settlePestMore('pest2'); }
+function settlePest3(){ return settlePestMore('pest3'); }   // 30 Nov: ten more again, no announcement
 /* ── Rafael moved ──  "It's me guys" (Rafael) joined boxed in by neighbours. Once (fixes/move1, claimed with a conditional write):
    his land is lifted off the board and he starts again on the most open ground there is: the square farthest from anyone
    else's land, castle or ruin. He keeps his resources, marches and soldiers (they wait at the new keep). */
@@ -9686,6 +9744,8 @@ function render(){
     settleBless2();
     settleBless3();
     settlePest2();
+    settlePest3();
+    settleCvPest();
     settleTowerSick();
     settleCaravansOut();
     settleMoveRafael();
@@ -11852,6 +11912,11 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'cvpest1', eyebrow:'A discovery', title:'&#9763; The plague rides in the caravans',
+   when:function(){ return !!(G&&G.fixes&&G.fixes.cvpest1); },
+   html:'<p>It has been discovered how the sickness reached land that had no sick neighbour: <b>it came by caravan</b>.</p>'
+     +'<p>A wagon that rolls <b>over or beside sick land</b> has a chance to pick the plague up, even if nobody on it looks ill. From then on it can <b>drop the sickness on the ground it crosses</b>, and <b>unload it at the keep</b> it was sent to. As always, the sickness hides for a day before it shows.</p>'
+     +'<p>Think before you send a wagon, and before you welcome one.</p>', go:'Understood'},
   {id:'towersick1', eyebrow:'Hear the gods', title:'&#9763; Towers can catch the plague',
    when:function(){ return pestOn(); },
    html:'<p>The gods have looked again at their own rules and found one of them <b>silly</b>: that towers could never catch the plague. A tower is full of men breathing the same air. Of course it can.</p>'
