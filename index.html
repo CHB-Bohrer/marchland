@@ -1297,7 +1297,7 @@ function writeCell(q,r,c){
   var k=key(q,r);
   if(!c.o && !c.k && !(c.gv && c.gv.length) && !(c.bn>Date.now())){ delete G.cells[k]; return; }   // (ashes stay while they smoulder)   // (a cell with crosses stays until they fade)
   G.cells[k]={o:c.o||null,w:c.w||0,k:c.k||null,l:c.l||0,g:c.g||0,d:c.d||0};
-  if(c.b>0 && c.o){ G.cells[k].b=c.b; if(c.sv>0) G.cells[k].sv=c.sv; }   // a band of soldiers standing here (sv: ticks it has been cut off from every castle, see strandedCells)
+  if(c.b>0 && c.o){ G.cells[k].b=c.b; if(c.sv>0) G.cells[k].sv=c.sv; if(c.bp>Date.now()){ G.cells[k].bp=c.bp; if(c.bi>Date.now()) G.cells[k].bi=c.bi; } }   // a band of soldiers standing here (sv: ticks it has been cut off from every castle, see strandedCells)
   if(c.f) G.cells[k].f=c.f;
   if(c.bn && c.bn>Date.now()){ G.cells[k].bn=c.bn; if(c.bx) G.cells[k].bx=1; if(c.cm) G.cells[k].cm=1; }       // land on fire until this moment: it yields nothing (bx: a purge fire, the land is wiped when it ends)
   if(c.gv && c.gv.length) G.cells[k].gv=c.gv;          // crosses for fallen soldiers
@@ -4110,6 +4110,20 @@ function carrier(c,at){ return !!(c&&c.pz&&c.pz>(at||Date.now())); }            
 function infected(c,at){ at=at||Date.now(); return carrier(c,at)&&!(c.pi>at); }             // sick, and it shows
 function incubating(c,at){ at=at||Date.now(); return carrier(c,at)&&c.pi>at; }               // caught, but nobody can see it yet
 function recovering(c,at){ at=at||Date.now(); return !!(c&&c.pr&&c.pr>at&&!(c.pz&&c.pz>at)); }
+/* A SICK BAND (29 Nov): soldiers who leave a square that carries the plague take it with them. The band is sick until the
+   moment that square's sickness would have ended (bp), and it shows from the moment the square's would have shown (bi).
+   Wherever a sick band stands, the square catches the plague at the next tick, and the band keeps losing a man every 8 hours
+   like one on a sick square. A priest in reach can cure it, as he cures a square. */
+function bandSick(c,at){ return !!(c&&c.b>0&&c.bp&&c.bp>(at||Date.now())); }
+function bandSickShown(c,at){ at=at||Date.now(); return bandSick(c,at)&&!(c.bi>at); }
+function sickFrom(c,at){ at=at||Date.now(); if(!c) return null; var bp=0, bi=0;   // what a band leaving this square carries
+  if(carrier(c,at)){ bp=c.pz; bi=c.pi||0; }
+  if(c.bp>at&&c.bp>bp){ bp=c.bp; bi=c.bi||0; }
+  return bp?{bp:bp,bi:bi}:null; }
+function sickOnto(c,sk,at){ at=at||Date.now(); if(!sk||!(sk.bp>at)) return;   // a sick man joining a band makes the whole band sick; it shows as soon as either would
+  var was=c.bp>at, bi=was?Math.min(c.bi>at?c.bi:0, sk.bi>at?sk.bi:0):(sk.bi>at?sk.bi:0);
+  if(!was||sk.bp>c.bp) c.bp=sk.bp;
+  if(bi>at) c.bi=bi; else delete c.bi; }
 function infectCell(c,at){ at=at||Date.now(); c.pi=at+PEST_HIDE_MS; c.pz=c.pi+PEST_MS; c.pr=c.pz+PEST_REST_MS; }
 function isChurch(c){ return !!(c&&c.ch&&c.o&&c.ch.o===c.o); }
 function churchReady(c){ return isChurch(c)&&!(c.ch.f>Date.now()); }
@@ -4350,6 +4364,7 @@ function faithActions(q,r,c,A,wet){
       (c.bt&&now-c.bt<BLESS_MS)?'Blessed in the last day':((pl.res.grain||0)<BLESS_GRAIN?'Needs '+BLESS_GRAIN+' grain':''));
     var gn=arr(c.gv).length; if(gn) A('Bury the fallen',(gn*BURY_IRON)+' iron &middot; '+gn+' cross'+(gn>1?'es':''),function(){ burySquare(q,r); },(pl.res.iron||0)<gn*BURY_IRON?'Needs '+(gn*BURY_IRON)+' iron':'');
   }
+  if(bandSickShown(c,now)) A('This band is sick','carries the plague for '+hoursLeft(c.bp),function(){},'Where it stands, the ground catches it');
   if(infected(c,now)){
     A('Plague on this square','sick for '+hoursLeft(c.pz),function(){},'It will pass by itself');
   } else if(recovering(c,now)) A('Recovering from plague','safe for '+hoursLeft(c.pr),function(){},'It can&rsquo;t be caught now');
@@ -4416,6 +4431,15 @@ function pestTick(n){
       var pr=((c.rd&&nc.rd)?PEST_ROAD:PEST_SPREAD)*PEST_WALL[Math.min(3,nc.w||0)]*Math.max(PEST_FLOOR,Math.pow(PEST_DECAY,orgDist(pkey(nk)[0],pkey(nk)[1])))*(1-(wis[nk]||0)/PEST_WISE);
       if(rng()<pr) fresh[nk]=1;
     }
+  });
+  keys.forEach(function(k){                           // sick bands that walked off their sick square
+    var c=G.cells[k]; if(!bandSick(c,T)) return; var ch=false;
+    if(wis[k]&&rng()<PEST_CURE*wis[k]){ delete c.bp; delete c.bi; ch=true; }                 // a priest cures the band
+    else {
+      if(c.o&&!building(c)&&!carrier(c,T)&&!recovering(c,T)&&!burning(c,T)&&!fresh[k]&&rng()<(1-(wis[k]||0)/PEST_WISE)) fresh[k]=1;   // the ground under them catches it
+      if(!infected(c,T)&&!(c.bi>T)&&!wis[k]&&n%2===0){ c.b-=1; addGraves(c,1); if(!(c.b>0)){ delete c.b; delete c.bp; delete c.bi; } P.cp=P.cp||{}; P.cp[c.o]=Math.min(CORPSE_CAP,(P.cp[c.o]||0)+1); patch['pest/cp/'+c.o]=P.cp[c.o]; ch=true; }
+    }
+    if(ch) mark(k,c,['b','gv','bp','bi']);
   });
   sick.forEach(function(k){
     var c=G.cells[k], ch=false;
@@ -4568,10 +4592,11 @@ function drawFaith(now){
   if(!G) return;
   var show=faithOn(), t=clock(), nowMs=Date.now(), k, c, a, P, id, ds=S>=12;
   for(k in G.cells){
-    c=G.cells[k]; var sk=infected(c,nowMs), rc=!sk&&recovering(c,nowMs), ch=show&&isChurch(c), bl=show&&c.b>0&&c.bs>nowMs;
-    if(!sk&&!rc&&!ch&&!bl) continue;
+    c=G.cells[k]; var sk=infected(c,nowMs), rc=!sk&&recovering(c,nowMs), ch=show&&isChurch(c), bl=show&&c.b>0&&c.bs>nowMs, sb=!sk&&bandSickShown(c,nowMs);
+    if(!sk&&!rc&&!ch&&!bl&&!sb) continue;
     a=pkey(k); P=toNear(a[0],a[1]); if(P[0]<-S*2||P[0]>W+S*2||P[1]<-S*2||P[1]>H+S*2) continue;
     if(sk) artMiasma(ctx,P[0],P[1],S,t,a[0]*0.7+a[1]*1.3);
+    if(sb){ ctx.save(); var pu=0.6+0.4*Math.sin(t*3+a[0]); ctx.fillStyle='rgba(120,170,60,'+(0.35*pu).toFixed(3)+')'; ctx.beginPath(); ctx.arc(P[0],P[1],S*0.55,0,6.284); ctx.fill(); if(S>=12){ ctx.font=Math.round(S*0.42)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#3d5a1e'; ctx.fillText('\u2620',P[0]+S*0.42,P[1]-S*0.42); } ctx.restore(); }   // a sick band on healthy ground
     else if(rc) artRecover(ctx,P[0],P[1],S,t);
     if(bl) artBlessing(ctx,P[0],P[1],S,t);
     if(ch){
@@ -4665,7 +4690,7 @@ var FAITH_STEPS=[
      return crSvg(fcSick(140,60,22)+crHex(94,34,20,'#dfe8d0')+crHex(94,86,20,'#dfe8d0')+crHex(186,34,20,'#dfe8d0')+crHex(186,86,20,'#dfe8d0')+crHex(228,60,20,'#dfe8d0')+crHex(52,60,20,'#dfe8d0')
        +crTxt(94,38,'20%',11)+crTxt(186,38,'20%',11)+crTxt(94,90,'20%',11)+crTxt(186,90,'20%',11)); },
    html:'<p><b>It hides at first.</b> A square that catches the plague looks healthy for <b>a day</b>, but it is already spreading it to its neighbours. Only then does the sickness show.</p><p>A sick square gives <b>half its harvest</b> for <b>3 days</b>, then it <b>recovers</b>, and can&rsquo;t be caught again for <b>2 days</b>; after that it can. <b>If it is not cured or burned in those 3 days, there is a 10% chance the land is lost</b>: the square becomes nobody&rsquo;s, and any band on it dies. (Castles and churches never catch it; towers do.). Bands standing on a sick square <b>lose a man every 2 ticks</b> (and those who die leave corpses).</p>'
-     +'<p>Each tick it spreads to a neighbour with a <b>20%</b> chance, <b>35%</b> road to road, a little less the farther from where it began. Soldiers don&rsquo;t carry it.</p>'},
+     +'<p>Each tick it spreads to a neighbour with a <b>20%</b> chance, <b>35%</b> road to road, a little less the farther from where it began. Soldiers who leave a sick square carry it with them.</p>'},
   {title:'Priests tend the sick', plague:true, pic:function(){
      return crSvg(fcSick(80,60,26)+fcPriestSvg(150,86,0.85,'#8E1B1B')+crHex(222,60,26,'#dfe8d0')+'<path d="M108 60 H128" stroke="#3a2f18" stroke-width="2"/>'+crTxt(222,100,'cured',11)); },
    html:'<p>A priest cuts the chance of the sickness on his square and the six around him by <b>wisdom &divide; 12.5</b>, <b>cures 8% of his wisdom</b> each tick, and keeps bands beside him from dying. A cured square is safe from the 10% risk of losing the land.</p><p>But tending the sick can kill him: <b>4% for each sick square beside him</b>, at most 30% a tick.</p>'},
@@ -5359,13 +5384,13 @@ function attackNow(q,r,band0,shown){
     if(kn.tower){ var h=towerH(c)-kn.tower*TOWER_UNIT_H; if(h<=0){ collapsed=true; c.k=null; c.l=0; c.g=0; c.d=0; delete c.h; if(c.cs) delete c.cs.k; } else c.h=h; }
     if(kn.treb){ c.tb=Math.max(0,(c.tb||0)-kn.treb); c.tr=(c.tr||[]).slice(0,c.tb); if(!c.tb){ delete c.tb; delete c.tr; } }
     addGraves(c,res.lost);                                          // attackers who fell here
-    var from=G.cells[key(band.q,band.r)], bounty=0;
+    var from=G.cells[key(band.q,band.r)], bounty=0, skAtk=sickFrom(from);
     pl.squares-=cost;
     if(res.won){
-      c.o=ME; c.w=0; delete c.wd; delete c.tb; delete c.tr; delete c.ch; c.b=res.left;
+      c.o=ME; c.w=0; delete c.wd; delete c.tb; delete c.tr; delete c.ch; c.b=res.left; delete c.bp; delete c.bi; if(res.left>0) sickOnto(c,skAtk);
       if(ruin){ c.k=null; c.l=0; c.g=0; c.d=0; delete c.h; delete c.ht; bounty=CASTLE_BOUNTY; pl.squares+=bounty; }   // the ruin is razed, and the captor is paid
       if(c.cs || c.rd || c.t===RIVER) c.cs={n:1};                   // a road or bridge left standing cost the captor nothing
-      if(from){ delete from.b; }
+      if(from){ delete from.b; delete from.bp; delete from.bi; }
     } else if(from){ from.b=res.left; if(!from.b) delete from.b; }
     if(from&&bl){ delete from.bs; delete from.bw; if(!res.won && Math.random()<BLESS_DEATH){ var pst=priestsHere(band.q,band.r,ME); if(pst.length) killPriest(pst[0],'his band was beaten'); } }   // the blessing is spent
     writeCell(q,r,c);
@@ -6093,7 +6118,7 @@ function muster0(q,r){
   if(!(c.o===ME&&c.k===CASTLE)) return nope('Soldiers muster at your castles.');
   if(isRuin(c)) return nope('That castle has fallen &mdash; nobody musters at a ruin. It lies fallen for a full day; after that a connected farm raises it again. Muster at another castle.');
   if(pl.res.iron<25||pl.res.grain<40) return nope('Not enough iron and grain — a soldier takes 25 iron and 40 grain. '+shortBy({iron:25,grain:40}));
-  pl.res.iron-=25; pl.res.grain-=40; c.b=(c.b||0)+1;
+  pl.res.iron-=25; pl.res.grain-=40; if(!(c.b>0)){ delete c.bp; delete c.bi; } c.b=(c.b||0)+1;
   writeCell(q,r,c); logMove('ms',q,r,null,null,0);
   render(); pushCell(q,r); pushMe(); flashStat(document.getElementById('v-field').parentNode);
   say('A soldier joins the band at this castle &mdash; <b>'+c.b+'</b> here now. Use <b>Move soldiers</b> to send them toward a border &mdash; it&rsquo;s free, but they walk 1 cell every 3 hours. Every soldier eats grain.');
@@ -6226,14 +6251,15 @@ function moveClick(q,r){
   // the walk costs no marches; the men leave the cell now, follow the fastest way, and step onto the far one when the time is up
   var oq=sel.q, or=sel.r, now=Date.now(), ms=Math.max(60000,tp.ms), id=ME+'-'+now.toString(36), d=tp.path.length-1;
   var tk={o:ME, n:send, t:now, eta:now+ms, from:[wrapQ(oq),wrapR(or)], to:[wrapQ(q),wrapR(r)], path:tp.path, dt:tp.dt};
+  var skGo=send?sickFrom(from,now):null, skSeen=!!(skGo&&!(skGo.bi>now)); if(skGo){ tk.bp=skGo.bp; if(skGo.bi>now) tk.bi=skGo.bi; }   // they carry the plague with them
   if(sendt){ var trs=arr(from.tr).slice(0,nt); while(trs.length<nt) trs.push(0); tk.tb=sendt; tk.tr=trs.slice(0,sendt); from.tr=trs.slice(sendt); from.tb=nt-sendt; if(!from.tb){ delete from.tb; delete from.tr; } }
   G.treks=G.treks||{}; G.treks[id]=tk;
-  from.b-=send; if(!from.b) delete from.b;
+  from.b-=send; if(!from.b){ delete from.b; delete from.bp; delete from.bi; }
   sel=null;
   logMove('mv',q,r,[oq,or],null,0,{n:send,tb:sendt||null});
   render();
   putPath('/treks/'+id,tk).then(function(){ return pushCell(oq,or); });
-  say('<b>'+(send?send+' soldier'+(send>1?'s':''):'')+(send&&sendt?' and ':'')+(sendt?sendt+' trebuchet'+(sendt>1?'s':''):'')+'</b> set off &mdash; no marches spent. They arrive in <b>'+pathText(tp)+'</b>, and guard nothing until they do.');
+  say('<b>'+(send?send+' soldier'+(send>1?'s':''):'')+(send&&sendt?' and ':'')+(sendt?sendt+' trebuchet'+(sendt>1?'s':''):'')+'</b> set off &mdash; no marches spent. They arrive in <b>'+pathText(tp)+'</b>, and guard nothing until they do.'+(skSeen?' <span class="bad">They are sick, and carry the plague with them: the square they stop on will catch it.</span>':''));
 }
 /* where a walking band is right now: its map coordinates (on the copy of the world nearest the view) and screen point */
 function trekAt(tk,t){
@@ -6659,7 +6685,7 @@ function settleTreks(){
     }
     delete G.treks[id]; gone.push(id);
     if(!spot) return;                                  // nowhere left to stand
-    var c=cellOf(spot[0],spot[1]); c.b=(c.b||0)+(t.n||0);
+    var c=cellOf(spot[0],spot[1]); if(!(c.b>0)){ delete c.bp; delete c.bi; } c.b=(c.b||0)+(t.n||0); if(t.n>0&&t.bp>now) sickOnto(c,{bp:t.bp,bi:t.bi||0},now);
     if(t.tb>0){ var ctr=arr(c.tr).slice(0,c.tb||0); while(ctr.length<(c.tb||0)) ctr.push(0); var ttr=arr(t.tr); while(ttr.length<t.tb) ttr.push(0); c.tb=(c.tb||0)+t.tb; c.tr=ctr.concat(ttr.slice(0,t.tb)); }
     writeCell(spot[0],spot[1],c); touched.push(spot);
     lines.push((t.n?t.n+' soldier'+(t.n>1?'s':''):'')+(t.n&&t.tb?' and ':'')+(t.tb?t.tb+' trebuchet'+(t.tb>1?'s':''):'')+' reached '+(spot[0]===t.to[0]&&spot[1]===t.to[1]?'their destination':'your nearest ground (their destination was lost)'));
