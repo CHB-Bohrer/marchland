@@ -4475,6 +4475,7 @@ function pestTick(n){
   keys.forEach(function(k){
     var c=G.cells[k]; if(!(c&&c.o&&c.pz&&c.pz<=T&&c.pz>T-TICK_MS)) return;
     if(!(rng()<PEST_LOSS)) return;
+    if(c.k===CASTLE){ var others=0; for(var ok in G.cells){ var oc=G.cells[ok]; if(ok!==k&&oc&&oc.o===c.o&&oc.k===CASTLE&&!isRuin(oc)) others++; } if(!others) return; }   // (30 Nov) the plague never takes a player's last standing keep
     var own=c.o, a=pkey(k), c2={o:null,gv:(c.gv||[]).slice()};
     addGraves(c2,c.b||0);
     ids.forEach(function(id){ var p=G.priests[id]; if(p&&p.h===k){ delete G.priests[id]; patch['priests/'+id]=null; } });
