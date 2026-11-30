@@ -3387,8 +3387,8 @@ function settleBless3(){
    square carries it (hidden or showing), CVP_BY if a square beside it does. Once it carries it, every owned square it rolls
    over can catch it (CVP_DROP), and at the far keep one square at or beside the keep can (CVP_END). It is worked out once,
    when the wagon arrives, by the first screen to see it (claimed on the wagon itself, pd), from the wagon's id, so every
-   screen would get the same answer. Nobody is told until the first time it happens: then the gods announce the discovery. */
-var CVP_FROM=1796036126252, CVP_ON=0.5, CVP_BY=0.2, CVP_DROP=0.15, CVP_END=0.75, cvPestBusy={};
+   screen would get the same answer. Nobody is ever told how. The first time it happens the gods only cry out that sickness has appeared where no sick land touches it: but how?! */
+var CVP_FROM=1796036126252, CVP_ON=0.25, CVP_BY=0.10, CVP_DROP=0.075, CVP_END=0.375, cvPestBusy={};
 function cvRoute(c){
   var B=nearCopy(c.tq,c.tr,c.fq,c.fr), n=hexDist(c.fq,c.fr,B[0],B[1]), out=[], seen={};
   for(var i=0;i<=n;i++){ var k=n?i/n:0, h=cubeRound(c.fq+(B[0]-c.fq)*k+1e-6,c.fr+(B[1]-c.fr)*k+1e-6), q=wrapQ(h[0]), r=wrapR(h[1]), kk=key(q,r); if(!seen[kk]){ seen[kk]=1; out.push([q,r]); } }
@@ -3431,7 +3431,7 @@ function settleCvPest(){
         return dbPutIf('/marchland/'+gameCode+'/fixes/cvpest1',{t:now,cv:id,n:got.length},'null_etag');     // the first time ever: the discovery is announced
       }).then(function(y){
         if(y&&y.ok){ G.fixes=G.fixes||{}; G.fixes.cvpest1={t:now,cv:id}; bumpRev().then(ok,fail);
-          plagueChat('A discovery, and a grim one: the plague rides in the caravans. A wagon that rolls over or beside sick land can pick the sickness up, drop it on the ground it crosses, and unload it at the keep it was sent to. Think before you send, and before you welcome, a wagon.',now,'cvpest1'); }
+          plagueChat('Sickness has broken out on land with no sick neighbour. Nothing near it was ill. BUT HOW?!',now,'cvpest1'); }
         else if(y&&y.v){ G.fixes=G.fixes||{}; G.fixes.cvpest1=y.v; }
         render();
       });
@@ -11912,11 +11912,11 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
-  {id:'cvpest1', eyebrow:'A discovery', title:'&#9763; The plague rides in the caravans',
+  {id:'cvpest1', eyebrow:'Hear the gods', title:'&#9763; But how?!',
    when:function(){ return !!(G&&G.fixes&&G.fixes.cvpest1); },
-   html:'<p>It has been discovered how the sickness reached land that had no sick neighbour: <b>it came by caravan</b>.</p>'
-     +'<p>A wagon that rolls <b>over or beside sick land</b> has a chance to pick the plague up, even if nobody on it looks ill. From then on it can <b>drop the sickness on the ground it crosses</b>, and <b>unload it at the keep</b> it was sent to. As always, the sickness hides for a day before it shows.</p>'
-     +'<p>Think before you send a wagon, and before you welcome one.</p>', go:'Understood'},
+   html:'<p>The plague has appeared on land that <b>no sick square touches</b>. Nothing beside it was ill. No sick soldier marched there.</p>'
+     +'<p style="font-size:1.3em;text-align:center"><b>BUT HOW?!</b></p>'
+     +'<p>Even the gods do not say.</p>', go:'Hmm'},
   {id:'towersick1', eyebrow:'Hear the gods', title:'&#9763; Towers can catch the plague',
    when:function(){ return pestOn(); },
    html:'<p>The gods have looked again at their own rules and found one of them <b>silly</b>: that towers could never catch the plague. A tower is full of men breathing the same air. Of course it can.</p>'
