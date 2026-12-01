@@ -3438,6 +3438,18 @@ function settleCvPest(){
     }).catch(function(){}).then(function(){ delete cvPestBusy[id]; });
   });
 }
+/* ── churches never catch it (1 Dec) ──  a church caught it through the spread (Fogo's). infectCell now refuses churches; this
+   clears any church already sick, from any screen that sees one. */
+var churchClean=false;
+function settleChurchClean(){
+  if(!online||churchClean||!G||!G.cells||dirty||ELIM||!boardFresh()) return false;
+  var patch={}, n=0;
+  for(var k in G.cells){ var c=G.cells[k]; if(isChurch(c)&&(c.pz||c.pi||c.pr)){ delete c.pz; delete c.pi; delete c.pr; patch['cells/'+k+'/pz']=null; patch['cells/'+k+'/pi']=null; patch['cells/'+k+'/pr']=null; n++; } }
+  if(!n) return false;
+  var now=Date.now(); patch.rev=now; myRev=now; cellsGen++; churchClean=true;
+  dbPatch('/marchland/'+gameCode,patch).then(ok,fail).catch(function(){}).then(function(){ churchClean=false; render(); });
+  return true;
+}
 /* ── towers catch it ──  once (fixes/towersick1), 28 Nov: the gods say in the chat that sparing towers was a silly rule */
 var towerSick=false;
 function settleTowerSick(){
@@ -4182,7 +4194,7 @@ function sickOnto(c,sk,at){ at=at||Date.now(); if(!sk||!(sk.bp>at)) return;   //
   var was=c.bp>at, bi=was?Math.min(c.bi>at?c.bi:0, sk.bi>at?sk.bi:0):(sk.bi>at?sk.bi:0);
   if(!was||sk.bp>c.bp) c.bp=sk.bp;
   if(bi>at) c.bi=bi; else delete c.bi; }
-function infectCell(c,at){ at=at||Date.now(); c.pi=at+PEST_HIDE_MS; c.pz=c.pi+PEST_MS; c.pr=c.pz+PEST_REST_MS; }
+function infectCell(c,at){ if(isChurch(c)) return; at=at||Date.now(); c.pi=at+PEST_HIDE_MS; c.pz=c.pi+PEST_MS; c.pr=c.pz+PEST_REST_MS; }
 function isChurch(c){ return !!(c&&c.ch&&c.o&&c.ch.o===c.o); }
 function churchReady(c){ return isChurch(c)&&!(c.ch.f>Date.now()); }
 function myChurchKeys(pid){ var o=[]; for(var k in G.cells){ var c=G.cells[k]; if(c.o===pid&&isChurch(c)) o.push(k); } return o; }
@@ -9747,6 +9759,7 @@ function render(){
     settlePest2();
     settlePest3();
     settleCvPest();
+    settleChurchClean();
     settleTowerSick();
     settleCaravansOut();
     settleMoveRafael();
