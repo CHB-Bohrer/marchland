@@ -156,6 +156,20 @@ body::before{ z-index:-3; } body::after{ z-index:-2; }
 @media print{ .warfield{ display:none; } }
 
 .wrap{ max-width:1000px; margin:0 auto; padding-inline:16px; padding-block:20px 60px; }
+/* ── the holdings panel (5 Dec) ──  everything you own, counted, in the empty space beside the map; wide screens only */
+.holdings{ position:fixed; top:96px; left:calc(50% + 516px); width:clamp(190px, calc(50vw - 540px), 260px); max-height:calc(100vh - 120px); overflow-y:auto;
+  z-index:4; background:var(--paper,#F3EAD3); border:1px solid #B9A57A; border-radius:10px; box-shadow:0 6px 22px rgba(40,25,10,.25); padding:12px 14px 10px; font-size:13px; }
+.holdings h3{ font-family:var(--display); font-size:17px; margin:0 0 6px; }
+.holdings .hd-g{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2,#6b5a40); margin:10px 0 3px; border-bottom:1px solid rgba(120,95,50,.25); padding-bottom:2px; }
+.holdings .hd-r{ display:flex; justify-content:space-between; gap:8px; padding:2px 0; line-height:1.35; }
+.holdings .hd-r b{ font-variant-numeric:tabular-nums; }
+.holdings .hd-r .hd-n{ color:var(--ink-2,#6b5a40); font-size:11.5px; display:block; }
+.holdings .hd-r.bad b{ color:#9b2c1d; }
+.holdings .hd-r.zero{ opacity:.5; }
+.holdings .hd-x{ position:absolute; top:6px; right:8px; background:none; border:0; font-size:16px; cursor:pointer; color:var(--ink-2,#6b5a40); }
+.holdings-open{ position:fixed; top:96px; left:calc(50% + 516px); z-index:4; }
+.holdings.hide,.holdings-open.hide{ display:none; }
+@media (max-width:1259px){ .holdings,.holdings-open{ display:none !important; } }
 h1{ font-family:var(--display); font-weight:700; font-size:clamp(30px,7vw,48px); margin:0 0 2px; letter-spacing:-.02em; }
 .sub{ font-family:var(--mono); font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-2); margin:0 0 16px; }
 .panel{ border:1px solid var(--rule); background:var(--surface); margin-bottom:14px; }
@@ -664,6 +678,8 @@ body.qafter #game{animation:qshake .2s linear 8}
       </div>
       <div class="bless-note hide" id="bless-note">&#10022; <b>The gods&rsquo; blessing is on you.</b> Your land yields <b>double</b> while you hold fewer than 100 squares.</div>
 
+      <aside id="holdings" class="holdings hide" aria-label="Your holdings"><button type="button" class="hd-x" id="holdings-x" aria-label="Hide your holdings" title="Hide">&times;</button><h3>Your holdings</h3><div id="holdings-b"></div></aside>
+      <button type="button" id="holdings-open" class="sc-btn holdings-open hide" title="Show what you hold">&#9873; Your holdings</button>
       <div class="canvas-pad">
         <canvas id="board"></canvas>
         <button id="skipreplay" class="replaybtn hide">Skip replay &#9656;&#9656;</button>
@@ -9753,6 +9769,54 @@ function renderDaily(){
         +esc(full(r.p))+' <b class="n" style="font-family:var(--mono)">'+r.n.toLocaleString()+'</b></span>';
     }).join('');
 }
+/* ── the holdings panel (5 Dec) ──  a count of everything the player holds, beside the map on wide screens (a player asked: the
+   space beside the map was empty). Read straight from the board each render, so it is never out of step. Can be hidden. */
+var holdKey='';
+function holdingsOff(){ try{ return localStorage.getItem('marchland.holdings.off')==='1'; }catch(e){ return false; } }
+function renderHoldings(){
+  var box=document.getElementById('holdings'), opn=document.getElementById('holdings-open'); if(!box||!opn) return;
+  if(!G||!me()||!window.matchMedia||!window.matchMedia('(min-width:1260px)').matches){ box.classList.add('hide'); opn.classList.add('hide'); return; }
+  if(holdingsOff()){ box.classList.add('hide'); opn.classList.remove('hide'); return; }
+  opn.classList.add('hide'); box.classList.remove('hide');
+  var now=Date.now(), n={land:0,cs:0,cl:[0,0,0,0],ruin:0,site:0,tw:0,tl:[0,0,0,0],traise:0,thurt:0,wsq:0,wc:0,road:0,rbuild:0,bridge:0,tb:0,bands:0,men:0,gar:0,ch:0,sick:0,sbands:0,burn:0,farm:0,cut:0}, sup=supplied(ME);
+  for(var k in G.cells){
+    var c=G.cells[k]; if(!c||c.o!==ME) continue; n.land++;
+    var a=pkey(k);
+    if(c.k===CASTLE){ if(isRuin(c)) n.ruin++; else { n.cs++; n.cl[c.l||1]++; } n.gar+=c.g||0; }
+    else if(c.k===TOWER){ n.tw++; n.tl[c.l||1]++; if(towerRaising(c)) n.traise++; if(c.h!=null&&c.h<towerMax(c.l)) n.thurt++; }
+    if(c.cb&&c.cbo===ME&&!c.k) n.site++;
+    if(c.w>0){ n.wsq++; n.wc+=c.w; }
+    if(c.rd){ n.road++; if(!roadDone(c,now)) n.rbuild++; }
+    if(c.t===RIVER||groundAt(a[0],a[1])===RIVER) n.bridge++;
+    if(c.tb>0) n.tb+=c.tb;
+    if(c.b>0){ n.bands++; n.men+=c.b; if(bandSickShown(c,now)) n.sbands++; }
+    if(isChurch(c)) n.ch++;
+    if(infected(c,now)) n.sick++;
+    if(burning(c,now)) n.burn++;
+    if(terrainAt(a[0],a[1])===FARM&&!c.k){ n.farm++; if(!sup[k]) n.cut++; }
+  }
+  var pr=(typeof priestsOf==='function'&&G.priests)?priestsOf(ME).length:0, cv=0, now2=now;
+  Object.keys(G.caravans||{}).forEach(function(id){ var c=G.caravans[id]; if(c&&c.from===ME&&!(c.eta<=now2)) cv++; });
+  var tk=Object.keys(G.treks||{}).filter(function(id){ var t=G.treks[id]; return t&&t.o===ME; }).length;
+  var lv=function(arr3,word){ var p=[]; for(var i=1;i<=3;i++) if(arr3[i]) p.push(arr3[i]+' &times; '+ROMAN[i]); return p.length?p.join(', '):''; };
+  var row=function(label,val,note,cls){ return '<div class="hd-r'+(cls?' '+cls:'')+(val===0?' zero':'')+'"><span>'+label+(note?'<span class="hd-n">'+note+'</span>':'')+'</span><b>'+val+'</b></div>'; };
+  var h='';
+  h+='<div class="hd-g">Land</div>'+row('Squares',n.land)+row('Farms',n.farm,n.cut?n.cut+' cut off from a castle':'',n.cut?'bad':'');
+  h+='<div class="hd-g">Strongholds</div>'+row('Castles',n.cs,lv(n.cl))+(n.ruin?row('Fallen castles',n.ruin,'','bad'):'')+(n.site?row('Castles going up',n.site):'')
+    +row('Towers',n.tw,[lv(n.tl),n.traise?n.traise+' still being raised':'',n.thurt?n.thurt+' damaged':''].filter(Boolean).join(' &middot; '))
+    +row('Wall courses',n.wc,n.wsq?'on '+n.wsq+' square'+(n.wsq>1?'s':''):'')+row('Roads',n.road,n.rbuild?n.rbuild+' still being built':'')+row('Bridges',n.bridge);
+  h+='<div class="hd-g">Forces</div>'+row('Soldiers in bands',n.men,n.bands?'in '+n.bands+' band'+(n.bands>1?'s':''):'')+row('Garrison',n.gar,'inside castles')+(tk?row('Bands marching',tk):'')+row('Trebuchets',n.tb);
+  if(pestEver()||n.ch) h+='<div class="hd-g">Faith</div>'+row('Churches',n.ch)+row('Priests',pr);
+  h+='<div class="hd-g">On the road</div>'+row('Caravans',cv);
+  if(n.sick||n.sbands||n.burn) h+='<div class="hd-g">Troubles</div>'+(n.sick?row('Sick squares',n.sick,'that show it','bad'):'')+(n.sbands?row('Sick bands',n.sbands,'','bad'):'')+(n.burn?row('Burning squares',n.burn,'yield nothing','bad'):'');
+  if(h!==holdKey){ holdKey=h; document.getElementById('holdings-b').innerHTML=h; }
+}
+(function(){
+  var x=document.getElementById('holdings-x'), o=document.getElementById('holdings-open');
+  if(x) x.onclick=function(){ try{ localStorage.setItem('marchland.holdings.off','1'); }catch(e){} renderHoldings(); };
+  if(o) o.onclick=function(){ try{ localStorage.removeItem('marchland.holdings.off'); }catch(e){} holdKey=''; renderHoldings(); };
+  window.addEventListener('resize',function(){ renderHoldings(); });
+})();
 function render(){
   if(!G||!me()||ELIM||HALT||PLOCK) return;
   if(online && !isSteward() && onProbation(ME,G)){ lockProbation(); return; }   // no sponsor yet: no playing
@@ -9881,6 +9945,7 @@ function render(){
   renderHungerAlert();
   if(!document.getElementById('caravan').classList.contains('hide')) cvPanel();
   draw();
+  try{ renderHoldings(); }catch(e){}
 }
 
 /* ═══ claim log ════════════════════════════════════════════════════════ */
