@@ -695,6 +695,7 @@ body.qafter #game{animation:qshake .2s linear 8}
           <button id="dipbtn" aria-label="Diplomacy board: allies, neutrals and enemies" title="Diplomacy board: mark players as allies, neutral or enemies">&#9876;</button>
           <button id="ledgerbtn" aria-label="War ledger: who took the most land, spoils and soldiers from whom" title="War ledger: who has taken the most land, stolen the most goods and killed the most soldiers, from whom">&#9760;</button>
           <button id="supplybtn" aria-pressed="false" aria-label="Supply view: how every castle is fed, and its weak links" title="Supply view: how every castle is fed, and the squares that would cut it off">&#127806;</button>
+          <button id="sickbtn" aria-pressed="false" aria-label="Plague view: tint every square known to be sick" title="Plague view: tint every square known to be sick">&#9763;</button>
           <button id="chronbtn" aria-label="Chronicle: what happened to your realm in the last day" title="Chronicle: what happened to your realm in the last day">&#128220;</button>
           <button id="frostbtn" class="hide" aria-pressed="true" aria-label="Frost on or off" title="Frost on/off">&#10052;</button>
           <button id="sagabtn" aria-label="Watch the Marchland Saga cartoons" title="Watch the Marchland Saga cartoons">&#127916;</button>
@@ -8790,6 +8791,7 @@ function draw(){
   drawTreks(now,amb);
   drawFaith(now);
   drawSupply(builds,now);                            // the supply view, when it is switched on
+  drawSickView();                                    // the plague view, when it is switched on
   drawRealmNames(realmQ);
   drawRiverNames();                                 // the rivers' names, lying along the water
   drawBandBadges();                                 // every standing band's number, laid out so none hides another
@@ -9151,6 +9153,36 @@ document.getElementById('supplybtn').addEventListener('click',function(){
 });
 (function(){ var b=document.getElementById('frostbtn'); if(!b||!FROST_OK) return; b.classList.remove('hide'); var paint=function(){ b.setAttribute('aria-pressed',FROST_ON?'true':'false'); b.style.opacity=FROST_ON?'':'0.5'; }; paint();
   b.addEventListener('click',function(){ FROST_ON=!FROST_ON; try{ localStorage.setItem('marchland.frost',FROST_ON?'1':'0'); }catch(e){} paint(); ambKick(); if(G) draw(); }); })();
+/* ── the plague view (5 Dec) ──  a map toggle that tints every square whose sickness shows (anyone's), rings every sick band,
+   and shades recovering squares a pale blue (safe for now). Hidden sickness stays hidden: only what anyone could see. */
+var sickOn=false; try{ sickOn=localStorage.getItem('marchland.sickview')==='1'; }catch(e){}
+function sickCounts(){ var now=Date.now(), n={mine:0,all:0,bands:0}; for(var k in G.cells){ var c=G.cells[k]; if(infected(c,now)){ n.all++; if(c.o===ME) n.mine++; } else if(bandSickShown(c,now)&&c.o===ME) n.bands++; } return n; }
+function drawSickView(){
+  if(!sickOn||!G) return;
+  var now=Date.now(), t=clock(), pu=0.75+0.25*Math.sin(t*2.2);
+  ctx.save();
+  for(var k in G.cells){
+    var c=G.cells[k], sk=infected(c,now), sb=!sk&&bandSickShown(c,now), rc=!sk&&!sb&&c.o&&recovering(c,now);
+    if(!sk&&!sb&&!rc) continue;
+    var a=pkey(k), P=toNear(a[0],a[1]); if(P[0]<-S*2||P[0]>W+S*2||P[1]<-S*2||P[1]>H+S*2) continue;
+    hexPath(P[0],P[1],S*0.98);
+    if(sk){ ctx.fillStyle='rgba(150,205,40,'+(0.55*pu).toFixed(3)+')'; ctx.fill(); ctx.lineWidth=Math.max(1.5,S*0.09); ctx.strokeStyle=c.o===ME?'rgba(200,30,20,.95)':'rgba(70,110,10,.95)'; ctx.stroke(); }
+    else if(rc){ ctx.fillStyle='rgba(120,170,230,.28)'; ctx.fill(); }
+    if(sb){ ctx.lineWidth=Math.max(1.5,S*0.1); ctx.strokeStyle='rgba(150,205,40,'+(0.9*pu).toFixed(3)+')'; ctx.setLineDash([S*0.25,S*0.18]); ctx.stroke(); ctx.setLineDash([]); }
+    if(sk&&S>=14){ ctx.font='bold '+Math.round(S*0.7)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='rgba(40,60,10,.85)'; ctx.fillText('☣',P[0],P[1]); }
+  }
+  ctx.restore();
+}
+(function(){ var b=document.getElementById('sickbtn'); if(!b) return;
+  var paint=function(){ b.setAttribute('aria-pressed',sickOn?'true':'false'); b.style.outline=sickOn?'2px solid #9bd02a':''; }; paint();
+  b.addEventListener('click',function(){
+    if(!G||!me()) return;
+    sickOn=!sickOn; try{ localStorage.setItem('marchland.sickview',sickOn?'1':'0'); }catch(e){} paint();
+    if(sickOn){ var n=sickCounts(); say('<b>Plague view.</b> Green squares are sick, and it shows: <b>'+n.mine+'</b> of yours'+(n.all>n.mine?' and '+(n.all-n.mine)+' of others&rsquo;':'')+'. A <span class="bad">red rim</span> marks your own. Dashed green rings are sick bands'+(n.bands?' ('+n.bands+' of yours)':'')+'. Pale blue squares are recovering, safe for now. Sickness still hiding cannot be seen.'); }
+    else say('Plague view off.');
+    ambKick(); draw();
+  });
+})();
 document.getElementById('chronbtn').addEventListener('click',function(){ if(G&&me()) chronOpen(Date.now()-864e5,null,'The last day'); });
 document.getElementById('sagabtn').addEventListener('click',function(){      // the Saga cartoons, to watch again any time
   var L='display:block;text-align:center;text-decoration:none;margin:8px 0';
