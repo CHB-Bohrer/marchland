@@ -240,6 +240,8 @@ canvas{ display:block; width:100%; height:auto; touch-action:none; cursor:crossh
 /* the square menu on the map */
 .cellmenu{ position:absolute; z-index:5; left:0; top:0; width:296px; max-width:calc(100% - 24px); will-change:transform; }
 .cellmenu.hide{ display:none; }
+@keyframes godshake{ 0%,100%{ transform:none; } 20%{ transform:translate(-3px,2px); } 40%{ transform:translate(3px,-2px); } 60%{ transform:translate(-2px,-1px); } 80%{ transform:translate(2px,1px); } }
+.gods-shake{ animation:godshake .45s ease-out; }
 @media (max-width:520px){ .cellmenu{ position:absolute; left:10px !important; right:10px; bottom:10px; top:auto !important; width:auto; max-width:none; transform:none !important; }
   .cellmenu.unfurl{ animation:slideup .28s ease-out both; } .cellmenu.unfurl::after{ animation:none; } }
 /* how many soldiers to send: a small scroll parked in a corner of the map */
@@ -3471,6 +3473,19 @@ function settleChurchClean(){
   if(!n) return false;
   var now=Date.now(); patch.rev=now; myRev=now; cellsGen++; churchClean=true;
   dbPatch('/marchland/'+gameCode,patch).then(ok,fail).catch(function(){}).then(function(){ churchClean=false; render(); });
+  return true;
+}
+/* ── the gods explain the harvest (5 Dec) ──  once (fixes/harvest1): one chat line from The gods; the 'dec5-harvest' scroll says more */
+var harvestSay=false;
+function settleHarvestSay(){
+  if(!online||harvestSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.harvest1)) return false;
+  var now=Date.now(), rec0={t:now}; harvestSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/harvest1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.harvest1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.harvest1=rec0; bumpRev().then(ok,fail);
+    plagueChat('Mortals say a field that gives less will never give more. Foolish! The gods hold no grudge against your fields. It is the PLAGUE: a sick field gives half its harvest for 3 days, and catches it again and again. Burning only wipes the sickness away. Tap your fields. Send your priests.',now,'harvest1');
+  }).catch(function(){}).then(function(){ harvestSay=false; });
   return true;
 }
 /* ── towers catch it ──  once (fixes/towersick1), 28 Nov: the gods say in the chat that sparing towers was a silly rule */
@@ -9784,6 +9799,7 @@ function render(){
     settlePest3();
     settleCvPest();
     settleChurchClean();
+    settleHarvestSay();
     settleTowerSick();
     settleCaravansOut();
     settleMoveRafael();
@@ -11950,6 +11966,12 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec5-harvest', eyebrow:'Hear the gods', title:'&#9763; Why your fields give less',
+   when:function(){ return pestOn(); },
+   html:'<p>Mortals whisper that once your grain falls it <b>never rises again</b>, and that a field must be burned and retaken to bear once more. <b>Nonsense.</b> The gods keep no grudge against your fields.</p>'
+     +'<p>It is <b>the plague</b>. A sick square gives <b>half its harvest</b> for <b>3 days</b>. It is safe for only <b>2 days</b> after, and then sick neighbours, sick soldiers and other roads of the sickness can give it to the field again. Each time it also <b>hides for a day</b> before it shows. So a field can spend most of its days at half, and never look as if anything changed.</p>'
+     +'<p>Burning works only because it <b>wipes the sickness away</b>: the field you retake is clean, until it catches the plague again.</p>'
+     +'<p>Tap a field to see if it is sick. <b>Priests</b> cure it. Walls and burned firebreaks slow it. And remember that a farm must still be joined to a castle by your own ground, and that every soldier, wagon, tower, trebuchet and church eats.</p>', go:'We hear you'},
   {id:'cvpest1', eyebrow:'Hear the gods', title:'&#9763; But how?!',
    when:function(){ return !!(G&&G.fixes&&G.fixes.cvpest1); },
    html:'<p>The plague has appeared on land that <b>no sick square touches</b>. Nothing beside it was ill. No sick soldier marched there.</p>'
@@ -12186,6 +12208,7 @@ function showNotice(){
   var due=notesNow().filter(function(x){ return (!x.when||x.when()) && !noteSeen(x.id); })[0]; if(!due) return false;
   if(due.cine && !noteCine[due.id]){ noteCine[due.id]=1; due.cine(function(){ setTimeout(showNext,250); }); return true; }   // a note with a cinematic plays it first
   noteOpen=due.id;
+  if(/god/i.test((due.eyebrow||'')+' '+(due.title||''))) setTimeout(godsLightning,120);   // a scroll from the gods comes with lightning
   document.getElementById('rulesnote-body').innerHTML='<p class="sc-eyebrow">'+due.eyebrow+'</p><h2 id="rulesnote-h">'+due.title+'</h2>'+due.html
     +'<div class="sc-btns">'+(due.watch?'<button type="button" class="sc-btn" id="rulesnote-watch">'+due.watch.label+'</button>':'')+'<button type="button" class="sc-btn primary" id="rulesnote-go">'+(due.go||'Got it')+'</button></div>';
   n.classList.remove('hide'); n.scrollTop=0; unfurl(n.querySelector('.scroll'));
@@ -13362,6 +13385,47 @@ function chatFetch(){
     return fresh;
   });
 }
+/* ── the gods' lightning (5 Dec) ──  Whenever the gods speak, lightning strikes across the screen: a white flash, a forked bolt
+   and its afterglow. It fires for a new line from The gods in the chat (one already there when the page opened does not
+   count unless it is under 15 minutes old) and when a scroll from the gods opens. A calmer single flash for reduced motion. */
+var godsBoltAt=0;
+function godsLightning(){
+  var now=Date.now(); if(now-godsBoltAt<2500) return; godsBoltAt=now;
+  var cv=document.createElement('canvas'), W0=window.innerWidth, H0=window.innerHeight, dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=W0*dpr; cv.height=H0*dpr; cv.setAttribute('aria-hidden','true');
+  cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:200000';
+  document.body.appendChild(cv);
+  var g=cv.getContext('2d'); g.scale(dpr,dpr);
+  var rnd=Math.random, bolts=[];
+  function bolt(x0,y0,x1,y1,w,depth){                 // a jagged path, with forks
+    var pts=[[x0,y0]], n=14, out=[];
+    for(var i=1;i<=n;i++){ var f=i/n; pts.push([x0+(x1-x0)*f+(i<n?(rnd()-0.5)*W0*0.09*(1-f*0.5):0), y0+(y1-y0)*f]); }
+    out.push({p:pts,w:w});
+    if(depth<2) for(var j=3;j<n-2;j+=3+Math.floor(rnd()*3)) if(rnd()<0.55){ var a=pts[j]; out=out.concat(bolt(a[0],a[1],a[0]+(rnd()-0.5)*W0*0.4,a[1]+H0*(0.15+rnd()*0.25),w*0.5,depth+1)); }
+    return out;
+  }
+  var x=W0*(0.2+rnd()*0.6); bolts=REDUCE?[]:bolt(x,-10,x+(rnd()-0.5)*W0*0.3,H0*(0.55+rnd()*0.35),4,0);
+  var t0=performance.now(), dur=REDUCE?500:1100;
+  function frame(){
+    var t=(performance.now()-t0)/dur; g.clearRect(0,0,W0,H0);
+    if(t>=1){ cv.remove(); return; }
+    var fl=REDUCE?0.35*(1-t):(t<0.08?1:t<0.16?0.25:t<0.24?0.85:Math.max(0,1-(t-0.24)/0.76));   // flash, flicker, second flash, fade
+    g.fillStyle='rgba(225,232,255,'+(0.55*fl).toFixed(3)+')'; g.fillRect(0,0,W0,H0);
+    if(bolts.length&&t<0.7){
+      var a=t<0.08||(t>0.16&&t<0.3)?1:Math.max(0,0.6-(t-0.3)*1.5);
+      g.save(); g.lineCap='round'; g.lineJoin='round';
+      bolts.forEach(function(b){
+        g.beginPath(); b.p.forEach(function(q,i){ i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); });
+        g.strokeStyle='rgba(170,190,255,'+(0.45*a).toFixed(3)+')'; g.lineWidth=b.w*5; g.shadowColor='#bcd0ff'; g.shadowBlur=30; g.stroke();
+        g.strokeStyle='rgba(255,255,250,'+a.toFixed(3)+')'; g.lineWidth=b.w; g.shadowBlur=12; g.stroke();
+      });
+      g.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  if(!REDUCE){ try{ var app=document.querySelector('.app')||document.body; app.classList.remove('gods-shake'); void app.offsetWidth; app.classList.add('gods-shake'); setTimeout(function(){ app.classList.remove('gods-shake'); },600); }catch(e){} }
+}
 function chatPoll(force){
   if(!chat.on || chat.busy) return;
   if(!force && document.hidden) return;
@@ -13373,6 +13437,7 @@ function chatPoll(force){
       chat.rev=rev; chat.busy=false;
       chatRender();
       if(fresh.some(function(m){ return msgRoom(m)==='war' && m.t>chat.seen; })) chatFlash();
+      if(fresh.some(function(m){ return m.pid==='sys' && m.t>Date.now()-15*60e3; })) godsLightning();   // the gods have spoken
     });
   }).catch(function(){ chat.busy=false; });
 }
