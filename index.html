@@ -203,6 +203,11 @@ input:focus-visible, select:focus-visible{ outline:2px solid var(--brass); outli
 .stat .v{ font-family:var(--mono); font-size:18px; font-variant-numeric:tabular-nums; }
 .stat .u{ font-family:var(--mono); font-size:9.5px; color:var(--ink-2); }
 .stat.warn .u{ color:var(--p1); }
+/* the plague counter (6 Dec): every square in Marchland whose sickness shows, for all to see; tap it for the plague view */
+.stat.plague-stat{ cursor:pointer; }
+.stat.plague-stat .v{ color:#5d7a16; }
+.stat.plague-stat.warn .v{ color:#9b2c1d; }
+.ledger .stat:has(+ .stat.hide:last-child){ border-right:0; }
 
 .bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; border-bottom:1px solid var(--rule); background:var(--paper); }
 .rail{ display:flex; flex-wrap:wrap; gap:7px; align-items:center; padding:10px 12px; border-top:1px solid var(--rule); }
@@ -675,6 +680,7 @@ body.qafter #game{animation:qshake .2s linear 8}
         <div class="stat"><span class="k">Soldiers</span><span class="v" id="v-field">0</span><span class="u" id="u-field">in bands</span></div>
         <div class="stat" id="s-gar"><span class="k">Garrison</span><span class="v" id="v-gar">0/0</span><span class="u" id="u-gar">manned</span></div>
         <div class="stat" id="s-march"><span class="k">Marches</span><span class="v" id="v-march">0</span><span class="u" id="u-march">squares</span></div>
+        <div class="stat plague-stat hide" id="s-plague" role="button" tabindex="0" title="Squares sick with the plague across all of Marchland (sickness still hiding is not counted). Tap for the plague view."><span class="k">&#9763; Plague</span><span class="v" id="v-plague">0</span><span class="u" id="u-plague">sick squares</span></div>
       </div>
       <div class="bless-note hide" id="bless-note">&#10022; <b>The gods&rsquo; blessing is on you.</b> Your land yields <b>double</b> while you hold fewer than 100 squares.</div>
 
@@ -9214,6 +9220,10 @@ function drawSickView(){
     ambKick(); draw();
   });
 })();
+(function(){ var sp=document.getElementById('s-plague'), b=document.getElementById('sickbtn'); if(!sp||!b) return;   // the plague counter opens the plague view
+  sp.addEventListener('click',function(){ b.click(); });
+  sp.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); b.click(); } });
+})();
 document.getElementById('chronbtn').addEventListener('click',function(){ if(G&&me()) chronOpen(Date.now()-864e5,null,'The last day'); });
 document.getElementById('sagabtn').addEventListener('click',function(){      // the Saga cartoons, to watch again any time
   var L='display:block;text-align:center;text-decoration:none;margin:8px 0';
@@ -9970,6 +9980,11 @@ function render(){
   document.getElementById('s-gar').classList.toggle('warn',R.gar[0]<R.gar[1]);
   var ca=castleAlert(ME);
   if(ca){ document.getElementById('u-gar').textContent=ca.short; document.getElementById('s-gar').classList.add('warn'); }
+  var sp=document.getElementById('s-plague');            // the plague counter: visible sickness only, so hidden carriers stay secret
+  if(sp){ sp.classList.toggle('hide',!pestEver());
+    if(pestEver()){ var sn=sickCounts(); document.getElementById('v-plague').textContent=sn.all;
+      document.getElementById('u-plague').textContent=sn.all?(sn.mine?sn.mine+' of them yours':'none of yours'):'none sick now';
+      sp.classList.toggle('warn',sn.mine>0); } }
   renderDaily();
   var done=claimedToday(pl);
   document.getElementById('bankinfo').textContent =
