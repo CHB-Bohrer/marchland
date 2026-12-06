@@ -88,6 +88,7 @@ function gildFrame(p,x,y,w,h){el('rect',{x:x-14,y:y-14,width:w+28,height:h+28,rx
   T(H,980,330,'1000',Object.assign({'font-size':64,fill:'#f0d070',stroke:LINE,'stroke-width':2},CIN));T(H,980,376,'TILES',Object.assign({'font-size':24,'letter-spacing':6,fill:'#f0d070'},CIN));
   el('polygon',{points:hexPts(980,426,22),fill:'none',stroke:'#f0d070','stroke-width':3},H);
   el('path',{d:'M880,210 L880,60 M1080,210 L1080,60',stroke:'#e0b84a','stroke-width':3},H);
+  P.hallGreen=el('path',{d:'M880,210 L1080,210 L1080,530 L980,480 L880,530Z',fill:'#58e070',opacity:0,style:'mix-blend-mode:multiply'},H);
   // the chandelier
   P.chand=el('g',{},H);el('path',{d:'M640,-300 L640,40',stroke:'#3a2a10','stroke-width':4},P.chand);
   el('ellipse',{cx:640,cy:60,rx:160,ry:22,fill:'none',stroke:'#e0b84a','stroke-width':8},P.chand);el('path',{d:'M600,40 Q640,110 680,40',fill:'#e0b84a',stroke:LINE,'stroke-width':2},P.chand);
@@ -136,46 +137,84 @@ function gildFrame(p,x,y,w,h){el('rect',{x:x-14,y:y-14,width:w+28,height:h+28,rx
   el('path',{d:'M-22,48 Q-26,70 -18,84 Q-12,70 -14,52Z',fill:'#fffaf0',stroke:LINE,'stroke-width':1.5},P.chCrumbs);   // a smear of icing
 })();
 
-/* ================= HIS LANDS, from above ================= */
+/* ================= HIS LANDS, from above =================
+   His real kingdom: every square of his, the ground under it worked out exactly as the game does (world.js), his castles
+   and towers, and every square whose sickness shows. It is drawn from the board as it stood when the film was made
+   (board.js), and from the live board instead whenever the film can read it (it can when it is watched in the game). */
+const GROUND_COL=['#86a552','#3f7230','#a8a296','#74748c','#d2b450','#3f74a8'];
+const LAND_R=10,BANNER_T0=50.6,BANNER_SPAN=4.6,SICK_T0=47.0,SICK_SPAN=2.4;
+function parseRows(s){const out=[];s.split('|').forEach(row=>{const i=row.indexOf(':'),r=+row.slice(0,i);row.slice(i+1).split(' ').forEach(tok=>{const m=/^(-?\d+)(?:\+(\d+))?(?:f(\d))?$/.exec(tok);if(!m)return;for(let k=0;k<=(+m[2]||0);k++)out.push([+m[1]+k,r,+m[3]||0])})});return out}
+function hexPath(c,x,y,r){c.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);c[i?'lineTo':'moveTo'](x+r*Math.cos(a),y+r*Math.sin(a))}c.closePath()}
+function mixHex(a,b,k){const p=x=>[parseInt(x.slice(1,3),16),parseInt(x.slice(3,5),16),parseInt(x.slice(5,7),16)],A=p(a),B=p(b);return '#'+[0,1,2].map(i=>Math.round(A[i]+(B[i]-A[i])*k).toString(16).padStart(2,'0')).join('')}
+function buildLand(mine,others,world){
+  WORLD.setWorld({meta:{world:world}});
+  const [WQ,WR]=WORLD.size(),R=LAND_R,s3=Math.sqrt(3),TAU=Math.PI*2;
+  // the middle of the kingdom, the right way round a world that wraps
+  let sq=0,cq=0,sr=0,cr=0;mine.forEach(([q,r])=>{sq+=Math.sin(TAU*q/WQ);cq+=Math.cos(TAU*q/WQ);sr+=Math.sin(TAU*r/WR);cr+=Math.cos(TAU*r/WR)});
+  const q0=Math.round(Math.atan2(sq,cq)*WQ/TAU),r0=Math.round(Math.atan2(sr,cr)*WR/TAU);
+  const cells=mine.map(([q,r,f])=>{const n=WORLD.nearCopy(q,r,q0,r0),dq=n[0]-q0,dr=n[1]-r0;return {q,r,f,dq,dr,x:s3*R*(dq+dr/2),y:1.5*R*dr}});
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;cells.forEach(c=>{x0=Math.min(x0,c.x);x1=Math.max(x1,c.x);y0=Math.min(y0,c.y);y1=Math.max(y1,c.y)});
+  const ox=640-(x0+x1)/2,oy=360-(y0+y1)/2;cells.forEach(c=>{c.x+=ox;c.y+=oy});
+  const fit=Math.min(1200/(x1-x0+4*R),570/(y1-y0+4*R)),mineAt={};cells.forEach(c=>mineAt[c.dq+'_'+c.dr]=c);
+  // the ground, painted once
+  const RX=660/fit+30,RY=380/fit+30,sc=Math.min(2.2,4000/(2*RX),4000/(2*RY)),cv=document.createElement('canvas');cv.width=Math.round(2*RX*sc);cv.height=Math.round(2*RY*sc);
+  const c=cv.getContext('2d');c.fillStyle='#0e160c';c.fillRect(0,0,cv.width,cv.height);c.setTransform(sc,0,0,sc,sc*(RX-640),sc*(RY-360));
+  const rA=Math.floor((360-RY-oy)/(1.5*R))-1,rB=Math.ceil((360+RY-oy)/(1.5*R))+1;
+  for(let dr=Math.max(rA,-WR/2);dr<=Math.min(rB,WR/2-1);dr++){const qa=Math.floor((640-RX-ox)/(s3*R)-dr/2)-1,qb=Math.ceil((640+RX-ox)/(s3*R)-dr/2)+1;
+    for(let dq=Math.max(qa,-WQ/2);dq<=Math.min(qb,WQ/2-1);dq++){
+      const q=WORLD.wrapQ(q0+dq),r=WORLD.wrapR(r0+dr),x=ox+s3*R*(dq+dr/2),y=oy+1.5*R*dr,g=WORLD.groundAt(q,r),my=mineAt[dq+'_'+dr],base=GROUND_COL[g]||GROUND_COL[0];
+      if(my){hexPath(c,x,y,R-.2);c.fillStyle=mixHex(base,'#c070d0',.1);c.fill();c.strokeStyle='#8a4a9a';c.lineWidth=.7;c.stroke();
+        if(g===4){c.strokeStyle='#f0dc80';c.lineWidth=.7;c.beginPath();[-3,0,3].forEach(k=>{c.moveTo(x-5,y+k);c.lineTo(x+5,y+k)});c.stroke()}
+        if(g===1){c.fillStyle='#234f1c';[[-3,1],[3,3]].forEach(([a,b])=>{c.beginPath();c.moveTo(x+a,y+b-6);c.lineTo(x+a-3,y+b);c.lineTo(x+a+3,y+b);c.fill()})}
+        if(g===2||g===3){c.fillStyle=g===3?'#50506a':'#c8c2b6';c.beginPath();c.moveTo(x-4,y+3);c.lineTo(x,y-4);c.lineTo(x+4,y+3);c.fill()}
+        if(g===5){c.strokeStyle='#a87a48';c.lineWidth=2.4;c.beginPath();c.moveTo(x-6,y);c.lineTo(x+6,y);c.stroke()}}
+      else{const oth=others.has(q+'_'+r);hexPath(c,x,y,R-.2);c.fillStyle=g===5?'#1c3246':(oth?mixHex(base,'#3a302a',.84):mixHex(base,'#10180e',.84));c.fill();c.strokeStyle=oth?'#221c18':'#0a0f08';c.lineWidth=.5;c.stroke()}
+    }}
+  // the border of his realm, bright, so it reads from high up
+  const NBR=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];c.strokeStyle='#f0b8ff';c.lineWidth=1.7;c.lineCap='round';c.beginPath();
+  cells.forEach(o=>NBR.forEach(([a,b],i)=>{if(mineAt[(o.dq+a)+'_'+(o.dr+b)])return;const a0=Math.PI/180*(60*i-30),a1=Math.PI/180*(60*i+30);c.moveTo(o.x+R*Math.cos(a0),o.y+R*Math.sin(a0));c.lineTo(o.x+R*Math.cos(a1),o.y+R*Math.sin(a1))}));c.stroke();
+  const L=$('land');while(L.firstChild)L.removeChild(L.firstChild);
+  el('rect',{x:640-RX-400,y:360-RY-400,width:2*RX+800,height:2*RY+800,fill:'#0e160c'},L);
+  const im=el('image',{x:640-RX,y:360-RY,width:2*RX,height:2*RY,preserveAspectRatio:'none'},L);im.setAttribute('href',cv.toDataURL('image/jpeg',.9));
+  // his towers and castles
+  const keeps=cells.filter(c=>c.f&6).sort((a,b)=>a.y-b.y);let main=null,bd=1e9;P.flag=null;
+  keeps.forEach(c=>{const tw=!(c.f&2),K=el('g',{transform:`translate(${c.x},${c.y+2}) scale(${tw?.26:.4})`},L);
+    if(tw){el('rect',{x:-9,y:-34,width:18,height:44,fill:'#d8ccb4',stroke:LINE,'stroke-width':3.5},K);el('path',{d:'M-13,-34 L0,-52 L13,-34Z',fill:'#6a2a5a',stroke:LINE,'stroke-width':3},K);return}
+    el('rect',{x:-26,y:-20,width:52,height:34,fill:'#d8ccb4',stroke:LINE,'stroke-width':3},K);[-1,1].forEach(s=>{el('rect',{x:s*26-9,y:-36,width:18,height:50,fill:'#d8ccb4',stroke:LINE,'stroke-width':3},K);el('path',{d:`M${s*26-12},-36 L${s*26},-52 L${s*26+12},-36Z`,fill:'#6a2a5a',stroke:LINE,'stroke-width':2.5},K)});
+    el('path',{d:'M0,-20 L0,-62',stroke:LINE,'stroke-width':3},K);const f=el('path',{d:'M0,-62 L30,-55 L0,-47Z',fill:'#c080d8',stroke:LINE,'stroke-width':2},K);el('rect',{x:-6,y:-2,width:12,height:16,fill:'#3a2010'},K);
+    const d=Math.hypot(c.x-640,c.y-360);if(d<bd){bd=d;main=c;P.flag=f}});
+  // the sick squares, and where they are thickest
+  const sick=cells.filter(c=>c.f&1);let focus=null,best=-1;
+  sick.forEach(a=>{let n=0;sick.forEach(b=>{if(Math.abs(a.x-b.x)<9*R&&Math.abs(a.y-b.y)<6*R)n++});if(n>best){best=n;focus=a}});
+  if(!focus)focus=main||{x:640,y:360};
+  sick.forEach(c=>c.d=Math.hypot(c.x-focus.x,c.y-focus.y));sick.sort((a,b)=>a.d-b.d);
+  const N=sick.length,NB=10;P.sickC=sick;
+  P.sickG=[];for(let b=0;b<NB;b++)P.sickG.push(el('g',{opacity:0},L));
+  sick.forEach((o,i)=>{const g=P.sickG[Math.min(NB-1,Math.floor(i*NB/Math.max(1,N)))];el('polygon',{points:hexPts(o.x,o.y,R-.6),fill:'#62e878',stroke:'#1c6a2a','stroke-width':1},g);
+    const s=el('g',{transform:`translate(${o.x},${o.y+1}) scale(.42)`},g);el('path',{d:'M-11,2 Q-12,-14 0,-14 Q12,-14 11,2 L7,6 L7,11 L-7,11 L-7,6Z',fill:'#eef3d8',stroke:LINE,'stroke-width':2.4},s);el('circle',{cx:-4.5,cy:-3,r:3,fill:LINE},s);el('circle',{cx:4.5,cy:-3,r:3,fill:LINE},s)});
+  // a banner for every one of them
+  const BG=el('g',{},L),k=.27;
+  P.banners=sick.map((o,i)=>{const g=el('g',{style:'display:none'},BG),inner=el('g',{transform:`scale(${k})`},g);
+    el('path',{d:'M-42,-44 L42,-44',stroke:'#5a3410','stroke-width':8,'stroke-linecap':'round'},inner);
+    el('path',{d:'M-38,-42 L38,-42 L38,42 L0,30 L-38,42Z',fill:i%5===3?'#7a3068':'#6a2a5a',stroke:LINE,'stroke-width':4},inner);
+    el('path',{d:'M-31,-35 L31,-35 L31,32 L0,22 L-31,32Z',fill:'none',stroke:'#e0b84a','stroke-width':3},inner);
+    T(inner,0,6,'1000',Object.assign({'font-size':25,fill:'#f0d070'},CIN));
+    return {g,x:o.x,y:o.y,at:BANNER_T0+BANNER_SPAN*Math.pow(i/Math.max(1,N-1),.8),s:0,rot:(hash(i,3,9)-.5)*10}});
+  P.land={fit,cx:640,cy:360,main:main||focus,focus,n:N,tiles:cells.length};
+}
 (function(){
-  const L=$('land');
-  el('rect',{x:-600,y:-600,width:2480,height:1920,fill:'#1a2a14'},L);
-  const R=46,W=Math.sqrt(3)*R,cells=[];
-  for(let r=-4;r<16;r++)for(let c=-5;c<22;c++){const x=c*W+(r%2?W/2:0)-20,y=r*R*1.5-30;cells.push({x,y,r,c})}
-  const cx=640,cy=360;let castle=null,bd=1e9;
-  cells.forEach(o=>{const d=Math.hypot(o.x-cx,(o.y-cy)*1.3);o.d=d;o.mine=d<560+hash(o.r,o.c,3)*70;if(d<bd){bd=d;castle=o}});
-  cells.forEach(o=>{const h=hash(o.r,o.c,1);o.t=h<.22?'farm':h<.48?'forest':h<.52?'water':'plain';
-    const base={farm:'#c8a84a',forest:'#3a6a2a',plain:'#7a9a4a',water:'#3a6a9a'}[o.t];
-    const g=el('g',{},L);
-    el('polygon',{points:hexPts(o.x,o.y,R-1),fill:o.mine?base:'#3a4a30',stroke:o.mine?'#b070c0':'#20301a','stroke-width':o.mine?3:1.5,opacity:o.mine?1:.7},g);
-    if(o.mine)el('polygon',{points:hexPts(o.x,o.y,R-6),fill:'#9a4aa0',opacity:.18},g);
-    if(o.t==='farm')for(let k=-2;k<=2;k++)el('path',{d:`M${o.x-26},${o.y+k*9} L${o.x+26},${o.y+k*9}`,stroke:'#e8d070','stroke-width':2,opacity:.7},g);
-    if(o.t==='forest')[[-14,-6],[10,-10],[0,12],[-18,14],[18,10]].forEach(([a,b])=>el('path',{d:`M${o.x+a},${o.y+b-18} l-10,20 l20,0Z`,fill:'#1f4a1a',stroke:'#10200c','stroke-width':1},g));
-    if(o.t==='plain'&&hash(o.r,o.c,4)<.3){el('rect',{x:o.x-9,y:o.y-6,width:18,height:12,fill:'#e0d0b0',stroke:LINE,'stroke-width':1.5},g);el('path',{d:`M${o.x-12},${o.y-5} L${o.x},${o.y-15} L${o.x+12},${o.y-5}Z`,fill:'#8a3a2a',stroke:LINE,'stroke-width':1.5},g)}
-    o.g=g});
-  // his keep
-  castle.t='plain';const K=el('g',{transform:`translate(${castle.x},${castle.y})`},L);
-  el('rect',{x:-26,y:-20,width:52,height:34,fill:'#d8ccb4',stroke:LINE,'stroke-width':2.5},K);[-1,1].forEach(k=>{el('rect',{x:k*26-9,y:-36,width:18,height:50,fill:'#d8ccb4',stroke:LINE,'stroke-width':2.5},K);el('path',{d:`M${k*26-12},-36 L${k*26},-52 L${k*26+12},-36Z`,fill:'#6a2a5a',stroke:LINE,'stroke-width':2},K)});
-  el('path',{d:'M0,-20 L0,-60',stroke:LINE,'stroke-width':2.5},K);P.flag=el('path',{d:'M0,-60 L30,-54 L0,-46Z',fill:'#b070c0',stroke:LINE,'stroke-width':1.5},K);
-  el('rect',{x:-6,y:-2,width:12,height:16,fill:'#3a2010'},K);
-  // the green ones: six squares that are "a little off"
-  const mine=cells.filter(o=>o.mine&&o!==castle&&o.t!=='water');
-  P.sickC=[0,1,2,3,4,5].map(i=>{const a=(i*60+25)*Math.PI/180,tx=cx+Math.cos(a)*270,ty=cy+Math.sin(a)*190;let best=null,b=1e9;mine.forEach(o=>{const d=Math.hypot(o.x-tx,o.y-ty);if(d<b&&!o.sick){b=d;best=o}});best.sick=1;return best});
-  P.sickG=P.sickC.map((o,i)=>{const g=el('g',{opacity:0},L);
-    el('polygon',{points:hexPts(o.x,o.y,R-2),fill:'#5fe070',opacity:.55},g);
-    const s=el('g',{transform:`translate(${o.x},${o.y})`},g);el('path',{d:'M-11,2 Q-12,-14 0,-14 Q12,-14 11,2 L7,6 L7,11 L-7,11 L-7,6Z',fill:'#eef3d8',stroke:LINE,'stroke-width':1.6},s);
-    el('circle',{cx:-4.5,cy:-3,r:3,fill:LINE},s);el('circle',{cx:4.5,cy:-3,r:3,fill:LINE},s);return g});
-  // the banners that will "fix" it
-  P.banners=P.sickC.map((o,i)=>{const g=el('g',{opacity:0},L);
-    el('path',{d:'M-44,-46 L44,-46',stroke:'#6a4020','stroke-width':7,'stroke-linecap':'round'},g);
-    el('path',{d:'M-38,-44 L38,-44 L38,40 L0,26 L-38,40Z',fill:'#6a2a5a',stroke:LINE,'stroke-width':2.5},g);
-    el('path',{d:'M-32,-38 L32,-38 L32,32 L0,20 L-32,32Z',fill:'none',stroke:'#e0b84a','stroke-width':2},g);
-    T(g,0,-2,'1000',Object.assign({'font-size':22,fill:'#f0d070'},CIN));T(g,0,16,'HURRAH',Object.assign({'font-size':10,'letter-spacing':2,fill:'#f0d070'},CIN));
-    return {g,x:o.x,y:o.y,at:49.7+i*.5}});
-  // the servants, scurrying in with more banners
-  P.servants=[0,1,2].map(i=>{const g=el('g',{},L);el('ellipse',{cx:0,cy:16,rx:12,ry:4,fill:'#000',opacity:.35},g);
-    el('path',{d:'M-9,14 L-7,-6 Q0,-12 7,-6 L9,14Z',fill:'#6a2a5a',stroke:LINE,'stroke-width':2},g);el('circle',{cx:0,cy:-14,r:7,fill:'#e8b896',stroke:LINE,'stroke-width':2},g);
-    el('rect',{x:-26,y:-26,width:52,height:9,rx:4,fill:'#6a2a5a',stroke:'#e0b84a','stroke-width':2},g);return g});
+  const snap=BOARD_SNAP,oth=new Set();parseRows(snap.near).forEach(([q,r])=>oth.add(q+'_'+r));
+  buildLand(parseRows(snap.mine),oth,snap.world);
+  // the live board, read the way the game reads it (a preview page is not allowed to; it keeps the picture above)
+  const DB='https://marchland-352fc-default-rtdb.firebaseio.com/marchland/OCT26/';
+  const get=p=>fetch(DB+p+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  Promise.all([get('cells'),get('players'),get('meta/world')]).then(([cells,players,w])=>{
+    const pid=Object.keys(players||{}).find(k=>/charlton/i.test((players[k]&&players[k].name)||''));if(!pid||!cells)return;
+    const now=Date.now(),mine=[],others=new Set();
+    for(const key in cells){const c=cells[key];if(!c||!c.o)continue;if(c.o!==pid){others.add(key);continue}const p=key.split('_');mine.push([+p[0],+p[1],((c.pz>now&&!(c.pi>now))?1:0)|(c.k==='castle'?2:0)|(c.k==='tower'?4:0)])}
+    if(mine.length<4)return;
+    const rf=w&&w.rifts?(Array.isArray(w.rifts)?w.rifts:Object.keys(w.rifts).sort().map(k=>w.rifts[k])):[];
+    const go=()=>{if(typeof CUR!=='undefined'&&CUR>=41.5&&CUR<60){setTimeout(go,1000);return}try{buildLand(mine,others,{rifts:rf})}catch(e){}};go()}).catch(()=>{});
 })();
 
 /* ================= THE STATUE ================= */
@@ -245,16 +284,15 @@ function gildFrame(p,x,y,w,h){el('rect',{x:x-14,y:y-14,width:w+28,height:h+28,rx
     T(k,436,356+i*42,b,Object.assign({'font-size':27,fill:i===3?'#a01a1a':'#3a2210','text-anchor':'start'},COR))});
   T(k,450,556,'RSVP to Sir Charlton. Attendance is expected.',Object.assign({'font-size':22,fill:'#5a3a18'},COR));
   T(k,450,592,'Guests who cough will be burned, and their land kept by the host.',Object.assign({'font-size':15,fill:'#8a6a4a'},COR));
-  P.cardSmudge=el('ellipse',{cx:700,cy:420,rx:110,ry:70,fill:'#7ae070',opacity:0,filter:'url(#b10)'},k);
   P.final=el('g',{opacity:0},C);
   const fs=el('g',{transform:'translate(450,420) rotate(-12)'},P.final);
   el('rect',{x:-330,y:-58,width:660,height:110,rx:8,fill:'#fff8e0',opacity:.9,stroke:'#c01010','stroke-width':6},fs);
   el('rect',{x:-318,y:-46,width:636,height:86,rx:6,fill:'none',stroke:'#c01010','stroke-width':2},fs);
-  T(fs,0,-8,'THE JUBILEE WILL PROCEED',Object.assign({'font-size':38,'letter-spacing':3,fill:'#c01010'},CIN));T(fs,0,32,'AS PLANNED',Object.assign({'font-size':34,'letter-spacing':8,fill:'#c01010'},CIN));
+  T(fs,0,-8,'ATTENDANCE IS',Object.assign({'font-size':38,'letter-spacing':8,fill:'#c01010'},CIN));T(fs,0,34,'MANDATORY',Object.assign({'font-size':44,'letter-spacing':10,fill:'#c01010'},CIN));
   P.chK=character(C,CHARLTON_O);P.chK.pose(1040,320,.82);P.chK.warts(1);
 })();
 
-/* ================= ON TOP OF IT ALL: the tile counter, a flying button, a cracked lens, a picture-in-picture, the gods ================= */
+/* ================= ON TOP OF IT ALL: the tile counter, a flying button, a cracked lens, a picture-in-picture, the plague count ================= */
 (function(){
   const U=$('ui');$('over').insertBefore(U,$('bars'));
   P.cnt=el('g',{opacity:0},U);
@@ -275,12 +313,10 @@ function gildFrame(p,x,y,w,h){el('rect',{x:x-14,y:y-14,width:w+28,height:h+28,rx
   P.crack=el('g',{opacity:0,stroke:'#fff','stroke-width':2.5,fill:'none','stroke-linecap':'round'},U);
   for(let i=0;i<11;i++){const a=i/11*6.283+hash(i,1,5)*.4;let x=700,y=330,d=`M${x},${y}`;for(let k=0;k<4;k++){const r=40+k*90+hash(i,k,6)*40,b=a+(hash(i,k,8)-.5)*.5;x=700+Math.cos(b)*r;y=330+Math.sin(b)*r;d+=` L${x.toFixed(0)},${y.toFixed(0)}`}el('path',{d},P.crack)}
   [30,70].forEach(r=>el('circle',{cx:700,cy:330,r,'stroke-dasharray':'18 12'},P.crack));
-  // the gods' eye, which sees everything, including banners
-  P.redT=el('rect',{width:1280,height:720,fill:'#ff2a10',opacity:0,style:'mix-blend-mode:multiply'},U);
-  const E=el('g',{transform:'translate(640,200)',opacity:0},U);P.eye=E;
-  el('ellipse',{cx:0,cy:0,rx:200,ry:70,fill:'#ff7a1a',opacity:.5,filter:'url(#ob10)'},E);
-  const lens='M-150,0 Q0,-80 150,0 Q0,80 -150,0Z';el('path',{d:lens,fill:'#fff3d0',stroke:'#2a0a04','stroke-width':4},E);
-  const ic=clip('eyeC',lens),EI=el('g',{'clip-path':ic},E);
-  P.iris=el('g',{},EI);el('circle',{r:46,fill:grad('eIris',[[0,'#ffe07a'],[.6,'#d0500a'],[1,'#3a0a00']])},P.iris);el('ellipse',{rx:9,ry:36,fill:'#0a0200'},P.iris);el('circle',{cx:14,cy:-16,r:8,fill:'#fff',opacity:.8},P.iris);
-  P.lidT=el('rect',{x:-160,y:-90,width:320,height:90,fill:'#120a08'},EI);P.lidB=el('rect',{x:-160,y:0,width:320,height:90,fill:'#120a08'},EI);
+  // the plague count, as the game's ledger shows it
+  P.plg=el('g',{opacity:0},U);
+  el('rect',{x:44,y:74,width:300,height:104,rx:10,fill:'#000',opacity:.6,filter:'url(#ob10)'},P.plg);
+  const sk=el('g',{transform:'translate(92,126) scale(2.3)'},P.plg);el('path',{d:'M-11,2 Q-12,-14 0,-14 Q12,-14 11,2 L7,6 L7,11 L-7,11 L-7,6Z',fill:'#c8ffb0',stroke:LINE,'stroke-width':1.6},sk);el('circle',{cx:-4.5,cy:-3,r:3,fill:LINE},sk);el('circle',{cx:4.5,cy:-3,r:3,fill:LINE},sk);
+  P.plgN=el('text',Object.assign({x:134,y:142,'font-size':58,fill:'#c6ffa8',style:'filter:drop-shadow(0 0 10px #1a8a3a) drop-shadow(0 2px 4px #000)'},CIN),P.plg);
+  P.plgS=el('text',Object.assign({x:134,y:168,'font-size':21,fill:'#e0f0d0',style:'filter:drop-shadow(0 2px 4px #000)'},COR),P.plg);
 })();
