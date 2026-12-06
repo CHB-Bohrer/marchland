@@ -1314,7 +1314,7 @@ function cellOf(q,r){
 }
 function writeCell(q,r,c){
   var k=key(q,r);
-  if(!c.o && !c.k && !(c.gv && c.gv.length) && !(c.bn>Date.now())){ delete G.cells[k]; return; }   // (ashes stay while they smoulder)   // (a cell with crosses stays until they fade)
+  if(!c.o && !c.k && !(c.gv && c.gv.length) && !(c.bn>Date.now()) && !(c.pr>Date.now())){ delete G.cells[k]; return; }   // (ashes stay while they smoulder)   // (a cell with crosses stays until they fade)
   G.cells[k]={o:c.o||null,w:c.w||0,k:c.k||null,l:c.l||0,g:c.g||0,d:c.d||0};
   if(c.b>0 && c.o){ G.cells[k].b=c.b; if(c.sv>0) G.cells[k].sv=c.sv; if(c.bp>Date.now()){ G.cells[k].bp=c.bp; if(c.bi>Date.now()) G.cells[k].bi=c.bi; } }   // a band of soldiers standing here (sv: ticks it has been cut off from every castle, see strandedCells)
   if(c.f) G.cells[k].f=c.f;
@@ -1330,7 +1330,7 @@ function writeCell(q,r,c){
   if(c.tb>0 && c.o){ G.cells[k].tb=c.tb; if(c.tr) G.cells[k].tr=c.tr; }   // trebuchets, and when each can next fire
   if(c.rd && c.o){ G.cells[k].rd=1; if(c.rf) G.cells[k].rf=c.rf; }        // a road, and when it is finished
   if(c.ch && c.o && c.ch.o===c.o) G.cells[k].ch=c.ch;                      // a church (see CHURCHES, PRIESTS AND THE PLAGUE)
-  if(c.o && c.pr>Date.now()){ G.cells[k].pr=c.pr; if(c.pz>Date.now()) G.cells[k].pz=c.pz; if(c.pi>Date.now()) G.cells[k].pi=c.pi; }   // pi: caught, but not showing yet   // the plague: sick until pz, then recovering until pr
+  if(c.pr>Date.now()){ G.cells[k].pr=c.pr; if(c.o){ if(c.pz>Date.now()) G.cells[k].pz=c.pz; if(c.pi>Date.now()) G.cells[k].pi=c.pi; } }   // (6 Dec: pr is kept on unowned ashes too, so a burned square stays safe for its 2 days even after someone retakes it; it used to be dropped, Pudding found)   // pi: caught, but not showing yet   // the plague: sick until pz, then recovering until pr
   if(c.o && c.b>0 && c.bt>Date.now()-864e5){ G.cells[k].bt=c.bt; if(c.bs>Date.now()){ G.cells[k].bs=c.bs; G.cells[k].bw=c.bw||0; } }   // a band's blessing
   if(c.cb && c.o && c.cbo===c.o && !c.k){ G.cells[k].cb=c.cb; G.cells[k].cbo=c.cbo; }   // a castle going up, and whose (it used to be dropped here, so a begun castle vanished at once)
   cellsGen++;
@@ -1350,7 +1350,7 @@ function tidyBoard(g){
       gl=gl.filter(function(t){ return nowT-t<GRAVE_MS; });
       if(gl.length) c.gv=gl; else delete c.gv;
     }
-    if(!c.o && !c.k && !c.gv && !(c.bn>Date.now())){ delete g.cells[k]; continue; }   // nothing left on it (ashes stay while they smoulder)
+    if(!c.o && !c.k && !c.gv && !(c.bn>Date.now()) && !(c.pr>Date.now())){ delete g.cells[k]; continue; }   // nothing left on it (ashes stay while they smoulder)
   }
 }
 /* a bridge that is still going up: owned, but nothing crosses it or draws supply through it yet.
@@ -2270,6 +2270,35 @@ function settleMonkeyBounty(){
       var next=(cur||0)+MONKEY_BOUNTY; patch['players/'+pid+'/squares']=next; G.players[pid].squares=next; return done();
     }).catch(fail);
   }).catch(function(){}).then(function(){ monkeying=false; });
+  return true;
+}
+/* ── Pudding's and Lina's bug bounties (6 Dec) ──  Pudding: a burned square was meant to be safe from the plague for 2 days,
+   but the shelter (pr) was dropped the moment the square became nobody's, so retaken ashes could catch it at once (fixed in
+   writeCell/tidyBoard). Lina: tearing down a sick bridge paid back half its cost and walked its men off healthy, a better
+   cure than fire (fixed: a sick bridge gives nothing back and its men carry the sickness). Paid once (fixes/dec6bugs),
+   announced by a gods' chat line plus the 'dec6-bugs' scroll. */
+var DEC6_BOUNTY=10, dec6ing=false;
+function settleDec6Bounties(){
+  if(!online||dec6ing||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.dec6bugs)) return false;
+  if(!Object.keys(G.cells).length||!Object.keys(G.players).length) return false;
+  var pu=judgePids(['pudding']), li=judgePids(['lina']); if(pu.length!==1||li.length!==1) return false;
+  var pids=[pu[0],li[0]], now=Date.now(), base='/marchland/'+gameCode, rec0={pids:pids,n:DEC6_BOUNTY,t:now};
+  dec6ing=true;
+  dbPutIf(base+'/fixes/dec6bugs',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.dec6bugs=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.dec6bugs=rec0;
+    var patch={}; patch['fixes/dec6bugs']=rec0; G.grants=G.grants||{};
+    var whys=['bug bounty: burned squares lost their 2 days of safety from the plague','bug bounty: a sick bridge could be torn down for a refund and healthy men'];
+    pids.forEach(function(pid,i){ var gid=q36(now)+'-'+pid, rec={pid:pid,n:DEC6_BOUNTY,why:whys[i],by:'gods',t:now}; G.grants[gid]=rec; patch['grants/'+gid]=rec; });
+    plagueChat('Two bugs are slain! Pudding found that burned squares were not staying safe from the plague for their 2 days, and Lina found that tearing down a sick bridge was a cheaper cure than fire. Both are fixed, and the gods pay each of them '+DEC6_BOUNTY+' marches. Well hunted!',now,'dec6bugs');
+    var done=function(){ patch['rev']=now; myRev=now; return dbPatch(base,patch).then(ok,fail); };
+    var mine=false;
+    Promise.all(pids.map(function(pid){
+      if(pid===ME){ mine=true; me().squares=(me().squares||0)+DEC6_BOUNTY; return null; }
+      return dbGet(base+'/players/'+pid+'/squares').then(function(cur){ var next=(cur||0)+DEC6_BOUNTY; patch['players/'+pid+'/squares']=next; G.players[pid].squares=next; });
+    })).then(function(){ if(mine){ render(); pushMe(); } return done(); }).catch(fail);
+  }).catch(function(){}).then(function(){ dec6ing=false; });
   return true;
 }
 /* ── a gift of iron ──  1000 iron to Bohrer, once (fixes/iron1, claimed with a conditional write). */
@@ -4815,7 +4844,7 @@ var FAITH_STEPS=[
   {title:'The sickness spreads', plague:true, pic:function(){
      return crSvg(fcSick(140,60,22)+crHex(94,34,20,'#dfe8d0')+crHex(94,86,20,'#dfe8d0')+crHex(186,34,20,'#dfe8d0')+crHex(186,86,20,'#dfe8d0')+crHex(228,60,20,'#dfe8d0')+crHex(52,60,20,'#dfe8d0')
        +crTxt(94,38,'20%',11)+crTxt(186,38,'20%',11)+crTxt(94,90,'20%',11)+crTxt(186,90,'20%',11)); },
-   html:'<p><b>It hides at first.</b> A square that catches the plague looks healthy for <b>a day</b>, but it is already spreading it to its neighbours. Only then does the sickness show.</p><p>A sick square gives <b>half its harvest</b> for <b>3 days</b>, then it <b>recovers</b>, and can&rsquo;t be caught again for <b>2 days</b>; after that it can. <b>If it is not cured or burned in those 3 days, there is a 20% chance the land is lost</b>: the square becomes nobody&rsquo;s, and any band on it dies. (Castles and churches never catch it; towers do.). Bands standing on a sick square <b>lose a man every 2 ticks</b> (and those who die leave corpses).</p>'
+   html:'<p><b>It hides at first.</b> A square that catches the plague looks healthy for <b>a day</b>, but it is already spreading it to its neighbours. Only then does the sickness show.</p><p>A sick square gives <b>half its harvest</b> for <b>3 days</b>, then it <b>recovers</b>, and can&rsquo;t be caught again for <b>2 days</b>; after that it can. <b>If it is not cured or burned in those 3 days, there is a 20% chance the land is lost</b>: the square becomes nobody&rsquo;s, and any band on it dies. (Castles and churches never catch it; towers do.) Bands standing on a sick square <b>lose a man every 2 ticks</b> (and those who die leave corpses).</p>'
      +'<p>Each tick it spreads to a neighbour with a <b>20%</b> chance, <b>35%</b> road to road, a little less the farther from where it began. Soldiers who leave a sick square carry it with them.</p>'},
   {title:'Priests tend the sick', plague:true, pic:function(){
      return crSvg(fcSick(80,60,26)+fcPriestSvg(150,86,0.85,'#8E1B1B')+crHex(222,60,26,'#dfe8d0')+'<path d="M108 60 H128" stroke="#3a2f18" stroke-width="2"/>'+crTxt(222,100,'cured',11)); },
@@ -4823,7 +4852,7 @@ var FAITH_STEPS=[
   {title:'Walls, roads and fire', plague:true, pic:function(){
      return crSvg(crHex(60,60,26,'#dfe8d0')+'<path d="M82 40 L82 80" stroke="#8a7a5a" stroke-width="8"/>'+fcSick(104,60,22)+crTxt(60,104,'wall: slower',10)+crHex(190,60,26,'#dfe8d0')+'<path d="M170 60 H178 M202 60 H210" stroke="#a39271" stroke-width="5"/><path d="M190 76 C176 62 188 56 188 44 C196 52 206 60 200 72 C198 78 192 80 190 76 Z" fill="#e0701f" stroke="#8a3a0a"/>'+crTxt(190,104,'fire: ends it',10)+crTxt(250,60,'',10)); },
    html:'<p><b>Walls</b> make the sickness cross onto a square at <b>50%, 35% or 25%</b> of the chance by wall level, but never stop it. <b>Cut a road</b> and its extra chance (35% instead of 20%) is gone.</p>'
-     +'<p><b>Burn</b> any square of your own (not a castle), sick or not: on a sick one the sickness dies, but <b>the square is gone</b>. It burns to the ground and is no longer yours, with anything and anyone on it, and nothing can be caught on the ashes for 2 days.</p>'},
+     +'<p><b>Burn</b> any square of your own (not a castle), sick or not: on a sick one the sickness dies, but <b>the square is gone</b>. It burns to the ground and is no longer yours, with anything and anyone on it, and nothing can be caught on the ashes for 2 days.</p><p>Tearing down a <b>sick bridge</b> is no cheap cure: it gives nothing back, and the men on it carry the sickness off with them.</p>'},
   {title:'The Siege of Caffa', plague:true, pic:function(){
      return crSvg(trebDraw(50,88,1)+'<path d="M84 50 Q150 -10 214 56" stroke="#3a2f18" stroke-width="2" stroke-dasharray="5 4" fill="none"/>'+fcSick(236,76,22)); },
    html:'<p>A trebuchet can hurl a plague corpse over an enemy&rsquo;s walls. Tap the square and choose <b>The Siege of Caffa</b>: 1 stone and <b>1 corpse</b>, range '+CAFFA_RANGE+'. The square and its neighbours fall sick.</p>'
@@ -6942,7 +6971,7 @@ function spentOn(c,part,q,r){
 function halfOf(cost){ var o={}; for(var k in cost) if(cost[k]>0) o[k]=Math.floor(cost[k]/2); return o; }
 function demolishRefund(c,what,q,r){
   if(what==='wall') return {stone:WALL_REFUND};
-  if(what==='bridge') return halfOf(spentOn(c,'br',q,r));
+  if(what==='bridge') return carrier(c)?{}:halfOf(spentOn(c,'br',q,r));   // (6 Dec, Lina found) a sick bridge gives nothing back, like burning: fire, not a refund, is the cure
   if(what==='castle' && isRuin(c)) return {};
   return halfOf(spentOn(c,'k',q,r));
 }
@@ -6988,7 +7017,7 @@ function tearDown(q,r,what){
   });
 }
 function razeNow(q,r,what){
-  var pl=me(), k=key(q,r), before=G.cells[k]?JSON.parse(JSON.stringify(G.cells[k])):null, landing=null, landed=0;
+  var pl=me(), k=key(q,r), before=G.cells[k]?JSON.parse(JSON.stringify(G.cells[k])):null, landing=null, landed=0, landSick=null;
   razing[k]=1; say('Tearing it down&hellip;');
   cellFresh(q,r).then(function(f){
     var fc=f.c?JSON.parse(JSON.stringify(f.c)):null;
@@ -7000,6 +7029,8 @@ function razeNow(q,r,what){
       if(fc.cs && fc.cs.w){ fc.cs.w.stone=Math.max(0,(fc.cs.w.stone||0)-WALL_COST); if(!fc.cs.w.stone) delete fc.cs.w; }
     } else if(what==='bridge'){
       if(fc.b>0){ landing=bridgeLanding(q,r); if(!landing) throw {msg:'<span class="bad">Your soldiers are standing on that bridge</span> and there is no ground of yours to put them on. Move them first.'}; landed=fc.b; }
+      landSick=sickFrom(fc,Date.now());                            // men leaving a sick bridge carry the sickness with them
+      delete fc.pz; delete fc.pi; delete fc.pr; delete fc.bp; delete fc.bi;
       fc.o=null; fc.b=0; fc.w=0; fc.f=0; delete fc.cs; delete fc.rd; delete fc.rf;
     } else {
       fc.b=(fc.b||0)+(fc.g||0);                                    // the men inside walk out and stand here as a band
@@ -7011,7 +7042,7 @@ function razeNow(q,r,what){
     return cellPutIf(q,r,G.cells[k]||null,f.tag).then(function(ok){
       if(!ok){ if(before) G.cells[k]=before; else delete G.cells[k]; throw {msg:'That square changed while you were tearing it down. Look at it again and try once more.'}; }
       for(k2 in back) pl.res[k2]=(pl.res[k2]||0)+back[k2];
-      if(landing){ var dest=cellOf(landing[0],landing[1]); dest.b=(dest.b||0)+landed; writeCell(landing[0],landing[1],dest); pushCell(landing[0],landing[1]); }
+      if(landing){ var dest=cellOf(landing[0],landing[1]); if(!(dest.b>0)){ delete dest.bp; delete dest.bi; } dest.b=(dest.b||0)+landed; if(landSick) sickOnto(dest,landSick); writeCell(landing[0],landing[1],dest); pushCell(landing[0],landing[1]); }
       logMove('dm',q,r,null,null,0,{v:2, dm:what, pk:pk||null, pl:pk?plv:null, pw:pw||null, label:refundLine(back)});
       render(); pushMe();
       var nm={wall:'A wall course',tower:'The tower',castle:'The castle',bridge:'The bridge'}[what];
@@ -9875,6 +9906,7 @@ function render(){
     settleChatter();
     settleMonkeyBounty();
     settleGGBounty();
+    settleDec6Bounties();
     settleIronGift();
     settleIronGift2();
     settleAnna();
@@ -12183,6 +12215,11 @@ var NOTES=[
    html:'<p>A sharp-eyed player named <b>GG</b> noticed that when you tap a square, the <b>options in its menu overlapped</b> one another, so their descriptions ran into the next option.</p>'
      +'<p><b>That is fixed.</b> Every option now gets all the room its words need.</p>'
      +'<p>For finding it, GG has been paid <b>'+GG_BOUNTY+' marches</b>. Well hunted! Spotted something else that looks wrong? Say so, and the gods may be generous.</p>', go:'Well done, GG'},
+  {id:'dec6-bugs', eyebrow:'Two bugs are slain', title:'Congratulations, Pudding and Lina!',
+   html:'<p><b>Pudding</b> noticed that burned squares were catching the plague again far too soon. He was right. Burning a square is meant to keep its ashes safe for <b>2 days</b>, but that protection was lost the moment the square became nobody&rsquo;s, so whoever took the ground back could catch the plague at once.</p>'
+     +'<p><b>Lina</b> found that tearing down a <b>sick bridge</b> paid back half its cost and let the soldiers on it walk off healthy, which made it a better cure than fire. Fire is meant to be the only sure cure, and it costs you the land.</p>'
+     +'<p><b>Both are fixed.</b> Burned ground now stays safe for its full 2 days, even after someone takes it back. A sick bridge that is torn down gives <b>nothing back</b>, and the men who were standing on it <b>carry the sickness with them</b>.</p>'
+     +'<p>For finding these, Pudding and Lina have each been paid <b>'+DEC6_BOUNTY+' marches</b>. Well hunted! Spotted something else that looks wrong? Say so, and the gods may be generous.</p>', go:'Well done, Pudding and Lina'},
   {id:'nov18-monkey', eyebrow:'A bug is slain', title:'Congratulations, Monkey!',
    html:'<p>A sharp-eyed player named <b>Monkey</b> spotted something strange: a square he claimed would turn <b>unclaimed again the next day</b>, as if it had never been his.</p>'
      +'<p>He was right. The rule that takes land from players who have been away was sometimes working from an <b>out-of-date copy of the board</b>. That meant it could take a square that a neighbour had <b>just claimed</b>, and could even count someone who had played that very day as absent.</p>'
