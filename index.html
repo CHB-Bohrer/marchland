@@ -5149,14 +5149,10 @@ var CHALLENGE_MS=24*36e5, VOTE_MS=24*36e5, KEEP_MS=30*864e5, ACTIVE_MS=24*36e5, 
    - type the steps the picture really shows: an honest claim (no more than the picture, or the picture rounded to the nearest
      hundred) stands (ver.v='ok'); anything else is revised to the real count (ver.v='fix', real), and the marches it was
      over by come off the claimant's next claim. Everyone else sees "checked by the gods". */
-/* 7 Dec: Todd is a demigod too, with the same powers: the one player whose name (or real name) begins "Todd".
-   If no player, or more than one, matches, nobody gets it from this line. */
+/* 7 Dec: Todd ("The Whole Fojo", Todd Fojo) is a demigod too, with the same powers. */
+var DEMI2_PID='p1unnh9x';
 function demiPid(){ return (G&&G.fixes&&G.fixes.demi1&&G.fixes.demi1.pid)||null; }
-function toddPid(){
-  var t=Object.keys((G&&G.players)||{}).filter(function(p){ var pl=G.players[p];
-    return [pl&&pl.name,pl&&pl.rn].some(function(x){ return String(x||'').trim().toLowerCase().split(/\s+/)[0]==='todd'; }); });
-  return t.length===1?t[0]:null;
-}
+function toddPid(){ return G&&G.players&&G.players[DEMI2_PID]?DEMI2_PID:null; }
 function isDemi(){ return !!ME && (ME===demiPid() || ME===toddPid()); }
 function verBy(st,c){ return c&&c.ver&&c.ver.by==='demi'?'the gods':'Bohrer'; }
 function honestCount(claimed,real){ return claimed<=real || claimed===Math.round(real/100)*100; }
