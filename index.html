@@ -5149,8 +5149,15 @@ var CHALLENGE_MS=24*36e5, VOTE_MS=24*36e5, KEEP_MS=30*864e5, ACTIVE_MS=24*36e5, 
    - type the steps the picture really shows: an honest claim (no more than the picture, or the picture rounded to the nearest
      hundred) stands (ver.v='ok'); anything else is revised to the real count (ver.v='fix', real), and the marches it was
      over by come off the claimant's next claim. Everyone else sees "checked by the gods". */
+/* 7 Dec: Todd is a demigod too, with the same powers: the one player whose name (or real name) begins "Todd".
+   If no player, or more than one, matches, nobody gets it from this line. */
 function demiPid(){ return (G&&G.fixes&&G.fixes.demi1&&G.fixes.demi1.pid)||null; }
-function isDemi(){ return !!ME && ME===demiPid(); }
+function toddPid(){
+  var t=Object.keys((G&&G.players)||{}).filter(function(p){ var pl=G.players[p];
+    return [pl&&pl.name,pl&&pl.rn].some(function(x){ return String(x||'').trim().toLowerCase().split(/\s+/)[0]==='todd'; }); });
+  return t.length===1?t[0]:null;
+}
+function isDemi(){ return !!ME && (ME===demiPid() || ME===toddPid()); }
 function verBy(st,c){ return c&&c.ver&&c.ver.by==='demi'?'the gods':'Bohrer'; }
 function honestCount(claimed,real){ return claimed<=real || claimed===Math.round(real/100)*100; }
 function fixedGot(real){ return squaresFor(real/STEPS_PER_KM); }
@@ -12362,8 +12369,8 @@ function notesNow(){
   var out=NOTES.slice(), x=G&&me()?crusadeAgainst(ME):null, qn=RIFTS.length?quakeNote():null, mn=G&&me()?nlMovedNote():null, an=G&&me()?nlAgainNote():null, tn=G&&me()?tinvNote():null, th2=G&&me()?tinvHitNote():null;
   if(Date.now()<TOWER_RULE_T+864e5) out.unshift(towerRuleNote());
   if(wrath()) out.unshift(wrathNote());
-  if(G&&me()&&isDemi()) out.unshift({id:'demi-2', eyebrow:'&#9889; A secret, for you alone', title:'Your god blood grows: new powers',
-    html:'<p>By the gods&rsquo; decree, your power over step claims has changed. Open <b>Claim details</b>, tap <b>Screenshot</b> on someone&rsquo;s claim, then <b>&#9889; Judge this picture</b>:</p><ul>'
+  if(G&&me()&&isDemi()) out.unshift({id:'demi-2', eyebrow:'&#9889; A secret, for you alone', title:ME===demiPid()?'Your god blood grows: new powers':'Congrats, you were found to have god blood',
+    html:(ME===demiPid()?'<p>By the gods&rsquo; decree, your power over step claims has changed.':'<p>You are now a <b>Demigod</b>, with power over other warriors&rsquo; step claims.')+' Open <b>Claim details</b>, tap <b>Screenshot</b> on someone&rsquo;s claim, then <b>&#9889; Judge this picture</b>:</p><ul>'
       +'<li><b>Too blurry</b> warns them that the step count can&rsquo;t be read and asks for a clearer picture. Nothing is taken.</li>'
       +'<li>Or type the steps the picture <b>really shows</b>. An honest claim (no more than the picture, or rounded to the nearest hundred) stands. Anything more is <b>revised to the real count</b>, and the extra marches come off their next claim.</li></ul>'
       +'<p>One law for all: judge friend and foe alike, and never as a weapon against a rival. If you would rather not judge someone, leave it to the gods. No one else can see this power.</p>', go:'I will use it wisely'});
