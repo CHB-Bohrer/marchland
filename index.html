@@ -830,11 +830,11 @@ body.qafter #game{animation:qshake .2s linear 8}
 <!-- ── one-time announcement: the Marchland Saga cartoon (shown once per player, see showSaga) ── -->
 <div id="sagenote" class="rulesnote hide" role="dialog" aria-modal="true" aria-labelledby="sagenote-h">
   <div class="rulesnote-card">
-    <p class="rulesnote-eyebrow">New chapter &middot; sound on</p>
-    <h2 id="sagenote-h">The plague comes tomorrow&hellip;</h2>
-    <p>A new chapter of the <b>Marchland Saga</b>: <i>The Plague Comes Tomorrow</i>. The gods have named the criminals who brought it upon you, and they tell you how to stand against it. Watch it before it begins.</p>
+    <p class="rulesnote-eyebrow">You are invited &middot; sound on</p>
+    <h2 id="sagenote-h">Sir Charlton&rsquo;s Mille Jubilee</h2>
+    <p><b>YOU ARE INVITED!</b> Sir Charlton is celebrating his <b>Mille Jubilee</b>: a celebration to honor 1,000 tiles obtained. A TRUE and TRIUMPHANT accomplishment. Open your invitation.</p>
     <p><i>Any resemblance to actual players is purely coincidental.</i></p>
-    <button type="button" class="rulesnote-go" id="sagenote-watch">Watch the cartoon</button>
+    <button type="button" class="rulesnote-go" id="sagenote-watch">Open the invitation</button>
     <button type="button" class="rulesnote-go rulesnote-alt" id="sagenote-go">Not now</button>
   </div>
 </div>
@@ -12368,7 +12368,7 @@ function showNotice(){
   return true;
 }
 /* The Marchland Saga cartoon: announced once per player, after the rules notice (if they still owe one). */
-var SAGA_ID='saga4';
+var SAGA_ID='saga5';
 function sagaSeen(){
   var pl=me();
   if(pl && pl.notes && pl.notes[SAGA_ID]) return true;
@@ -12395,7 +12395,7 @@ function showSaga(){
   document.addEventListener('keydown',sagaKey,true);
   document.getElementById('sagenote-go').onclick=closeSaga;
   var w=document.getElementById('sagenote-watch');
-  w.onclick=function(){ try{ window.open('saga/tomorrow/','_blank','noopener'); }catch(e){} closeSaga(); };
+  w.onclick=function(){ try{ window.open('saga/jubilee/','_blank','noopener'); }catch(e){} closeSaga(); };
   try{ w.focus(); }catch(e){}
   return true;
 }
