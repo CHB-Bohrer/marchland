@@ -95,8 +95,8 @@ function render(){
   var list=Object.keys(claims).map(function(id){ return {id:id,c:claims[id]}; })
     .filter(function(e){ return e.c&&e.c.shot; })
     .sort(function(a,b){ return b.c.t-a.c.t; });
-  var pend=list.filter(function(e){ return !e.c.ver; });
-  var done=list.filter(function(e){ return e.c.ver&&Date.now()-e.c.ver.t<7*864e5; });
+  var pend=list.filter(function(e){ return !e.c.ver||e.c.ver.v==="blur"; });   // a demigod's blurry warning still waits for a decision
+  var done=list.filter(function(e){ return e.c.ver&&e.c.ver.v!=="blur"&&Date.now()-e.c.ver.t<7*864e5; });
 
   document.getElementById("pending").innerHTML=pend.length?pend.map(function(e){ return card(e,true); }).join(""):'<div class="empty">Nothing waiting.</div>';
   document.getElementById("done").innerHTML=done.length?done.map(function(e){ return card(e,false); }).join(""):'<div class="empty">None yet.</div>';
@@ -105,7 +105,7 @@ function render(){
 
 function card(e,isPending){
   var c=e.c, v=c.ver&&c.ver.v;
-  var chip=v?'<span class="chip '+v+'">'+(v==="ok"?"verified":"rejected")+'</span>':"";
+  var chip=v?'<span class="chip '+v+'">'+(v==="ok"?"verified":v==="fix"?"revised to "+(c.ver.real||0).toLocaleString()+" steps":v==="blur"?"warned: blurry":"rejected")+'</span>':"";
   var body=isPending?('<div id="img-'+esc(e.id)+'"></div>'
     +'<div class="row"><button class="ok" data-v="ok" data-id="'+esc(e.id)+'">✓ Verify — steps match</button>'
     +'<button class="no" data-v="no" data-id="'+esc(e.id)+'">✕ Reject — does not match</button></div>'):'';

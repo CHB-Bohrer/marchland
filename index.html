@@ -3527,16 +3527,16 @@ function settleChurchClean(){
   dbPatch('/marchland/'+gameCode,patch).then(ok,fail).catch(function(){}).then(function(){ churchClean=false; render(); });
   return true;
 }
-/* ── the gods' decree on screenshots and rounding (7 Dec) ──  once (fixes/decree1): one chat line from The gods; the 'dec7-decree' scroll has the full text */
+/* ── the gods' decree on screenshots and rounding (7 Dec) ──  once (fixes/decree2): one chat line from The gods; the 'dec7-decree2' scroll has the full text */
 var decreeSay=false;
 function settleDecreeSay(){
-  if(!online||decreeSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.decree1)) return false;
+  if(!online||decreeSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.decree2)) return false;
   var now=Date.now(), rec0={t:now}; decreeSay=true;
-  dbPutIf('/marchland/'+gameCode+'/fixes/decree1',rec0).then(function(x){
+  dbPutIf('/marchland/'+gameCode+'/fixes/decree2',rec0).then(function(x){
     if(x.halted) return;
-    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.decree1=x.v; } return; }
-    G.fixes=G.fixes||{}; G.fixes.decree1=rec0; bumpRev().then(ok,fail);
-    plagueChat('Hear ye! The Gods have ruled on blurred scrolls and generous rounding. 1. A screenshot must show its step count clearly, or the claim may be voided. 2. Steps may be rounded to the nearest hundred and no further: 9,449 is 9,400, 9,450 is 9,500. Unsure? Write the exact count. 3. One law for all. Judgment rests with the Gods alone. So it is written.',now,'decree1');
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.decree2=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.decree2=rec0; bumpRev().then(ok,fail);
+    plagueChat('Hear ye! The Gods have ruled on blurred scrolls and generous rounding. 1. A screenshot must show its step count clearly, or the claim may be voided. 2. Steps may be rounded to the nearest hundred and no further: 9,449 is 9,400, 9,450 is 9,500. Unsure? Write the exact count. 3. One law for all: the Gods and their demi-gods enforce it fairly, warning of blurred pictures and setting counts right to the steps truly walked, never as a weapon against a rival. So it is written.',now,'decree2');
   }).catch(function(){}).then(function(){ decreeSay=false; });
   return true;
 }
@@ -5143,25 +5143,42 @@ function untilMidnight(){
    instead, and come off the claimant's next claim. The claimant's own tab
    books the debt, because only that tab ever writes its record. */
 var CHALLENGE_MS=24*36e5, VOTE_MS=24*36e5, KEEP_MS=30*864e5, ACTIVE_MS=24*36e5, VOTE_MIN=3;   // VOTE_MIN: fewest votes that can void a claim
-/* ── a demigod (fixes/demi1 = {pid}): may judge any other warrior's screenshot claim. She types the steps the picture
-   really shows; within DEMI_SLACK of the claim it stands, otherwise it is void. Everyone else sees "checked by the gods". */
-var DEMI_SLACK=500;
+/* ── a demigod (fixes/demi1 = {pid}): may judge any other warrior's screenshot claim (7 Dec, by the gods' decree):
+   - "Too blurry": a warning (ver.v='blur') that the picture can't be read. Nothing is taken; the claimant can send a clearer one,
+     which clears the warning so it can be judged again.
+   - type the steps the picture really shows: an honest claim (no more than the picture, or the picture rounded to the nearest
+     hundred) stands (ver.v='ok'); anything else is revised to the real count (ver.v='fix', real), and the marches it was
+     over by come off the claimant's next claim. Everyone else sees "checked by the gods". */
 function demiPid(){ return (G&&G.fixes&&G.fixes.demi1&&G.fixes.demi1.pid)||null; }
 function isDemi(){ return !!ME && ME===demiPid(); }
 function verBy(st,c){ return c&&c.ver&&c.ver.by==='demi'?'the gods':'Bohrer'; }
+function honestCount(claimed,real){ return claimed<=real || claimed===Math.round(real/100)*100; }
+function fixedGot(real){ return squaresFor(real/STEPS_PER_KM); }
 function demiJudge(id){
-  var c=G.claims&&G.claims[id]; if(!isDemi()||!c||c.pid===ME||!c.shot||(c.ver&&c.ver.v)) return;
+  var c=G.claims&&G.claims[id]; if(!isDemi()||!c||c.pid===ME||!c.shot||(c.ver&&c.ver.v&&c.ver.v!=='blur')) return;
   scrollDialog({eyebrow:'&#9889; Demigod', title:'Judge '+esc(nameOf(c.pid))+'&rsquo;s picture',
-    html:'<p>They claim <b>'+(c.steps||0).toLocaleString()+' steps</b>. How many steps does the screenshot really show? Within <b>'+DEMI_SLACK+'</b> of the claim, it stands. Otherwise it is void and the <b>'+c.got+' marches</b> come off their next claim. Your judgment is final, and nobody will know it was you.</p>'
+    html:'<p>They claim <b>'+(c.steps||0).toLocaleString()+' steps</b> ('+c.got+' marches).</p>'
+      +'<p>If you <b>cannot read</b> the step count, tap <b>Too blurry</b>. They get a warning to send a clearer picture, and nothing is taken.</p>'
+      +'<p>If you can, type the steps the picture <b>really shows</b>. If the claim is honest (no more than the picture, or the picture rounded to the nearest hundred), it stands. If not, it is <b>revised to the real count</b>, and the marches they were over by come off their next claim.</p>'
+      +'<p>The gods&rsquo; law is one law for all. Judge as fairly as you would wish to be judged. Nobody will know it was you.</p>'
       +'<p><input id="demi-n" type="number" min="0" step="1" inputmode="numeric" style="width:100%;font-size:16px;padding:6px" placeholder="steps in the picture"></p>',
-    cancel:null, buttons:[{label:'Not now',value:null},{label:'Judge',value:'go',primary:true}],
-    check:function(v,box){ if(v!=='go') return ''; var n=parseInt(box.querySelector('#demi-n').value,10); return (n>=0)?'':'Type the steps the picture shows.'; }
+    cancel:null, buttons:[{label:'Not now',value:null},{label:'Too blurry',value:'blur'},{label:'Judge',value:'go',primary:true}],
+    check:function(v,box){ if(v!=='go') return ''; var n=parseInt(box.querySelector('#demi-n').value,10); return (n>=0)?'':'Type the steps the picture shows, or tap Too blurry.'; }
   }).then(function(res){
-    if(res.value!=='go') return;
-    var real=parseInt(res.box.querySelector('#demi-n').value,10), c2=G.claims[id]; if(!c2||(c2.ver&&c2.ver.v)) return;
-    var ok=Math.abs(real-(c2.steps||0))<=DEMI_SLACK, rec={v:ok?'ok':'no',by:'demi',real:real,t:Date.now()};
+    if(res.value!=='go'&&res.value!=='blur') return;
+    var c2=G.claims[id]; if(!c2||(c2.ver&&c2.ver.v&&c2.ver.v!=='blur')) return;
+    var rec;
+    if(res.value==='blur'){
+      if(c2.ver&&c2.ver.v==='blur') return say('They have already been warned about this picture.');
+      rec={v:'blur',by:'demi',t:Date.now()};
+    } else {
+      var real=parseInt(res.box.querySelector('#demi-n').value,10), ok=honestCount(c2.steps||0,real);
+      rec=ok?{v:'ok',by:'demi',real:real,t:Date.now()}:{v:'fix',by:'demi',real:real,got:fixedGot(real),t:Date.now()};
+    }
     c2.ver=rec; putPath('/claims/'+id+'/ver',rec); renderClaims();
-    say(ok?'Within '+DEMI_SLACK+' steps of the picture: the claim stands.':'<b>Void.</b> The picture shows '+real.toLocaleString()+' steps, not '+(c2.steps||0).toLocaleString()+'. The gods thank you.');
+    if(rec.v==='blur') say('Warned. They will be asked for a clearer picture.');
+    else if(rec.v==='ok') say('An honest count: the claim stands.');
+    else say('<b>Revised.</b> The picture shows '+rec.real.toLocaleString()+' steps, not '+(c2.steps||0).toLocaleString()+', so the claim is worth '+rec.got+' marches, not '+c2.got+'. The gods thank you.');
   });
 }
 function claimState(c,now){
@@ -5182,7 +5199,8 @@ function claimState(c,now){
   });
   var out={n:n,no:no,ok:ok,noBy:noBy,until:deadline,disputed:disputed};
   /* the steward (Bohrer) has checked the screenshot: his word settles it, no vote needed */
-  if(c.ver&&c.ver.v){ out.ver=c.ver.v; out.s=(c.ver.v==='ok')?'stands':'void'; return out; }
+  if(c.ver&&c.ver.v==='blur') out.blur=true;                      // a demigod's warning: the picture can't be read; nothing taken
+  else if(c.ver&&c.ver.v){ out.ver=c.ver.v; out.s=(c.ver.v==='no')?'void':'stands'; return out; }   // 'fix' stands, revised to the real count
   /* a claim with a screenshot attached is accepted automatically, no dispute or vote;
      only the steward's check (above) can void it. A claim already voided stays voided. */
   if(c.shot && c.final!=='void'){ out.s='stands'; out.auto=true; return out; }
@@ -5217,6 +5235,12 @@ function settleMine(){
     if(st.s==='void' && !pl.voids[id]){
       pl.owed=(pl.owed||0)+(c.got||0);            // taken off the next claim
       pl.collected=Math.max(0,(pl.collected||0)-(c.steps||0));
+      pl.voids[id]=now; mine=true;
+    }
+    if(st.ver==='fix' && !pl.voids[id]){                // revised by the gods to the steps the picture really shows
+      var over=Math.max(0,(c.got||0)-(c.ver.got||0)), fewer=Math.max(0,(c.steps||0)-(c.ver.real||0));
+      pl.owed=(pl.owed||0)+over;                        // the marches it was over by come off the next claim
+      pl.collected=Math.max(0,(pl.collected||0)-fewer);
       pl.voids[id]=now; mine=true;
     }
     // once votes have decided it, write the outcome down so late votes can't reopen it
@@ -5282,8 +5306,9 @@ function attachShot(id,file){
   shrink(file).then(function(data){
     shotCache[id]=data;
     return dbPut('/marchland_shots/'+gameCode+'/'+id,data).then(function(){
-      if(G.claims[id]) G.claims[id].shot=true;
-      return putPath('/claims/'+id+'/shot',true);
+      var wasBlur=G.claims[id]&&G.claims[id].ver&&G.claims[id].ver.v==='blur';
+      if(G.claims[id]){ G.claims[id].shot=true; if(wasBlur) delete G.claims[id].ver; }
+      return putPath('/claims/'+id+'/shot',true).then(function(){ if(wasBlur) return putPath('/claims/'+id+'/ver',null); });
     });
   }).then(function(){ notifySteward(id); render(); say('Screenshot attached — it has been sent to Bohrer to check, and anyone can open it from the claim log.'); },
           function(e){ say('<span class="bad">Could not attach the screenshot</span> ('+esc(e.message)+'). The claim itself is saved.'); });
@@ -10044,7 +10069,7 @@ function render(){
 
 /* ═══ claim log ════════════════════════════════════════════════════════ */
 var showAllClaims=false, LOG_SHORT=12; var claimAlertsOpen=false, claimDetailOpen=false;
-var CHIP={open:'◷ open', disputed:'⚑ disputed', stands:'✓ stands', void:'✕ voided', verified:'✓ verified', rejected:'✕ rejected'};
+var CHIP={open:'◷ open', disputed:'⚑ disputed', stands:'✓ stands', void:'✕ voided', verified:'✓ verified', rejected:'✕ rejected', revised:'✎ revised'};
 function dayStart(t){ var d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); }
 function fmtK(n){ return n>=10000 ? Math.round(n/1000)+'k' : n>=1000 ? (n/1000).toFixed(1).replace(/\.0$/,'')+'k' : String(n); }
 
@@ -10071,6 +10096,8 @@ function renderClaims(){
     var meta=[since(c.t)];
     if(st.ver==='ok') meta.push('screenshot checked by '+verBy(st,c));
     if(st.ver==='no') meta.push('screenshot checked by '+verBy(st,c)+' — did not match');
+    if(st.ver==='fix') meta.push('revised by '+verBy(st,c)+' to '+(c.ver.real||0).toLocaleString()+' steps → '+(c.ver.got||0)+' marches');
+    if(st.blur) meta.push('<span class="bad">the gods cannot read this screenshot'+(c.pid===ME?': send a clearer one':'')+'</span>');
     if(!st.ver && c.shot && (st.s==='open'||st.s==='disputed')) meta.push('screenshot sent to Bohrer to check');
     if(st.s==='open') meta.push(hoursLeft(st.until)+' left to dispute');
     if(st.s==='disputed') meta.push('by '+namesOf(st.noBy)+' · '+st.no+' void, '+st.ok+' stand · closes in '+hoursLeft(st.until));
@@ -10079,8 +10106,8 @@ function renderClaims(){
     var acts=[];
     if(c.shot) acts.push('<button data-act="photo" data-id="'+e.id+'" aria-expanded="'+!!openShots[e.id]+'">'+(openShots[e.id]?'Hide':'Screenshot')+'</button><span class="gods">let the pagen gods decide!</span>');
     if(c.shot && isDemi() && c.pid!==ME && !st.ver && openShots[e.id]) acts.push('<button data-act="demi" data-id="'+e.id+'">&#9889; Judge this picture</button>');
-    if(c.pid===ME && !c.shot && (st.s==='open'||st.s==='disputed') && online)
-      acts.push('<button data-act="addshot" data-id="'+e.id+'">+ Screenshot</button>');
+    if(c.pid===ME && ((!c.shot && (st.s==='open'||st.s==='disputed')) || st.blur) && online)
+      acts.push('<button data-act="addshot" data-id="'+e.id+'">'+(st.blur?'+ Clearer screenshot':'+ Screenshot')+'</button>');
     var canVote=c.voters&&c.voters[ME];
     if(canVote && st.s==='open'){
       var hot=armed&&armed.id===e.id;
@@ -10100,7 +10127,7 @@ function renderClaims(){
     return '<div class="claim '+st.s+'">'
       +'<div><span class="dot" style="background:'+col+'"></span>'+esc(nameOf(c.pid))+(c.pid===ME?' <span class="muted">— you</span>':'')
       +'<div class="meta">'+meta.join(' · ')+'</div></div>'
-      +'<div><span class="amt">'+(c.steps||0).toLocaleString()+' steps → '+c.got+' marches</span> <span class="chip '+st.s+(st.ver==='ok'?' verified':'')+'">'+CHIP[st.ver==='ok'?'verified':st.ver==='no'?'rejected':st.s]+'</span></div>'
+      +'<div><span class="amt">'+(c.steps||0).toLocaleString()+' steps → '+c.got+' marches</span> <span class="chip '+st.s+(st.ver==='ok'?' verified':'')+'">'+CHIP[st.ver==='ok'?'verified':st.ver==='no'?'rejected':st.ver==='fix'?'revised':st.s]+'</span></div>'
       +'<div class="acts">'+acts.join('')+'</div>'+shot+'</div>';
   }).join('');
   var wrap=document.getElementById('claims-more-wrap');
@@ -12125,11 +12152,11 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
-  {id:'dec7-decree', eyebrow:'Hear ye', title:'By decree of the Gods of Marchland', forNew:true,
+  {id:'dec7-decree2', eyebrow:'Hear ye', title:'By decree of the Gods of Marchland', forNew:true,
    html:'<p>A petition has reached the heavens about <b>blurred scrolls</b> and <b>generous rounding</b>. The Gods have heard it, and they rule as follows.</p>'
      +'<p><b>1. Legible proof.</b> From this day, a screenshot must show its step count clearly. If the Gods cannot read it, the pagan gods will not decide in its favor. The claim may be voided until a clear one is offered.</p>'
      +'<p><b>2. Honest rounding.</b> Steps may be rounded to the nearest hundred, and no further. 9,449 becomes 9,400, and 9,450 becomes 9,500. Those unsure of the art of rounding shall write the exact count. Generous arithmetic is not a virtue the Gods reward.</p>'
-     +'<p><b>3. One law for all.</b> These rules bind every lord and lady equally, friend and foe alike. Judgment rests with the Gods alone. No mortal or demi-god shall wield it against a rival, so that no war can be fought with a ruler&rsquo;s pen.</p>'
+     +'<p><b>3. One law for all.</b> These rules bind every lord and lady equally, friend and foe alike. The Gods and their demi-gods shall enforce them fairly: a picture too blurred to read may be met with a warning, and a count that strays beyond honest rounding may be set right to the steps truly walked. Judgment is never a weapon against a rival, so that no war can be fought with a ruler&rsquo;s pen.</p>'
      +'<p style="text-align:center"><i>So it is written.</i></p>', go:'So it is written'},
   {id:'dec5-harvest', eyebrow:'Hear the gods', title:'&#9763; Why your fields give less',
    when:function(){ return pestOn(); },
@@ -12335,10 +12362,11 @@ function notesNow(){
   var out=NOTES.slice(), x=G&&me()?crusadeAgainst(ME):null, qn=RIFTS.length?quakeNote():null, mn=G&&me()?nlMovedNote():null, an=G&&me()?nlAgainNote():null, tn=G&&me()?tinvNote():null, th2=G&&me()?tinvHitNote():null;
   if(Date.now()<TOWER_RULE_T+864e5) out.unshift(towerRuleNote());
   if(wrath()) out.unshift(wrathNote());
-  if(G&&me()&&isDemi()) out.unshift({id:'demi-1', eyebrow:'&#9889; A secret, for you alone', title:'Congrats, you were found to have god blood',
-    html:'<p>As a <b>Demi god</b> you have this power: you can <b>void any warrior&rsquo;s step claim, even one with a screenshot</b>. Do not abuse it.</p>'
-      +'<p>Open <b>Claim details</b>, tap <b>Screenshot</b> on someone&rsquo;s claim, then <b>&#9889; Judge this picture</b>, and type the steps the picture really shows. If it is within <b>'+DEMI_SLACK+' steps</b> of their claim, it stands. If not, it is void and the marches come off their next claim.</p>'
-      +'<p>No one else can see this power, and they will only read that the gods checked the picture. Tell no one.</p>', go:'I will use it wisely'});
+  if(G&&me()&&isDemi()) out.unshift({id:'demi-2', eyebrow:'&#9889; A secret, for you alone', title:'Your god blood grows: new powers',
+    html:'<p>By the gods&rsquo; decree, your power over step claims has changed. Open <b>Claim details</b>, tap <b>Screenshot</b> on someone&rsquo;s claim, then <b>&#9889; Judge this picture</b>:</p><ul>'
+      +'<li><b>Too blurry</b> warns them that the step count can&rsquo;t be read and asks for a clearer picture. Nothing is taken.</li>'
+      +'<li>Or type the steps the picture <b>really shows</b>. An honest claim (no more than the picture, or rounded to the nearest hundred) stands. Anything more is <b>revised to the real count</b>, and the extra marches come off their next claim.</li></ul>'
+      +'<p>One law for all: judge friend and foe alike, and never as a weapon against a rival. If you would rather not judge someone, leave it to the gods. No one else can see this power.</p>', go:'I will use it wisely'});
   if(qn) out.unshift(qn);
   if(an) out.unshift(an);
   if(th2) out.unshift(th2);
