@@ -3527,6 +3527,19 @@ function settleChurchClean(){
   dbPatch('/marchland/'+gameCode,patch).then(ok,fail).catch(function(){}).then(function(){ churchClean=false; render(); });
   return true;
 }
+/* ── the gods' decree on screenshots and rounding (7 Dec) ──  once (fixes/decree1): one chat line from The gods; the 'dec7-decree' scroll has the full text */
+var decreeSay=false;
+function settleDecreeSay(){
+  if(!online||decreeSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.decree1)) return false;
+  var now=Date.now(), rec0={t:now}; decreeSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/decree1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.decree1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.decree1=rec0; bumpRev().then(ok,fail);
+    plagueChat('Hear ye! The Gods have ruled on blurred scrolls and generous rounding. 1. A screenshot must show its step count clearly, or the claim may be voided. 2. Steps may be rounded to the nearest hundred and no further: 9,449 is 9,400, 9,450 is 9,500. Unsure? Write the exact count. 3. One law for all. Judgment rests with the Gods alone. So it is written.',now,'decree1');
+  }).catch(function(){}).then(function(){ decreeSay=false; });
+  return true;
+}
 /* ── the gods explain the harvest (5 Dec) ──  once (fixes/harvest1): one chat line from The gods; the 'dec5-harvest' scroll says more */
 var harvestSay=false;
 function settleHarvestSay(){
@@ -9939,6 +9952,7 @@ function render(){
     settleCvPest();
     settleChurchClean();
     settleHarvestSay();
+    settleDecreeSay();
     settleTowerSick();
     settleCaravansOut();
     settleMoveRafael();
@@ -12111,6 +12125,12 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec7-decree', eyebrow:'Hear ye', title:'By decree of the Gods of Marchland', forNew:true,
+   html:'<p>A petition has reached the heavens about <b>blurred scrolls</b> and <b>generous rounding</b>. The Gods have heard it, and they rule as follows.</p>'
+     +'<p><b>1. Legible proof.</b> From this day, a screenshot must show its step count clearly. If the Gods cannot read it, the pagan gods will not decide in its favor. The claim may be voided until a clear one is offered.</p>'
+     +'<p><b>2. Honest rounding.</b> Steps may be rounded to the nearest hundred, and no further. 9,449 becomes 9,400, and 9,450 becomes 9,500. Those unsure of the art of rounding shall write the exact count. Generous arithmetic is not a virtue the Gods reward.</p>'
+     +'<p><b>3. One law for all.</b> These rules bind every lord and lady equally, friend and foe alike. Judgment rests with the Gods alone. No mortal or demi-god shall wield it against a rival, so that no war can be fought with a ruler&rsquo;s pen.</p>'
+     +'<p style="text-align:center"><i>So it is written.</i></p>', go:'So it is written'},
   {id:'dec5-harvest', eyebrow:'Hear the gods', title:'&#9763; Why your fields give less',
    when:function(){ return pestOn(); },
    html:'<p>Mortals whisper that once your grain falls it <b>never rises again</b>, and that a field must be burned and retaken to bear once more. <b>Nonsense.</b> The gods keep no grudge against your fields.</p>'
