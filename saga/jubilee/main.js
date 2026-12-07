@@ -21,7 +21,7 @@ const LINES=[
  [60.0,'j','Darling. The banners are turning green.','j1',2.06],
  [62.6,'c','Festive!','c11',.98],
  [67.4,'c','And a statue, in my honour. A perfect likeness.','c12',3.65],
- [73.9,'c','All of Marchland is invited. Except Anna and Lina. They know what they did.','c13',5.3],
+ [73.9,'c','All of Marchland is invited. Every lord, every lady, every last one of you.','c13',5.58],
  [79.7,'c','And Mario. No sixty-sevens.','c14',2.54],
  [83.2,'c','Bring gifts. Wear your finest. And do not bring the plague.','c15',3.86],
  [88.6,'c','We have plenty.','c16',1.44],
@@ -110,13 +110,13 @@ function statueFrame(t){
 }
 function guestsFrame(t){
   const u=ease(seg(t,73.4,75.2)),y=lerp(60,666,u);P.glClip.setAttribute('d',`M300,40 L980,40 L980,${y} L300,${y}Z`);P.glRoll.setAttribute('transform',`translate(0 ${y})`);
-  P.glStrike.forEach((s,i)=>s.setAttribute('stroke-dashoffset',(120*(1-seg(t,76.7+i*.5,77.1+i*.5))).toFixed(1)));
+  P.glTicks.forEach((s,i)=>{const a=75.3+i*.2;s.setAttribute('stroke-dashoffset',(34*(1-seg(t,a,a+.18))).toFixed(1))});
   P.glStamp.setAttribute('opacity',seg(t,77.9,78.0).toFixed(2));
   P.glStamp.setAttribute('transform',`translate(830,540) rotate(-10) scale(${lerp(1.6,1,ease(seg(t,77.9,78.1)))})`);
   P.glNote.setAttribute('opacity',seg(t,80.6,81.0).toFixed(2));
   P.glNames.forEach((n,i)=>n.setAttribute('fill',i===9&&t>=80.4?'#a01a1a':'#3a2210'));
-  const q=t>=76.5&&t<81.4;P.quill.setAttribute('opacity',q?1:0);
-  if(q){const k=t<78?(t<77.2?seg(t,76.7,77.1):seg(t,77.2,77.6)):seg(t,80.6,81),row=t<77.2?10:(t<78?11:9.3);P.quill.setAttribute('transform',`translate(${t<78?lerp(590,694,k):lerp(760,860,k)} ${172+row*34-8+Math.sin(t*40)*2})`)}
+  const q=t>=80.3&&t<81.4;P.quill.setAttribute('opacity',q?1:0);
+  if(q){const k=seg(t,80.6,81);P.quill.setAttribute('transform',`translate(${lerp(760,860,k)} ${172+9.3*34-8+Math.sin(t*40)*2})`)}
 }
 function flyPos(t){return [1040+Math.cos(t*4.3)*120+Math.sin(t*9)*14,235+Math.sin(t*5.7)*42]}
 function cardFrame(t){
@@ -153,7 +153,7 @@ function uiFrame(t,scene){
   // the host, in the corner, while the map and the list are on
   const land=t>=42.6&&t<59.3,list=t>=73.6&&t<82.3,pipOn=land||list;
   P.pip.setAttribute('opacity',(pipOn?Math.min(seg(t,42.6,43.0)+seg(t,73.6,74.0),1):0).toFixed(2));
-  if(pipOn)actCh(P.chP,t,land?(t<46.5?'smug':(t<50?'worry':(t<T_SOLVED?'smug':'laugh'))):(t>=76.6&&t<79.3?'disgust':'smug'),-4,0,Math.sin(t)*3,5);
+  if(pipOn)actCh(P.chP,t,land?(t<46.5?'smug':(t<50?'worry':(t<T_SOLVED?'smug':'laugh'))):'smug',-4,0,Math.sin(t)*3,5);
   // the plague count
   const pOn=t>=SICK_T0-.2&&t<59.3;P.plg.setAttribute('opacity',pOn?seg(t,SICK_T0-.2,SICK_T0+.2).toFixed(2):0);
   if(pOn){const N=P.land.n,up=Math.round(N*seg(t,SICK_T0,SICK_T0+SICK_SPAN+.3));let cov=0;P.banners.forEach(b=>{if(t>=b.at+.3)cov++});
@@ -278,7 +278,7 @@ function sounds(t){
   const bst=Math.max(1,Math.ceil(P.banners.length/16));P.banners.forEach((b,i)=>{if(i%bst===0&&at('bn'+i,b.at))sfxWhoosh(.8)});
   if(at('tada',T_TADA))sfxApplause(1.8,.8);
   if(at('veil',T_VEIL+.1))sfxApplause(2.4,.9);
-  if(at('scr1',76.7))sfxScratch();if(at('scr2',77.2))sfxScratch();if(at('stamp',77.9))thump(.8);if(at('scr3',80.6))sfxScratch();
+  if(at('stamp',77.9))thump(.6);if(at('scr3',80.6))sfxScratch();
   if(at('stamp2',T_STAMP)){thump(1);sfxApplause(3.6,1)}
 }
 

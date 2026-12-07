@@ -255,9 +255,9 @@ function buildLand(mine,others,world){
   const names=['Lady JT, my beloved wife','Pietro','Elisa','Davide','Jack','GG','Fogo','Pudding','Count Unidos (if he ever returns)','Mario 67','Anna','Lina'];
   P.glNames=names.map((n,i)=>T(pg,640,172+i*34,n,Object.assign({'font-size':29,fill:'#3a2210'},COR)));
   P.glNote=T(pg,800,478,'— no 67s!',Object.assign({'font-size':24,fill:'#a01a1a',opacity:0,transform:'rotate(-6 800 478)'},COR));
-  P.glStrike=[0,1].map(i=>{const y=172+(10+i)*34-9;return el('path',{d:`M590,${y+4} Q640,${y-4} 694,${y+2}`,stroke:'#c01010','stroke-width':5,fill:'none','stroke-linecap':'round','stroke-dasharray':120,'stroke-dashoffset':120},pg)});
+  P.glTicks=names.map((n,i)=>el('path',{d:`M${404},${172+i*34-10} l7,8 l13,-17`,stroke:'#b07818','stroke-width':4.5,fill:'none','stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':34,'stroke-dashoffset':34},pg));
   P.glStamp=el('g',{opacity:0,transform:'translate(830,540) rotate(-10)'},pg);
-  el('rect',{x:-110,y:-26,width:220,height:46,rx:4,fill:'none',stroke:'#c01010','stroke-width':4},P.glStamp);T(P.glStamp,0,8,'NOT INVITED',Object.assign({'font-size':24,'letter-spacing':3,fill:'#c01010'},CIN));
+  el('rect',{x:-110,y:-26,width:220,height:46,rx:4,fill:'none',stroke:'#1a7a3a','stroke-width':4},P.glStamp);T(P.glStamp,0,8,'ALL INVITED',Object.assign({'font-size':24,'letter-spacing':3,fill:'#1a7a3a'},CIN));
   P.glRoll=el('g',{},G);el('rect',{x:300,y:-16,width:680,height:32,rx:14,fill:grad('glr',[[0,'#7a4a1a'],[.5,'#e8c890'],[1,'#7a4a1a']],true,{x1:0,y1:0,x2:0,y2:1}),stroke:LINE,'stroke-width':3},P.glRoll);
   // a quill
   P.quill=el('g',{opacity:0},G);el('path',{d:'M0,0 Q60,-120 150,-170 Q90,-80 10,4Z',fill:'#f0f0f0',stroke:LINE,'stroke-width':2},P.quill);el('path',{d:'M0,0 L-6,10',stroke:LINE,'stroke-width':3},P.quill);
