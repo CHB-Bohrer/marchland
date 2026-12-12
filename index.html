@@ -4482,17 +4482,26 @@ function burnSquare(q,r){
   var c=cellOf(q,r), now=Date.now();
   if(!(c.o===ME)) return nope('You can only burn your own land.');
   if(c.k===CASTLE) return nope('A castle can&rsquo;t be burned by its owner.');
-  scrollDialog({eyebrow:'Plague', title:'Burn this square?', html:'<p><b>The square is gone.</b> It burns to the ground and is <b>no longer yours</b>: whatever stands on it burns with it, and any soldiers on it die. The sickness dies too, so it can&rsquo;t spread from here, and nothing can be caught on the ashes for 2 days.</p><p>Fire is the sure cure, but it costs you the land.</p>',
+  scrollDialog({eyebrow:'Plague', title:'Burn this square?', html:'<p><b>The square is gone.</b> It burns to the ground and is <b>no longer yours</b>: whatever stands on it burns with it, but any soldiers on it step off onto the nearest ground of yours. The sickness dies too, so it can&rsquo;t spread from here, and nothing can be caught on the ashes for 2 days.</p><p>Fire is the sure cure, but it costs you the land.</p>',
     cancel:false, buttons:[{label:'Hold back',value:false},{label:'Burn it',value:true,primary:true}]}).then(function(res){
     if(!res.value) return;
     var c2=cellOf(q,r), k=key(q,r), t=Date.now(); if(!(c2.o===ME)||c2.k===CASTLE) return;   // (28 Nov: any square of your own, sick or not, can be burned; a firebreak)
     var c3={o:null,gv:arr(c2.gv).slice(),bn:t+ASH_FIRE_MS,pr:t+PEST_BURN_MS};   // (bn: the ashes smoulder, drawn as flames, for a few hours)
-    if(c2.b>0) addGraves(c3,c2.b);
+    // (12 Dec) soldiers on a burned square step off onto the nearest ground of their own, as off a broken bridge; they die only if there is none
+    var fled=0, fledTo=null;
+    if(c2.b>0){
+      var land=bridgeLanding(q,r);
+      if(land){
+        var dc=cellOf(land[0],land[1]); fled=c2.b; dc.b=(dc.b||0)+fled;
+        if(c2.bp>t && !(dc.bp>c2.bp)){ dc.bp=c2.bp; if(c2.bi>t) dc.bi=c2.bi; }   // a sick band carries the sickness with it
+        writeCell(land[0],land[1],dc); fledTo=land;
+      } else addGraves(c3,c2.b);
+    }
     for(var id in (G.priests||{})){ var pp=G.priests[id]; if(pp&&pp.h===k) killPriest(id,'his church burned'); }
     logMove('burn',q,r,null,null,0,{pk:c2.k||null,pw:c2.w||0,pl:c2.l||0,label:'Burned to the ground'});
-    writeCell(q,r,c3); cellsGen++; render(); pushCell(q,r);
+    writeCell(q,r,c3); cellsGen++; render(); pushCell(q,r); if(fledTo) pushCell(fledTo[0],fledTo[1]);
     play({pid:ME,k:'burn',q:wrapQ(q),r:wrapR(r),pk:c2.k||null,pw:c2.w||0,pl:c2.l||0,label:'Burned to the ground'},0);
-    say('The square burns to the ground. It is no longer yours, and the sickness dies with it.');
+    say('The square burns to the ground. It is no longer yours, and the sickness dies with it.'+(fled?' The <b>'+fled+'</b> soldier'+(fled>1?'s':'')+' on it stepped onto your ground nearby.':''));
   });
 }
 /* the Siege of Caffa: a trebuchet hurls a plague corpse; the target square and its neighbours fall sick */
