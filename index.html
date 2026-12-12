@@ -3486,8 +3486,8 @@ function cvPestPlan(id,c,now){
     }
     if(last){                                          // unloading at the keep: one square at or beside it
       var pool=[[a[0],a[1]]].concat(AX.map(function(d){ return [wrapQ(a[0]+d[0]),wrapR(a[1]+d[1])]; })).filter(function(b){ var x=G.cells[key(b[0],b[1])]; return can(x)&&x.o===c.to&&got.indexOf(key(b[0],b[1]))<0; });
-      var roll=rng(), pick=rng(); if(pool.length&&roll<CVP_END) got.push(key(pool[Math.floor(pick*pool.length)][0],pool[Math.floor(pick*pool.length)][1]));
-    } else if(can(cc)&&rng()<CVP_DROP) got.push(k);
+      var roll=rng(), pick=rng(); if(pool.length){ var pb=pool[Math.floor(pick*pool.length)]; if(roll<CVP_END*beautyGuard(G.cells[key(pb[0],pb[1])])) got.push(key(pb[0],pb[1])); }
+    } else if(can(cc)&&rng()<CVP_DROP*beautyGuard(cc)) got.push(k);
   });
   return got;
 }
@@ -4617,7 +4617,7 @@ function pestTick(n){
     var c=G.cells[k], a=pkey(k);
     for(i=0;i<6;i++){
       var nk=key(a[0]+AX[i][0],a[1]+AX[i][1]), nc=G.cells[nk]; if(!nc||!nc.o||building(nc)||carrier(nc,T)||recovering(nc,T)||burning(nc,T)||fresh[nk]) continue;
-      var pr=((c.rd&&nc.rd)?PEST_ROAD:PEST_SPREAD)*PEST_WALL[Math.min(3,nc.w||0)]*Math.max(PEST_FLOOR,Math.pow(PEST_DECAY,orgDist(pkey(nk)[0],pkey(nk)[1])))*(1-(wis[nk]||0)/PEST_WISE);
+      var pr=((c.rd&&nc.rd)?PEST_ROAD:PEST_SPREAD)*PEST_WALL[Math.min(3,nc.w||0)]*Math.max(PEST_FLOOR,Math.pow(PEST_DECAY,orgDist(pkey(nk)[0],pkey(nk)[1])))*(1-(wis[nk]||0)/PEST_WISE)*beautyGuard(nc);
       if(rng()<pr) fresh[nk]=1;
     }
   });
@@ -4625,7 +4625,7 @@ function pestTick(n){
     var c=G.cells[k]; if(!bandSick(c,T)) return; var ch=false;
     if(wis[k]&&rng()<PEST_CURE*wis[k]){ delete c.bp; delete c.bi; ch=true; }                 // a priest cures the band
     else {
-      if(c.o&&!building(c)&&!carrier(c,T)&&!recovering(c,T)&&!burning(c,T)&&!fresh[k]&&rng()<(1-(wis[k]||0)/PEST_WISE)) fresh[k]=1;   // the ground under them catches it
+      if(c.o&&!building(c)&&!carrier(c,T)&&!recovering(c,T)&&!burning(c,T)&&!fresh[k]&&rng()<(1-(wis[k]||0)/PEST_WISE)*beautyGuard(c)) fresh[k]=1;   // the ground under them catches it
       if(!infected(c,T)&&!(c.bi>T)&&!wis[k]&&n%2===0){ c.b-=1; addGraves(c,1); if(!(c.b>0)){ delete c.b; delete c.bp; delete c.bi; } P.cp=P.cp||{}; P.cp[c.o]=Math.min(CORPSE_CAP,(P.cp[c.o]||0)+1); patch['pest/cp/'+c.o]=P.cp[c.o]; ch=true; }
     }
     if(ch) mark(k,c,['b','gv','bp','bi']);
@@ -4787,6 +4787,7 @@ var BEAUTY=[
   {n:'Hedgerow',c:80},{n:'Fountain',c:105},{n:'Lanterns',c:135},{n:'Banners',c:170},{n:'Royal gardens',c:210}
 ];
 var BEAUTY_BONUS=0.01;
+function beautyGuard(c){ return Math.max(0,1-0.1*beautyOf(c)); }   // (12 Dec, unannounced) each tier cuts the chance the square catches spreading sickness by a tenth; Royal gardens never catch it
 function beautyOf(c){ return (c&&c.bu&&c.o&&c.bu.o===c.o)?Math.max(0,Math.min(BEAUTY.length,c.bu.n|0)):0; }
 function beautyWhy(c){
   if(!c||c.o!==ME) return 'Only your own land';
