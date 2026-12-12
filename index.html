@@ -3528,6 +3528,19 @@ function settleChurchClean(){
   dbPatch('/marchland/'+gameCode,patch).then(ok,fail).catch(function(){}).then(function(){ churchClean=false; render(); });
   return true;
 }
+/* ── the gods announce beautified squares (12 Dec) ──  once (fixes/beauty1): one chat line from The gods; the 'dec12-beauty' scroll has the rest */
+var beautySay=false;
+function settleBeautySay(){
+  if(!online||beautySay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.beauty1)) return false;
+  var now=Date.now(), rec0={t:now}; beautySay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/beauty1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.beauty1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.beauty1=rec0; bumpRev().then(ok,fail);
+    plagueChat('Hear ye! The Gods grant every lord and lady a gift: your land may now be made beautiful. Tap a square of your own and choose Beautify to spend timber on it, through ten tiers from a humble flower bed to Royal gardens. Each tier adds a little to what the square yields. Beauty belongs to its keeper: should the square be taken, given away or burned, it is lost.',now,'beauty1');
+  }).catch(function(){}).then(function(){ beautySay=false; });
+  return true;
+}
 /* ── the gods' decree on screenshots and rounding (7 Dec) ──  once (fixes/decree2): one chat line from The gods; the 'dec7-decree2' scroll has the full text */
 var decreeSay=false;
 function settleDecreeSay(){
@@ -10158,6 +10171,7 @@ function render(){
     settleChurchClean();
     settleHarvestSay();
     settleDecreeSay();
+    settleBeautySay();
     settleTowerSick();
     settleCaravansOut();
     settleMoveRafael();
@@ -12332,6 +12346,12 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec12-beauty', eyebrow:'Hear ye', title:'&#127800; Make your land beautiful', forNew:true,
+   html:'<p>The Gods have looked upon Marchland and found it <b>too grim</b>. From this day, any lord or lady may spend <b>timber</b> to make a square of their own beautiful.</p>'
+     +'<p>Tap a square of yours and choose <b>Beautify</b>. There are <b>ten tiers</b>, bought one at a time: flower beds, a picket fence, fruit trees, an orchard, a hedgerow, a fountain, lanterns, banners and at last <b>Royal gardens</b>, crowned in gold.</p>'
+     +'<p>The first tier costs 10 timber and the last 210 (865 in all). Each tier adds <b>1%</b> to what that square yields, so it is mostly for glory.</p>'
+     +'<p>Beauty belongs to its keeper. If the square is <b>taken, given away or burned</b>, the gardens are lost with it.</p>'
+     +'<p style="text-align:center"><i>Let the finest realm be seen by all.</i></p>', go:'To the gardens'},
   {id:'dec7-decree2', eyebrow:'Hear ye', title:'By decree of the Gods of Marchland', forNew:true,
    html:'<p>A petition has reached the heavens about <b>blurred scrolls</b> and <b>generous rounding</b>. The Gods have heard it, and they rule as follows.</p>'
      +'<p><b>1. Legible proof.</b> From this day, a screenshot must show its step count clearly. If the Gods cannot read it, the pagan gods will not decide in its favor. The claim may be voided until a clear one is offered.</p>'
