@@ -1336,6 +1336,7 @@ function writeCell(q,r,c){
   if(c.tb>0 && c.o){ G.cells[k].tb=c.tb; if(c.tr) G.cells[k].tr=c.tr; }   // trebuchets, and when each can next fire
   if(c.rd && c.o){ G.cells[k].rd=1; if(c.rf) G.cells[k].rf=c.rf; }        // a road, and when it is finished
   if(c.ch && c.o && c.ch.o===c.o) G.cells[k].ch=c.ch;                      // a church (see CHURCHES, PRIESTS AND THE PLAGUE)
+  if(c.bu && c.o && c.bu.o===c.o && c.bu.n>0) G.cells[k].bu={o:c.bu.o,n:c.bu.n};   // beauty bought with timber (see BEAUTY); lost when the square changes hands or burns
   if(c.pr>Date.now()){ G.cells[k].pr=c.pr; if(c.o){ if(c.pz>Date.now()) G.cells[k].pz=c.pz; if(c.pi>Date.now()) G.cells[k].pi=c.pi; } }   // (6 Dec: pr is kept on unowned ashes too, so a burned square stays safe for its 2 days even after someone retakes it; it used to be dropped, Pudding found)   // pi: caught, but not showing yet   // the plague: sick until pz, then recovering until pr
   if(c.o && c.b>0 && c.bt>Date.now()-864e5){ G.cells[k].bt=c.bt; if(c.bs>Date.now()){ G.cells[k].bs=c.bs; G.cells[k].bw=c.bw||0; } }   // a band's blessing
   if(c.cb && c.o && c.cbo===c.o && !c.k){ G.cells[k].cb=c.cb; G.cells[k].cbo=c.cbo; }   // a castle going up, and whose (it used to be dropped here, so a begun castle vanished at once)
@@ -4074,8 +4075,9 @@ function ratesFor(pid,at){
     var pm=plagueMul(pid,at)*plague2Mul(k,at)*(infected(c,at)?0.5:1)*egyptMul(pid,at);   // (and the Ten Plagues halve Anna's and Lina's)          // a plague on the land halves every harvest (and one on a single square halves that square's)
     var tm=turkeyMul(pid,at);                          // a turkey swarm eats every grain the land brings in
     var bm=blessMul(pid,at);                           // the gods' blessing doubles the land's yield
-    if(y) out[y.r]+=y.n*pm*bm*(y.r==='grain'?tm:1);
-    if(c.k===CASTLE && !isRuin(c)) out.grain+=2*pm*tm*bm;
+    var bf=1+BEAUTY_BONUS*beautyOf(c);                 // a beautified square yields a very little more (see BEAUTY)
+    if(y) out[y.r]+=y.n*pm*bm*bf*(y.r==='grain'?tm:1);
+    if(c.k===CASTLE && !isRuin(c)) out.grain+=2*pm*tm*bm*bf;
   }
   out.grain+=titheOf(pid);                            // priests at home give their tithe
   if(snowed(pid,at)) out={stone:0,timber:0,iron:0,grain:0};   // under the gods' snow the land gives nothing at all
@@ -4759,6 +4761,81 @@ function artBlessing(g,x,y,s,t){                               // a golden halo 
   g.strokeStyle='rgba(240,200,90,'+(0.85*pulse)+')'; g.lineWidth=Math.max(1.2,s*0.06); g.beginPath(); g.ellipse(x,y-s*0.52,s*0.3,s*0.1,0,0,6.284); g.stroke();
   var rg=g.createRadialGradient(x,y,0,x,y,s*0.85); rg.addColorStop(0,'rgba(255,225,130,'+(0.3*pulse)+')'); rg.addColorStop(1,'rgba(255,225,130,0)'); g.fillStyle=rg; g.beginPath(); g.arc(x,y,s*0.85,0,6.284); g.fill();
   for(var i=0;i<5;i++){ var a=t*1.4+i*1.256; g.fillStyle='rgba(255,236,160,'+(0.55+0.4*Math.sin(t*4+i))+')'; g.beginPath(); g.arc(x+Math.cos(a)*s*0.3,y-s*0.52+Math.sin(a)*s*0.1,Math.max(0.8,s*0.03),0,6.284); g.fill(); }
+  g.restore();
+}
+/* ═══ BEAUTY (12 Dec 2026) ═════════════════════════════════════════════
+   Timber spent to make a square of yours finer to look at, in ten tiers, each bought in turn.
+     cell.bu = {o:owner, n:tier 1-10}
+   It belongs to whoever paid: when the square is taken, given away or burned, the beauty is gone
+   (writeCell drops it as soon as the owner differs). A very small bonus: each tier adds 1% to what the
+   square itself yields (a plain square yields nothing, so it gains nothing). Drawn on the ground by artBeauty. */
+var BEAUTY=[
+  {n:'Flower bed',c:10},{n:'Second flower bed',c:20},{n:'Picket fence',c:30},{n:'Fruit tree',c:45},{n:'Little orchard',c:60},
+  {n:'Hedgerow',c:80},{n:'Fountain',c:105},{n:'Lanterns',c:135},{n:'Banners',c:170},{n:'Royal gardens',c:210}
+];
+var BEAUTY_BONUS=0.01;
+function beautyOf(c){ return (c&&c.bu&&c.o&&c.bu.o===c.o)?Math.max(0,Math.min(BEAUTY.length,c.bu.n|0)):0; }
+function beautyWhy(c){
+  if(!c||c.o!==ME) return 'Only your own land';
+  if(c.t===RIVER) return 'Not on a river';
+  var n=beautyOf(c); if(n>=BEAUTY.length) return 'Already as fine as it gets';
+  return lackText({timber:BEAUTY[n].c});
+}
+function beautify(q,r){
+  var pl=me(), c=cellOf(q,r), why=beautyWhy(c); if(why) return nope(why+'.');
+  var n=beautyOf(c), cost=BEAUTY[n].c;
+  pl.res.timber-=cost; c.bu={o:ME,n:n+1}; writeCell(q,r,c);
+  render(); pushCell(q,r); pushMe();
+  say('<b>'+BEAUTY[n].n+'</b> added &mdash; this square is now beauty tier <b>'+(n+1)+'</b> of '+BEAUTY.length+' (+'+Math.round((n+1)*BEAUTY_BONUS*100)+'% to what it yields).');
+}
+function artBeauty(g,x,y,s,n,t,col){
+  g.save();
+  if(s<12){                                                     // from far off: a small golden rosette, brighter for finer squares
+    g.globalAlpha=0.35+0.06*n; g.fillStyle='#e8c25a'; g.beginPath(); g.arc(x+s*0.45,y+s*0.4,Math.max(1.2,s*(0.08+0.012*n)),0,6.284); g.fill(); g.restore(); return;
+  }
+  var lw=Math.max(1,s*0.04), i, a;
+  function flowers(fx,fy){
+    var cs=['#e2574c','#f2c84b','#f4f0e6','#c86bd0','#ef8fb1'];
+    g.fillStyle='rgba(62,96,38,0.9)'; g.beginPath(); g.ellipse(fx,fy,s*0.17,s*0.08,0,0,6.284); g.fill();
+    for(var j=0;j<5;j++){ g.fillStyle=cs[j]; g.beginPath(); g.arc(fx+(j-2)*s*0.065,fy+((j%2)?-1:1)*s*0.025,Math.max(1,s*0.035),0,6.284); g.fill(); }
+  }
+  function tree(tx,ty,k){
+    g.fillStyle='#6b4423'; g.fillRect(tx-s*0.025*k,ty,s*0.05*k,s*0.14*k);
+    g.fillStyle='#3f7a35'; g.beginPath(); g.arc(tx,ty-s*0.02*k,s*0.12*k,0,6.284); g.fill();
+    g.fillStyle='#d9473b'; for(var j=0;j<3;j++){ g.beginPath(); g.arc(tx+Math.cos(j*2.1)*s*0.06*k,ty-s*0.03*k+Math.sin(j*2.1)*s*0.05*k,Math.max(0.8,s*0.022*k),0,6.284); g.fill(); }
+  }
+  if(n>=6){ g.strokeStyle='rgba(52,110,44,0.85)'; g.lineWidth=Math.max(1.5,s*0.07); g.setLineDash([s*0.14,s*0.06]); hexPath(x,y,s*0.8); g.stroke(); g.setLineDash([]); }   // a clipped hedge all round
+  if(n>=1) flowers(x+s*0.4,y+s*0.38);
+  if(n>=2) flowers(x-s*0.4,y+s*0.38);
+  if(n>=3){                                                     // a white picket fence along the bottom
+    g.strokeStyle='#f1ead8'; g.lineWidth=lw; var fy=y+s*0.6;
+    g.beginPath(); g.moveTo(x-s*0.28,fy); g.lineTo(x+s*0.28,fy); g.stroke();
+    for(i=0;i<6;i++){ var px=x-s*0.26+i*s*0.104; g.beginPath(); g.moveTo(px,fy+s*0.06); g.lineTo(px,fy-s*0.1); g.stroke(); }
+  }
+  if(n>=4) tree(x+s*0.58,y-s*0.08,1);
+  if(n>=5){ tree(x-s*0.58,y-s*0.08,1); tree(x-s*0.5,y+s*0.12,0.75); }
+  if(n>=7){                                                     // a fountain, its water rising and falling
+    var fx=x+s*0.32, fyy=y-s*0.5, h=0.5+0.5*Math.sin(t*3);
+    g.fillStyle='#b9b2a2'; g.beginPath(); g.ellipse(fx,fyy,s*0.13,s*0.06,0,0,6.284); g.fill();
+    g.fillStyle='#5aa7d8'; g.beginPath(); g.ellipse(fx,fyy,s*0.1,s*0.04,0,0,6.284); g.fill();
+    g.strokeStyle='rgba(170,215,245,0.9)'; g.lineWidth=Math.max(1,s*0.03); g.beginPath(); g.moveTo(fx,fyy); g.lineTo(fx,fyy-s*(0.08+0.06*h)); g.stroke();
+  }
+  if(n>=8){                                                     // lanterns on posts, gently flickering
+    for(i=0;i<3;i++){ a=(90+120*i+60)*Math.PI/180; var lx=x+Math.cos(a)*s*0.66, ly=y+Math.sin(a)*s*0.66, fl=0.7+0.3*Math.sin(t*5+i*1.7);
+      g.strokeStyle='#5a3b1e'; g.lineWidth=lw; g.beginPath(); g.moveTo(lx,ly+s*0.08); g.lineTo(lx,ly-s*0.06); g.stroke();
+      var rg=g.createRadialGradient(lx,ly-s*0.08,0,lx,ly-s*0.08,s*0.12); rg.addColorStop(0,'rgba(255,214,110,'+(0.9*fl).toFixed(3)+')'); rg.addColorStop(1,'rgba(255,214,110,0)');
+      g.fillStyle=rg; g.beginPath(); g.arc(lx,ly-s*0.08,s*0.12,0,6.284); g.fill(); }
+  }
+  if(n>=9){                                                     // banners in the owner's colour, waving
+    for(i=-1;i<=1;i+=2){ var bx=x+i*s*0.2, by=y-s*0.62, w=Math.sin(t*2.4+i)*s*0.03;
+      g.strokeStyle='#5a3b1e'; g.lineWidth=lw; g.beginPath(); g.moveTo(bx,by+s*0.2); g.lineTo(bx,by-s*0.1); g.stroke();
+      g.fillStyle=col; g.beginPath(); g.moveTo(bx,by-s*0.1); g.quadraticCurveTo(bx+i*s*0.1,by-s*0.08+w,bx+i*s*0.18,by-s*0.04+w); g.lineTo(bx,by+s*0.02); g.closePath(); g.fill(); }
+  }
+  if(n>=10){                                                    // royal gardens: a golden edge and drifting sparkles
+    var pu=0.6+0.4*Math.sin(t*2);
+    g.strokeStyle='rgba(232,194,90,'+(0.85*pu).toFixed(3)+')'; g.lineWidth=Math.max(1.5,s*0.06); hexPath(x,y,s*0.9); g.stroke();
+    for(i=0;i<5;i++){ var k2=((t*0.25+i/5)%1); g.fillStyle='rgba(255,236,160,'+(0.85*(1-k2)).toFixed(3)+')'; g.beginPath(); g.arc(x+Math.sin(i*2.3+t*0.5)*s*0.55,y+s*0.4-k2*s*0.9,Math.max(0.8,s*0.03),0,6.284); g.fill(); }
+  }
   g.restore();
 }
 /* ── drawn on the map ── */
@@ -6694,6 +6771,7 @@ function cellTitle(c){
   if((c.k===CASTLE||c.k===TOWER)&&!wet&&c.t!=null) sub.push('built on '+(c.t===PLAIN?'plain ground':TERRAIN_NAME[c.t]));
   if(c.o&&c.b>0){ sub.push('band of '+c.b); if(c.o===ME && !building(c) && !fedGround(ME)[key(c.q,c.r)]){ var sv0=c.sv||0; sub.push(sv0>STRAND_GRACE_TICKS?'<span class="bad">cut off &mdash; starving, losing a man every tick</span>':'<span class="bad">cut off from every castle and farm &mdash; starves in '+fmtDur((STRAND_GRACE_TICKS-sv0+1)*TICK_MS)+'</span>'); } }
   if(c.o&&infected(c)) sub.push('<span class="bad">sick for '+hoursLeft(c.pz)+' more &mdash; if it isn&rsquo;t cured or burned by then, '+Math.round(PEST_LOSS*100)+'% the land is lost</span>');
+  if(beautyOf(c)) sub.push('beauty '+beautyOf(c)+' of '+BEAUTY.length+' ('+BEAUTY[beautyOf(c)-1].n.toLowerCase()+')');
   if((c.w||0)>0) sub.push('wall '+ROMAN[c.w]+(c.wd?' (cracked)':''));
   if(c.o&&c.tb>0) sub.push(c.tb+' trebuchet'+(c.tb>1?'s':''));
   if(c.o&&c.rd) sub.push(roadUp(c)?'road ready in '+hoursLeft(c.rf):(liveRoads(c.o)[key(c.q,c.r)]?'live road':'dead road, cut off from every castle'));
@@ -6748,6 +6826,7 @@ function cellActions(q,r){
         A('Upgrade to level '+ROMAN[Math.min(3,lvl)],costLine(uc),function(){ upgrade(q,r); },c.l>=3?'Already level III':(isRuin(c)?'A fallen castle can&rsquo;t be upgraded':lackText(uc)));
       }
       A('Build a wall'+((c.w||0)&&(c.w||0)<3?' (course '+((c.w||0)+1)+')':''),WALL_COST+' stone',function(){ wall(q,r); },(c.w||0)>=3?'Already walled to level III':lackText({stone:WALL_COST}));
+      if(!wet){ var bun0=beautyOf(c); A(bun0>=BEAUTY.length?'Beauty: Royal gardens (tier '+BEAUTY.length+')':'Beautify: '+BEAUTY[bun0].n+' (tier '+(bun0+1)+' of '+BEAUTY.length+')',bun0>=BEAUTY.length?'the finest square there is':BEAUTY[bun0].c+' timber &middot; +1% yield here &middot; lost if the square is taken or burned',function(){ beautify(q,r); },beautyWhy(c)); }
       if(!c.k && c.cb){
         A('Castle going up',(c.cb>Date.now()?'ready in '+hoursLeft(c.cb)+' &middot; '+castlePct(c)+'%':'built &middot; waiting on materials or a soldier'),function(){ castleStatus(q,r); });
       } else if(!c.k && !isChurch(c)){
@@ -8724,7 +8803,7 @@ function draw(){
   var amb=!REDUCE && S>=AMB_MIN_S, waters=[], works=[], folk=[], wild=[];   // the living map: only when animations are on and the map is close enough to see it
   var glowOn=!!(coach.target && coach.target.glow && now<coach.target.until);   // the coach lighting up every cell you can take
   var egv=egyptView(); egQ.length=0; egWaterQ.length=0;
-  var edgeQ={}, realmQ={}, doEdges=S>=4, frostQ=[], frost=frostOn()&&S>=12;
+  var edgeQ={}, realmQ={}, doEdges=S>=4, frostQ=[], frost=frostOn()&&S>=12, beauQ=[];
   for(var dr=-rows;dr<=rows;dr++) for(var dq=-cols;dq<=cols;dq++){
     var q=viewQ+dq-Math.round(dr/2), r=viewR+dr, p=toScreen(q,r);
     if(p[0]<-S||p[0]>W+S||p[1]<-S||p[1]>H+S) continue;
@@ -8775,6 +8854,7 @@ function draw(){
     if(tdn && c.o){ var tcl=G.cells[key(q,r)]; if(tcl){ if(turkeyHere(q,r,tcl,tnow,tdn)) tinvQ.push([p[0],p[1],q,r,isFarmCell(tcl,q,r),Math.max(tinvArrive(q,r),tcl.tk||0)]); if(tcl.tk>tnow && tnow-(tcl.tk-TCLEAR_MS)<3600) tburstQ.push([p[0],p[1],q,r,tcl.tk-TCLEAR_MS]); } }
     if(c.o && tswarmOn() && c.o===G.tswarm.pid) turkeyQ.push([p[0],p[1],q,r,isFarmCell(G.cells[key(q,r)],q,r)]);
     if(c.rd && c.o) roads.push([c,{x:p[0],y:p[1],q:q,r:r}]);
+    if(!vl && !lav && c.bu && c.o){ var bun=beautyOf(c); if(bun) beauQ.push([p[0],p[1],bun,col]); }   // beauty bought with timber, drawn on the ground (see BEAUTY)
     if(c.o && c.o===wrathPid() && snowed(c.o)) wrathSnowQ.push([p[0],p[1],q,r]);
     if(HV && !vl && !c.k && !wet){ if(c.t===FARM) hvFarms.push([p,q,r]); else if(!c.o && c.t===PLAIN) hvOpen.push([p,q,r]); }   // HARVEST LAYER
     if(c.w>0) walls.push([c,p]);
@@ -8799,6 +8879,7 @@ function draw(){
   try{ drawFrost(frostQ,now); }catch(e){}            // a light frost on the ground, under everything built
   if(doEdges) drawBorders(edgeQ);                     // each realm's bright border
   drawRoads(roads,detail);                            // the roads: above the ground, below everything built
+  if(S>=7) beauQ.forEach(function(e){ artBeauty(ctx,e[0],e[1],S,e[2],now,e[3]); });   // gardens, fences, fountains: on the ground, under what is built
   if(roadHint && now<roadHint.until){                 // where a road would let you reach a square you tried for
     ctx.save(); ctx.strokeStyle=T['--brass']; ctx.lineWidth=Math.max(2,S*0.08); ctx.setLineDash([Math.max(3,S*0.16),Math.max(3,S*0.12)]); ctx.lineDashOffset=-now*8;
     ctx.globalAlpha=0.55+0.35*Math.sin(now*4);
@@ -9893,7 +9974,7 @@ function renderHoldings(){
   if(!G||!me()||!window.matchMedia||!window.matchMedia('(min-width:1260px)').matches){ box.classList.add('hide'); opn.classList.add('hide'); return; }
   if(holdingsOff()){ box.classList.add('hide'); opn.classList.remove('hide'); return; }
   opn.classList.add('hide'); box.classList.remove('hide');
-  var now=Date.now(), n={land:0,cs:0,cl:[0,0,0,0],ruin:0,site:0,tw:0,tl:[0,0,0,0],traise:0,thurt:0,wsq:0,wc:0,road:0,rbuild:0,bridge:0,tb:0,bands:0,men:0,gar:0,ch:0,sick:0,sbands:0,burn:0,farm:0,cut:0}, sup=supplied(ME);
+  var now=Date.now(), n={land:0,cs:0,cl:[0,0,0,0],ruin:0,site:0,tw:0,tl:[0,0,0,0],traise:0,thurt:0,wsq:0,wc:0,road:0,rbuild:0,bridge:0,tb:0,bands:0,men:0,gar:0,ch:0,sick:0,sbands:0,burn:0,farm:0,cut:0,bsq:0,btop:0}, sup=supplied(ME);
   for(var k in G.cells){
     var c=G.cells[k]; if(!c||c.o!==ME) continue; n.land++;
     var a=pkey(k);
@@ -9906,6 +9987,7 @@ function renderHoldings(){
     if(c.tb>0) n.tb+=c.tb;
     if(c.b>0){ n.bands++; n.men+=c.b; if(bandSickShown(c,now)) n.sbands++; }
     if(isChurch(c)) n.ch++;
+    var bt0=beautyOf(c); if(bt0){ n.bsq++; if(bt0>n.btop) n.btop=bt0; }
     if(infected(c,now)) n.sick++;
     if(burning(c,now)) n.burn++;
     if(terrainAt(a[0],a[1])===FARM&&!c.k){ n.farm++; if(!sup[k]) n.cut++; }
@@ -9919,7 +10001,7 @@ function renderHoldings(){
   h+='<div class="hd-g">Land</div>'+row('Squares',n.land)+row('Farms',n.farm,n.cut?n.cut+' cut off from a castle':'',n.cut?'bad':'');
   h+='<div class="hd-g">Strongholds</div>'+row('Castles',n.cs,lv(n.cl))+(n.ruin?row('Fallen castles',n.ruin,'','bad'):'')+(n.site?row('Castles going up',n.site):'')
     +row('Towers',n.tw,[lv(n.tl),n.traise?n.traise+' still being raised':'',n.thurt?n.thurt+' damaged':''].filter(Boolean).join(' &middot; '))
-    +row('Wall courses',n.wc,n.wsq?'on '+n.wsq+' square'+(n.wsq>1?'s':''):'')+row('Roads',n.road,n.rbuild?n.rbuild+' still being built':'')+row('Bridges',n.bridge);
+    +row('Wall courses',n.wc,n.wsq?'on '+n.wsq+' square'+(n.wsq>1?'s':''):'')+row('Roads',n.road,n.rbuild?n.rbuild+' still being built':'')+row('Bridges',n.bridge)+(n.bsq?row('Beautified squares',n.bsq,'finest: tier '+n.btop):'');
   h+='<div class="hd-g">Forces</div>'+row('Soldiers in bands',n.men,n.bands?'in '+n.bands+' band'+(n.bands>1?'s':''):'')+row('Garrison',n.gar,'inside castles')+(tk?row('Bands marching',tk):'')+row('Trebuchets',n.tb);
   if(pestEver()||n.ch) h+='<div class="hd-g">Faith</div>'+row('Churches',n.ch)+row('Priests',pr);
   h+='<div class="hd-g">On the road</div>'+row('Caravans',cv);
