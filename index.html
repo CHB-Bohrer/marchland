@@ -311,6 +311,12 @@ canvas{ display:block; width:100%; height:auto; touch-action:none; cursor:crossh
 .letter-text{ white-space:pre-wrap; overflow-wrap:anywhere; font-size:19px; line-height:1.5; clear:both; }
 .cv-letter textarea{ font-family:var(--body); font-size:16px; width:min(420px,80vw); color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:2px; padding:7px 9px; }
 #sp-btn .chat-badge,#lt-btn .chat-badge{ margin-left:4px; }
+.kit-pic{ display:block; margin:6px auto 12px; border:1px solid var(--rule); border-radius:4px; max-width:100%; }
+.kit-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; margin:0 0 6px; }
+.kit-row{ display:flex; flex-direction:column; gap:3px; font-size:13px; }
+.kit-row span{ font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; opacity:.75; }
+.kit-row select{ font:inherit; font-size:14px; padding:5px 6px; border:1px solid var(--rule); border-radius:3px; background:var(--paper); color:var(--ink); }
+@media (max-width:420px){ .kit-grid{ grid-template-columns:1fr; } }
 #undo-pill{ position:fixed; left:50%; bottom:calc(14px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:9000; padding:10px 16px; border-radius:20px; background:var(--ink); color:var(--surface); border-color:var(--ink); box-shadow:0 3px 14px rgba(0,0,0,.35); font-size:14px; }
 #undo-pill .muted{ color:inherit; opacity:.7; font-size:12px; }
 .linkish{ border:0; background:none; padding:0; font:inherit; color:inherit; text-decoration:underline dotted; text-underline-offset:3px; cursor:pointer; min-height:0; }
@@ -647,6 +653,7 @@ body.qafter #game{animation:qshake .2s linear 8}
           <span class="muted mono" id="syncstate">·</span>
           <button type="button" id="sp-btn" class="hide">Sponsor requests <span id="sp-badge" class="chat-badge hide">0</span></button>
           <button type="button" id="lt-btn" class="hide">Letters <span id="lt-badge" class="chat-badge hide">0</span></button>
+          <button type="button" id="kit-btn" title="Choose how your soldiers look">Your soldiers</button>
           <button id="leave" title="Sign out on this device, e.g. to let someone else play">Switch player</button>
         </div>
         <div class="copybox">
@@ -7741,6 +7748,126 @@ function artBridge(g,x,y,s,ang,up,col){
 /* one soldier, feet at (x,y), h tall. o: face (1 right, -1 left), ph (walk phase),
    fall 0–1, swing 0–1 (a stroke of the sword, or the hammer if tool is 'hammer'),
    carry ('spear' | 'plank' | 'stone' | 'flag'), alpha */
+/* ═══ Livery: how a player's soldiers look ═══════════════════════════════
+   Each player may dress their own soldiers: helmet, plume, shield shape and device, weapon and cape.
+   It is kept on the player's own record as players/<pid>/kit = {helm, plume, shield, device, metal, arm, cape}
+   and everyone sees it, on the map, in marches and in battles. The tunic always stays in the player's
+   colour so an army is still known by its colour. Anything missing or unknown falls back to the plain
+   look (KIT_PLAIN), which is exactly how soldiers looked before (13 Dec). artPerson finds a figure's
+   livery from its colour (kitOfCol), so no caller had to change. */
+var LIVERY={
+  helm:  [['nasal','Nasal helm'],['great','Great helm'],['kettle','Kettle hat'],['horned','Horned helm'],['crown','Crowned helm'],['hood','Mail hood']],
+  plume: [['mine','Your colour'],['none','No plume'],['gold','Gold'],['white','White'],['black','Black'],['crimson','Crimson'],['royal','Royal blue'],['forest','Forest green'],['purple','Purple'],['orange','Orange']],
+  shield:[['round','Round'],['kite','Kite'],['heater','Heater']],
+  device:[['boss','Plain boss'],['cross','Cross'],['saltire','Saltire'],['stripe','Pale (a stripe)'],['chevron','Chevron'],['quarter','Quartered'],['star','Star'],['ring','Ring']],
+  metal: [['gold','Gold'],['silver','Silver'],['white','White'],['black','Black']],
+  arm:   [['spear','Spear'],['sword','Sword'],['axe','Battle-axe'],['mace','Mace']],
+  cape:  [['none','No cape'],['mine','Your colour'],['gold','Gold'],['white','White'],['black','Black'],['crimson','Crimson'],['royal','Royal blue'],['forest','Forest green'],['purple','Purple'],['orange','Orange']]
+};
+var KIT_PLAIN={helm:'nasal',plume:'mine',shield:'round',device:'boss',metal:'silver',arm:'spear',cape:'none'};
+var KIT_COLORS={gold:'#D9AE3A',silver:'#C9D1D6',white:'#F3EFE4',black:'#24272A',crimson:'#A8262C',royal:'#2F52A8',forest:'#2F6E3B',purple:'#6E3A90',orange:'#DB7A2C'};
+function kitColor(v,col){ return v==='mine'?col:(KIT_COLORS[v]||col); }
+function kitClean(k){                                   // only known choices survive; anything else is the plain look
+  var out={}; for(var f in KIT_PLAIN){ var ok=k&&LIVERY[f].some(function(o){ return o[0]===k[f]; }); out[f]=ok?k[f]:KIT_PLAIN[f]; } return out;
+}
+var kitMap=null, kitMapAt=0, kitMapDark=null;
+function kitOfCol(col){
+  if(!G||!G.players) return KIT_PLAIN;
+  var now=Date.now();
+  if(!kitMap || now-kitMapAt>1500 || kitMapDark!==palDark){
+    kitMap={}; kitMapAt=now; kitMapDark=palDark;
+    for(var pid in G.players){ var pl=G.players[pid]; if(pl && pl.kit){ var c=pColor(pid); if(!kitMap[c]) kitMap[c]=kitClean(pl.kit); } }
+  }
+  return kitMap[col]||KIT_PLAIN;
+}
+function artShield(g,x,y,r,col,kit,lw,big){
+  var m=KIT_COLORS[kit.metal]||KIT_COLORS.silver;
+  g.save(); g.translate(x,y);
+  function shape(){
+    g.beginPath();
+    if(kit.shield==='kite'){ g.moveTo(-r*0.85,-r*1.0); g.lineTo(r*0.85,-r*1.0); g.quadraticCurveTo(r*0.9,r*0.3,0,r*1.55); g.quadraticCurveTo(-r*0.9,r*0.3,-r*0.85,-r*1.0); }
+    else if(kit.shield==='heater'){ g.moveTo(-r,-r*0.9); g.lineTo(r,-r*0.9); g.lineTo(r,-r*0.1); g.quadraticCurveTo(r*0.9,r*0.8,0,r*1.2); g.quadraticCurveTo(-r*0.9,r*0.8,-r,-r*0.1); }
+    else g.arc(0,0,r,0,6.284);
+    g.closePath();
+  }
+  shape(); g.fillStyle=col; g.fill();
+  if(big || kit.device!=='boss'){
+    g.save(); g.clip();
+    var d=kit.device, R=r*1.6, w=r*0.36;
+    g.fillStyle=m; g.strokeStyle=m;
+    if(d==='cross'){ g.fillRect(-w/2,-R,w,R*2); g.fillRect(-R,-w/2-r*0.1,R*2,w); }
+    else if(d==='saltire'){ g.lineWidth=w; g.beginPath(); g.moveTo(-R,-R); g.lineTo(R,R); g.moveTo(R,-R); g.lineTo(-R,R); g.stroke(); }
+    else if(d==='stripe'){ g.fillRect(-w*0.6,-R,w*1.2,R*2); }
+    else if(d==='chevron'){ g.lineWidth=w; g.beginPath(); g.moveTo(-R,r*0.7); g.lineTo(0,-r*0.15); g.lineTo(R,r*0.7); g.stroke(); }
+    else if(d==='quarter'){ g.fillRect(-R,-R,R,R); g.fillRect(0,0,R,R); }
+    else if(d==='star'){ g.beginPath(); for(var i=0;i<10;i++){ var an=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.24:r*0.58; g[i?'lineTo':'moveTo'](Math.cos(an)*rr,Math.sin(an)*rr); } g.closePath(); g.fill(); }
+    else if(d==='ring'){ g.lineWidth=w*0.6; g.beginPath(); g.arc(0,r*0.05,r*0.5,0,6.284); g.stroke(); }
+    g.restore();
+  }
+  shape(); g.strokeStyle=NAT.line; g.lineWidth=lw*0.6; g.stroke();          // the rim (the device drew paths of its own)
+  if(kit.device==='boss'){                              // the old round shield's rim and boss
+    if(kit.shield==='round'){ g.beginPath(); g.arc(0,0,r*0.62,0,6.284); g.strokeStyle='rgba(255,255,255,0.45)'; g.lineWidth=lw*0.35; g.stroke(); }
+    blob(g,0,0,r*0.28,r*0.28,kit.metal==='silver'?NAT.steel:m);
+  }
+  g.restore();
+}
+function artHelm(g,head,h,lw,big,col,kit,ph){
+  var hl=kit.helm, steel=NAT.steel, pl=kit.plume==='none'?null:kitColor(kit.plume,col);
+  g.strokeStyle=NAT.line; g.lineWidth=lw*0.35;
+  if(hl==='great'){                                     // a flat-topped great helm hiding the face, with an eye slit
+    g.beginPath(); g.rect(-h*0.115,head-h*0.13,h*0.23,h*0.2); g.fillStyle=steel; g.fill(); g.stroke();
+    if(big){ g.fillStyle=NAT.line; g.fillRect(-h*0.02,head-h*0.05,h*0.13,h*0.022); g.strokeStyle=NAT.steel2; g.lineWidth=lw*0.35; g.beginPath(); g.moveTo(h*0.06,head-h*0.02); g.lineTo(h*0.06,head+h*0.06); g.stroke(); }
+  } else if(hl==='kettle'){                             // a kettle hat: a round crown and a wide brim
+    g.beginPath(); g.arc(0,head-h*0.03,h*0.1,Math.PI,0); g.closePath(); g.fillStyle=steel; g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(0,head-h*0.03,h*0.19,h*0.035,0,0,6.284); g.fillStyle=steel; g.fill(); g.stroke();
+  } else if(hl==='hood'){                               // a mail hood over the head and shoulders
+    g.beginPath(); g.arc(0,head-h*0.005,h*0.13,Math.PI*0.85,Math.PI*2.15); g.closePath(); g.fillStyle=NAT.steel2; g.fill(); g.stroke();
+    blob(g,h*0.025,head+h*0.01,h*0.065,h*0.075,NAT.skin);
+  } else {                                              // nasal, horned and crowned helms share the round cap
+    g.beginPath(); g.arc(0,head-h*0.01,h*0.118,Math.PI*1.03,Math.PI*1.97); g.lineTo(h*0.118,head-h*0.01); g.closePath();
+    g.fillStyle=steel; g.fill(); g.stroke();
+    if(big){ g.strokeStyle=NAT.steel2; g.lineWidth=lw*0.45; g.beginPath(); g.moveTo(h*0.06,head-h*0.02); g.lineTo(h*0.06,head+h*0.05); g.stroke(); }   // the nasal
+    if(hl==='horned'){ ['-1','1'].forEach(function(sd){ var k=+sd; poly(g,[[k*h*0.08,head-h*0.08],[k*h*0.2,head-h*0.2],[k*h*0.21,head-h*0.27],[k*h*0.12,head-h*0.1]],'#EDE3C8',NAT.line,lw*0.3); }); }
+    if(hl==='crown'){ var cw=h*0.12, cb=head-h*0.105; poly(g,[[-cw,cb],[cw,cb],[cw,cb-h*0.07],[cw*0.5,cb-h*0.035],[0,cb-h*0.08],[-cw*0.5,cb-h*0.035],[-cw,cb-h*0.07]],KIT_COLORS.gold,NAT.line,lw*0.3); }
+  }
+  if(big && pl && hl!=='hood' && hl!=='crown' && hl!=='horned'){   // a plume
+    var top=hl==='great'?head-h*0.13:hl==='kettle'?head-h*0.13:head-h*0.125;
+    g.strokeStyle=pl; g.lineWidth=lw*0.75; g.beginPath(); g.moveTo(0,top); g.quadraticCurveTo(-h*0.08,top-h*0.075,-h*0.15,top-h*0.005+Math.sin(ph)*h*0.02); g.stroke();
+  }
+}
+/* the dialog: pick each part, see three of your soldiers dressed in it, then keep it */
+function openKit(){
+  if(!G||!me()) return say('Sign in first to dress your soldiers.');
+  var cur=kitClean(me().kit), col=pColor(ME);
+  var sel=function(f,lab){ return '<label class="kit-row"><span>'+lab+'</span><select data-k="'+f+'">'+LIVERY[f].map(function(o){ return '<option value="'+o[0]+'"'+(cur[f]===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'; };
+  var html='<p class="sc-sub">Everyone sees your soldiers this way, on the map and in battle. Their tunics stay in your colour so friend and foe still know them.</p>'
+    +'<canvas class="kit-pic" width="300" height="150" aria-label="Your soldiers, dressed as chosen"></canvas>'
+    +'<div class="kit-grid">'+sel('helm','Helmet')+sel('plume','Plume')+sel('shield','Shield')+sel('device','Device')+sel('metal','Device colour')+sel('arm','Weapon')+sel('cape','Cape')+'</div>';
+  var box=null, raf=0;
+  function read(){ var k={}; [].forEach.call(box.querySelectorAll('select[data-k]'),function(e){ k[e.getAttribute('data-k')]=e.value; }); return kitClean(k); }
+  function paint(){
+    if(!box||!box.parentNode){ cancelAnimationFrame(raf); return; }
+    var cv=box.querySelector('.kit-pic'), g=cv.getContext('2d'), k=read(), t=performance.now()/1000;
+    var dpr=window.devicePixelRatio||1; if(cv.width!==300*dpr){ cv.width=300*dpr; cv.height=150*dpr; } cv.style.width='300px'; cv.style.height='150px';
+    g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,300,150);
+    g.fillStyle=NAT.ground&&NAT.ground[0]?NAT.ground[0][0]:'#cfc4ae'; g.fillRect(0,0,300,150);
+    artPerson(g,70,128,92,col,{face:1,ph:REDUCE?0:t*5,kit:k});
+    artPerson(g,155,128,92,col,{face:1,swing:REDUCE?0.6:(Math.sin(t*3)*0.5+0.5),kit:k});
+    artPerson(g,236,128,92,col,{face:-1,ph:0,kit:k});
+    raf=requestAnimationFrame(paint);
+  }
+  scrollDialog({eyebrow:'Your livery', title:'Dress your soldiers', html:html, cancel:null,
+    buttons:[{label:'Plain look',value:'plain'},{label:'Cancel',value:null},{label:'Keep this look',value:'keep',primary:true}],
+    onOpen:function(w){ box=w; paint(); }}).then(function(res){
+    cancelAnimationFrame(raf);
+    if(!res.value) return;
+    var k=res.value==='plain'?null:read();
+    if(k && JSON.stringify(k)===JSON.stringify(KIT_PLAIN)) k=null;
+    if(k) me().kit=k; else delete me().kit;
+    kitMap=null; pushMe(); draw();
+    say(k?'Your soldiers are dressed in their new livery.':'Your soldiers are back in the plain look.');
+  });
+}
 function artPerson(g,x,y,h,col,o){
   o=o||{};
   if(h<7){                                           // too small for limbs: a coloured bead
@@ -7759,6 +7886,11 @@ function artPerson(g,x,y,h,col,o){
   g.strokeStyle=NAT.line; g.lineWidth=lw*1.1;                                // legs, with a boot on each
   g.beginPath(); g.moveTo(-h*0.03,hip); g.lineTo(-sw,0); g.lineTo(-sw+h*0.07,0); g.moveTo(h*0.03,hip); g.lineTo(sw,0); g.lineTo(sw+h*0.07,0); g.stroke();
   var soldier=!o.folk && !o.carry && o.tool!=='hammer' && o.tool!=='axe' && o.tool!=='pick';
+  var kit=(soldier||o.carry==='flag')?(o.kit||kitOfCol(col)):KIT_PLAIN;     // a player's livery (see LIVERY); working folk keep the plain look
+  if(big && kit.cape!=='none'){                                              // a cape hanging down his back
+    var cy0=sh+h*0.01, sway=Math.sin(ph)*h*0.03;
+    poly(g,[[-h*0.02,cy0],[-h*0.13,cy0],[-h*0.27+sway,hip+h*0.2],[-h*0.08+sway*0.5,hip+h*0.22]],kitColor(kit.cape,col),NAT.line,lw*0.45);
+  }
   poly(g,[[-h*0.12,sh],[h*0.12,sh],[h*0.17,hip+h*0.08],[-h*0.17,hip+h*0.08]],col,NAT.line,lw*0.55);   // tunic
   if(big){
     poly(g,[[-h*0.12,sh],[-h*0.03,sh],[-h*0.05,hip+h*0.08],[-h*0.17,hip+h*0.08]],'rgba(0,0,0,0.2)');        // its shaded back
@@ -7789,6 +7921,13 @@ function artPerson(g,x,y,h,col,o){
     else if(o.tool==='pick'){ g.strokeStyle=NAT.line; g.lineWidth=lw*0.8; g.beginPath(); g.moveTo(h*0.0,-h*0.15); g.quadraticCurveTo(h*0.07,0,h*0.0,h*0.15); g.stroke(); }
     else { g.fillStyle=NAT.line; g.fillRect(-h*0.04,-h*0.09,h*0.1,h*0.18); }
     g.restore();
+  } else if(o.swing!=null && (kit.arm==='axe'||kit.arm==='mace')){   // a battle-axe or mace swung in his livery's choice
+    var ax=hx+Math.cos(a-0.5)*h*0.36, ay=hy+Math.sin(a-0.5)*h*0.36;
+    g.strokeStyle=NAT.wood2; g.lineWidth=lw*0.8; g.beginPath(); g.moveTo(hx,hy); g.lineTo(ax,ay); g.stroke();
+    g.save(); g.translate(ax,ay); g.rotate(a-0.5);
+    if(kit.arm==='axe') poly(g,[[-h*0.02,-h*0.03],[h*0.05,-h*0.14],[h*0.09,-h*0.01],[h*0.05,h*0.06],[-h*0.02,h*0.03]],NAT.steel,NAT.line,lw*0.3);
+    else { blob(g,0,0,h*0.06,h*0.06,NAT.steel2); g.strokeStyle=NAT.line; g.lineWidth=lw*0.3; g.beginPath(); g.arc(0,0,h*0.06,0,6.284); g.stroke(); }
+    g.restore();
   } else if(o.swing!=null){                            // sword, with a crossguard, and the trace of its stroke
     var bx=hx+Math.cos(a-0.5)*h*0.44, by=hy+Math.sin(a-0.5)*h*0.44;
     if(big && o.swing>0.35 && o.swing<0.95){ g.save(); g.globalAlpha*=0.35; g.strokeStyle='#FFFFFF'; g.lineWidth=lw*0.6;
@@ -7798,29 +7937,31 @@ function artPerson(g,x,y,h,col,o){
   } else if(o.folk){                                   // a farm hand: a hoe over the shoulder
     g.strokeStyle=NAT.wood2; g.lineWidth=lw*0.7; g.beginPath(); g.moveTo(hx-h*0.2,hy+h*0.16); g.lineTo(hx+h*0.26,hy-h*0.46); g.stroke();
     g.strokeStyle=NAT.line; g.lineWidth=lw*0.8; g.beginPath(); g.moveTo(hx+h*0.26,hy-h*0.46); g.lineTo(hx+h*0.38,hy-h*0.4); g.stroke();
+  } else if(kit.arm==='axe'){                         // a battle-axe on the shoulder
+    g.strokeStyle=NAT.wood2; g.lineWidth=lw*0.75;
+    g.beginPath(); g.moveTo(hx-h*0.12,hy+h*0.12); g.lineTo(hx+h*0.16,hy-h*0.4); g.stroke();
+    poly(g,[[hx+h*0.13,hy-h*0.34],[hx+h*0.27,hy-h*0.44],[hx+h*0.26,hy-h*0.27],[hx+h*0.17,hy-h*0.26]],NAT.steel,NAT.line,lw*0.3);
+  } else if(kit.arm==='sword'){                       // a sword held upright, point to the sky
+    g.strokeStyle=NAT.steel; g.lineWidth=lw*0.8; g.beginPath(); g.moveTo(hx,hy-h*0.04); g.lineTo(hx+h*0.04,hy-h*0.46); g.stroke();
+    g.strokeStyle=NAT.line; g.lineWidth=lw*0.6; g.beginPath(); g.moveTo(hx-h*0.06,hy-h*0.05); g.lineTo(hx+h*0.07,hy-h*0.03); g.stroke();
+  } else if(kit.arm==='mace'){                        // a mace over the shoulder
+    g.strokeStyle=NAT.wood2; g.lineWidth=lw*0.75;
+    g.beginPath(); g.moveTo(hx-h*0.1,hy+h*0.1); g.lineTo(hx+h*0.12,hy-h*0.3); g.stroke();
+    blob(g,hx+h*0.13,hy-h*0.33,h*0.065,h*0.065,NAT.steel2); g.strokeStyle=NAT.line; g.lineWidth=lw*0.3; g.beginPath(); g.arc(hx+h*0.13,hy-h*0.33,h*0.065,0,6.284); g.stroke();
   } else {                                            // spear on the shoulder
     g.strokeStyle=NAT.wood2; g.lineWidth=lw*0.7;
     g.beginPath(); g.moveTo(hx-h*0.28,hy+h*0.22); g.lineTo(hx+h*0.3,hy-h*0.55); g.stroke();
     poly(g,[[hx+h*0.3,hy-h*0.55],[hx+h*0.37,hy-h*0.74],[hx+h*0.23,hy-h*0.6]],NAT.steel,NAT.line,lw*0.25);
   }
-  if(soldier && !fall){                                // a round shield in his colours on the other arm
-    var sx=-h*0.1, sy=sh+h*0.2, sr=h*0.135;
-    g.beginPath(); g.arc(sx,sy,sr,0,6.284); g.fillStyle=col; g.fill(); g.strokeStyle=NAT.line; g.lineWidth=lw*0.6; g.stroke();
-    g.beginPath(); g.arc(sx,sy,sr*0.62,0,6.284); g.strokeStyle='rgba(255,255,255,0.45)'; g.lineWidth=lw*0.35; g.stroke();
-    blob(g,sx,sy,sr*0.28,sr*0.28,NAT.steel);
-  }
+  if(soldier && !fall) artShield(g,-h*0.1,sh+h*0.2,h*0.135,col,kit,lw,big);   // a shield in his colours on the other arm, with his livery's device
   blob(g,0,head,h*0.1,h*0.1,NAT.skin);
   g.strokeStyle=NAT.line; g.lineWidth=lw*0.5; g.beginPath(); g.arc(0,head,h*0.1,0,Math.PI*2); g.stroke();
   if(o.folk || o.tool==='hammer' || o.tool==='axe' || o.tool==='pick' || o.carry==='stone' || o.carry==='plank'){   // working folk wear a straw hat or a cap, not a helmet
     if(o.folk){ g.fillStyle=NAT.thatch; g.beginPath(); g.ellipse(0,head-h*0.07,h*0.19,h*0.045,0,0,6.284); g.fill(); g.strokeStyle=NAT.thatch2; g.lineWidth=lw*0.35; g.stroke();
       g.beginPath(); g.arc(0,head-h*0.075,h*0.09,Math.PI,0); g.closePath(); g.fillStyle=NAT.thatch; g.fill(); g.stroke(); }
     else { g.beginPath(); g.arc(0,head-h*0.015,h*0.11,Math.PI*1.02,Math.PI*1.98); g.closePath(); g.fillStyle=NAT.wood2; g.fill(); }
-  } else {
-    g.beginPath(); g.arc(0,head-h*0.01,h*0.118,Math.PI*1.03,Math.PI*1.97); g.lineTo(h*0.118,head-h*0.01); g.closePath();
-    g.fillStyle=NAT.steel; g.fill(); g.strokeStyle=NAT.line; g.lineWidth=lw*0.35; g.stroke();
-    if(big){ g.strokeStyle=NAT.steel2; g.lineWidth=lw*0.45; g.beginPath(); g.moveTo(h*0.06,head-h*0.02); g.lineTo(h*0.06,head+h*0.05); g.stroke();   // the nasal
-      g.strokeStyle=col; g.lineWidth=lw*0.75; g.beginPath(); g.moveTo(0,head-h*0.125); g.quadraticCurveTo(-h*0.08,head-h*0.2,-h*0.15,head-h*0.13+Math.sin(ph)*h*0.02); g.stroke(); }   // a plume in his colours
-  }
+  } else artHelm(g,head,h,lw,big,col,kit,ph);
+  
   g.restore();
 }
 function artFlag(g,x,y,h,col,k){                      // a banner planted in new ground; k 0–1 as it goes up (and it keeps flying after)
@@ -11509,6 +11650,7 @@ document.getElementById('newlandbar').addEventListener('click',function(e){ var 
 document.getElementById('sp-btn').addEventListener('click',openRequests);
 document.getElementById('undo-pill').addEventListener('click',doUndo);
 document.getElementById('lt-btn').addEventListener('click',openShelf);
+document.getElementById('kit-btn').addEventListener('click',openKit);
 function castleOf(pid){                                // the castle of theirs nearest the view (or their keep if none stands)
   var best=null, bd=Infinity, p=G.players[pid];
   for(var k in G.cells){ var c=G.cells[k]; if(c.o!==pid||c.k!==CASTLE||isRuin(c)) continue;
@@ -12356,6 +12498,10 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec13-livery', eyebrow:'Hear ye', title:'&#9876; Dress your soldiers', forNew:true,
+   html:'<p>Every lord and lady may now choose how their own soldiers look. Press <b>Your soldiers</b> beside your name.</p>'
+     +'<p>Pick a <b>helmet</b> (nasal, great helm, kettle hat, horned, crowned or a mail hood), a <b>plume</b>, the <b>shape of the shield</b> and the <b>device</b> painted on it, a <b>weapon</b> and a <b>cape</b>. Three of your soldiers model it as you choose.</p>'
+     +'<p>Everyone sees your livery, on the map, on the march and in battle. Tunics and shields stay in your colour, so armies are still known by their colours. It costs nothing and changes nothing in a fight.</p>', go:'To the armoury'},
   {id:'dec12-beauty', eyebrow:'Hear ye', title:'&#127800; Make your land beautiful', forNew:true,
    html:'<p>The Gods have looked upon Marchland and found it <b>too grim</b>. From this day, any lord or lady may spend <b>timber</b> to make a square of their own beautiful.</p>'
      +'<p>Tap a square of yours and choose <b>Beautify</b>. There are <b>ten tiers</b>, bought one at a time: flower beds, a picket fence, fruit trees, an orchard, a hedgerow, a fountain, lanterns, banners and at last <b>Royal gardens</b>, crowned in gold.</p>'
