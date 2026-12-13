@@ -4662,6 +4662,8 @@ function pestLostNotice(){
   var L=G&&G.pest&&G.pest.lost&&G.pest.lost[ME]; if(!L) return;
   var n=Object.keys(L).length; delete G.pest.lost[ME];
   if(online) putPath('/pest/lost/'+ME,null);
+  var pl=me();                                            // (13 Dec) also a banner that stays until dismissed: a one-line note was easy to miss, and lost ground looked like someone else's doing
+  if(pl && n>0){ var prev=(pl.plost && !pl.plost.seen)?(pl.plost.n||0):0; pl.plost={n:prev+n, t:Date.now(), seen:false}; pushMe(); renderHungerAlert(); }
   say('<span class="bad">The plague took '+(n>1?n+' squares':'a square')+' of your land.</span> Sickness that is not cured or burned in time has a 1 in 5 chance of taking the ground.');
 }
 function settlePest(){
@@ -10345,10 +10347,10 @@ function render(){
   }
   if(ELIM) return;                                   // that was me: the goodbye screen is up
   var pl=me(), R=ratesFor(ME);
-  document.getElementById('v-stone').textContent=Math.round(pl.res.stone);
-  document.getElementById('v-timber').textContent=Math.round(pl.res.timber);
-  document.getElementById('v-iron').textContent=Math.round(pl.res.iron);
-  document.getElementById('v-grain').textContent=Math.round(pl.res.grain);
+  document.getElementById('v-stone').textContent=Math.floor(pl.res.stone||0);   // (13 Dec) what you can actually spend, as the caravan and every price count it
+  document.getElementById('v-timber').textContent=Math.floor(pl.res.timber||0);
+  document.getElementById('v-iron').textContent=Math.floor(pl.res.iron||0);
+  document.getElementById('v-grain').textContent=Math.floor(pl.res.grain||0);
   document.getElementById('v-field').textContent=R.field;
   var nb=bandsOf(ME).length;
   document.getElementById('u-field').textContent=nb?('in '+nb+' band'+(nb>1?'s':'')):'none raised';
@@ -10357,8 +10359,8 @@ function render(){
   var bn=document.getElementById('bless-note'); if(bn) bn.classList.toggle('hide',!blessed(ME));
   document.getElementById('u-march').textContent= owed ? owed+' owed from next claim' : 'squares';
   document.getElementById('s-march').classList.toggle('warn',owed>0);
-  document.getElementById('u-grain').textContent=(R.net>=0?'+':'')+R.net+' / tick';
-  ['stone','timber','iron'].forEach(function(rs){ var e=document.getElementById('u-'+rs); if(e) e.textContent='+'+R.out[rs]+' / tick'; });   // nothing eats these, so the net is the harvest
+  document.getElementById('u-grain').textContent=(R.net>=0?'+':'')+fmtRate(R.net)+' / tick';
+  ['stone','timber','iron'].forEach(function(rs){ var e=document.getElementById('u-'+rs); if(e) e.textContent='+'+fmtRate(R.out[rs])+' / tick'; });   // nothing eats these, so the net is the harvest
   document.getElementById('s-grain').classList.toggle('warn',R.net<0);
   document.getElementById('v-gar').textContent=R.gar[0]+'/'+R.gar[1];
   document.getElementById('u-gar').textContent=R.gar[0]<R.gar[1]?(R.gar[1]-R.gar[0])+' short — decaying':'manned';
@@ -12498,6 +12500,10 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec13-answers', eyebrow:'The gods have read the chats', title:'&#9889; Answers, and two fixes', forNew:false,
+   html:'<p><b>Your stores now show what you can spend.</b> The numbers at the top were rounded up, so 9.6 iron showed as 10, while a caravan or a price only lets you use whole ones (9). Now they all count the same way. Thanks to <b>Anna</b> for the report. The &ldquo;per tick&rdquo; figures are also tidied to one decimal.</p>'
+     +'<p><b>Land lost to the plague.</b> A square that stays sick for 3 days without a priest&rsquo;s cure or a burning has a <b>1 in 5 chance of being lost</b>: it becomes nobody&rsquo;s. That used to be told in one easy-to-miss line. Now a banner at the top says how many squares the plague took, and stays until you press <b>Got it</b>. If ground vanished while you were away, this is the likely cause, not another player.</p>'
+     +'<p><b>Is Francesco still alive?</b> Yes, by the rules. He still holds a <b>castle with a soldier garrisoned inside it</b>. A garrison doesn&rsquo;t show as a band on the map, but it counts. A player falls only when they have no castle and no soldiers at all.</p>', go:'Understood'},
   {id:'dec13-livery', eyebrow:'Hear ye', title:'&#9876; Dress your soldiers', forNew:true,
    html:'<p>Every lord and lady may now choose how their own soldiers look. Press <b>Your soldiers</b> beside your name.</p>'
      +'<p>Pick a <b>helmet</b> (nasal, great helm, kettle hat, horned, crowned or a mail hood), a <b>plume</b>, the <b>shape of the shield</b> and the <b>device</b> painted on it, a <b>weapon</b> and a <b>cape</b>. Three of your soldiers model it as you choose.</p>'
@@ -13589,6 +13595,7 @@ function desLine(d){                                   // "3 soldiers walked off
   if(tb>0) out.push('<b>'+tb+'</b> trebuchet'+(tb>1?'s were':' was')+' abandoned');
   return out.join(' and ')||'<b>'+d.n+'</b> soldiers walked off';
 }
+function fmtRate(x){ var v=Math.round((+x||0)*10)/10; return String(v); }   // (13 Dec) 303.1499999999999 → 303.1
 function renderHungerAlert(){
   var el=document.getElementById('hungeralert'); if(!el||!G||!me()) return;
   var pl=me(), rows=[], R=ratesFor(ME,Date.now()), net=R.net, gr=Math.floor(pl.res.grain||0);
@@ -13597,6 +13604,9 @@ function renderHungerAlert(){
   }
   if(pl.starved && !pl.starved.seen && pl.starved.n>0){
     rows.push('<div class="ca-row"><span class="ca-head">Cut-off soldiers starved</span></div><div class="ca-row"><span><b>'+pl.starved.n+'</b> of your soldiers died of hunger, cut off from every castle and grain square. Join the ground around them back to a castle or a grain square of yours (take the squares between), or they will keep dying.</span> <button data-act="svseen">Got it</button></div>');
+  }
+  if(pl.plost && !pl.plost.seen && pl.plost.n>0){
+    rows.push('<div class="ca-row"><span class="ca-head">The plague took your land</span></div><div class="ca-row"><span><b>'+pl.plost.n+'</b> square'+(pl.plost.n>1?'s':'')+' of yours '+(pl.plost.n>1?'were':'was')+' lost to the plague and now belong'+(pl.plost.n>1?'':'s')+' to nobody. No other player did this: a square that stays sick for 3 days without being cured by a priest or burned has a 1 in 5 chance of being lost. Send priests to your sick land (turn on the &#9763; plague view to see it), and take the empty squares back.</span> <button data-act="plseen">Got it</button></div>');
   }
   if(R.stranded>0){
     var cutN=strandedCells(ME,R.supset).length;
@@ -13613,6 +13623,7 @@ document.getElementById('hungeralert').addEventListener('click',function(ev){
   var b=ev.target.closest('button[data-act]'); if(!b||!G||!me()) return;
   if(b.getAttribute('data-act')==='hgseen'){ if(me().des) me().des.seen=true; pushMe(); renderHungerAlert(); }
   if(b.getAttribute('data-act')==='svseen'){ if(me().starved) me().starved.seen=true; pushMe(); renderHungerAlert(); }
+  if(b.getAttribute('data-act')==='plseen'){ if(me().plost) me().plost.seen=true; pushMe(); renderHungerAlert(); }
 });
 
 /* ═══ the next-step coach ════════════════════════════════════════════
