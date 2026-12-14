@@ -105,6 +105,26 @@ html.hv h1::after{ content:""; display:inline-block; width:1.05em; height:.7em; 
 .thanks{ text-align:center; font-family:var(--display); font-size:18px; letter-spacing:.02em; border-color:#B8652A !important; color:#8E3F12 !important; background:linear-gradient(90deg,rgba(224,131,42,.12),rgba(217,177,58,.16),rgba(224,131,42,.12)) !important; pointer-events:none; }
 @media (prefers-color-scheme: dark){ .thanks{ color:#F0B26A !important; } }
 /* ═══ end of the HARVEST LAYER (CSS) ═══ */
+
+/* ═══ CHRISTMAS LAYER (CSS) — 1 Dec to 6 Jan, see the CHRISTMAS LAYER block in the script ═══ */
+#xmassky{ display:none; }
+html.xm #xmassky{ display:block; position:fixed; inset:0; pointer-events:none; z-index:-1;
+  background:
+    radial-gradient(1.6px 1.6px at 20px 30px,#fff 98%,transparent),radial-gradient(1.2px 1.2px at 80px 120px,#fff 98%,transparent),radial-gradient(2.2px 2.2px at 150px 60px,#fff 98%,transparent),
+    radial-gradient(1.4px 1.4px at 210px 170px,#fff 98%,transparent),radial-gradient(1.8px 1.8px at 120px 200px,#fff 98%,transparent),radial-gradient(1.2px 1.2px at 40px 160px,#fff 98%,transparent),
+    radial-gradient(120% 70% at 50% 0%, rgba(170,205,255,.42) 0%, rgba(170,205,255,0) 60%);
+  background-size:240px 240px,240px 240px,240px 240px,240px 240px,240px 240px,240px 240px,auto;
+  animation:xmSnow 26s linear infinite; opacity:.9; }
+@keyframes xmSnow{ from{ background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0; } to{ background-position:30px 240px,-20px 240px,40px 240px,-30px 240px,10px 240px,-10px 240px,0 0; } }
+@media (prefers-reduced-motion: reduce){ html.xm #xmassky{ animation:none; } }
+@media (prefers-color-scheme: dark){ html.xm #xmassky{ opacity:.6; } }
+html.xm h1::after{ content:""; display:inline-block; width:.9em; height:.8em; margin-left:.15em; vertical-align:.25em; pointer-events:none; transform:rotate(18deg);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'%3E%3Cpath d='M4 28 Q8 6 26 4 Q36 8 34 22 L30 22 Q30 12 24 10 Q16 14 14 28Z' fill='%23D42A34'/%3E%3Crect x='2' y='26' width='16' height='7' rx='3.5' fill='%23fff'/%3E%3Ccircle cx='32' cy='24' r='4.5' fill='%23fff'/%3E%3C/svg%3E") no-repeat center/contain; }
+.xmasban{ text-align:center; font-family:var(--display); font-size:19px; letter-spacing:.02em; border-color:#B3122A !important; color:#8E0E20 !important;
+  background:linear-gradient(90deg,rgba(212,42,52,.14),rgba(31,138,69,.16),rgba(242,201,76,.18),rgba(212,42,52,.14)) !important; background-size:220% 100% !important; animation:thanksShine 9s ease-in-out infinite; }
+@media (prefers-color-scheme: dark){ .xmasban{ color:#FFB3BC !important; } }
+#xmasbtn[aria-pressed="true"]{ outline:1px solid rgba(212,42,52,.5); }
+/* ═══ end of the CHRISTMAS LAYER (CSS) ═══ */
 @media print{ body::before,body::after{ display:none; } }
 /* ═══ a battle on the far shore, at each edge of the page ════════════════ */
 body::before{ z-index:-3; } body::after{ z-index:-2; }
@@ -583,6 +603,7 @@ body.qafter #game{animation:qshake .2s linear 8}
 </style>
 </head>
 <body>
+<div id="xmassky" aria-hidden="true"></div><!-- CHRISTMAS LAYER -->
 <div class='warfield l' aria-hidden='true'><svg viewBox='0 0 300 180' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='xMinYMax meet' style='--o:0s'><path class='gnd' d='M0 180 L0 168 Q40 162 80 167 T160 165 T240 167 T300 163 L300 180 Z'/><path d='M12 176 V136' class='pole'/><g transform='translate(12 130)'><path class='cloth' style='--d:0.2s' fill='var(--p1)' d='M0 0 L16 3 L15 8 L0 14 Z'/></g><path d='M222 176 V136' class='pole'/><g transform='translate(222 130)'><path class='cloth' style='--d:0.9s' fill='var(--p2)' d='M0 0 L-16 3 L-15 8 L0 14 Z'/></g><g class='cat' transform='translate(34 177) scale(.95)'><path d='M-14 0 L14 0 M-10 0 L-6 -9 L6 -9 L10 0' class='bd'/><circle cx='-9' cy='1' r='3.2' class='whl'/><circle cx='9' cy='1' r='3.2' class='whl'/><g class='arm'><path d='M0 -9 L10 -26' class='bd'/></g></g><g class='stone' style="offset-path:path('M42 150 Q150 8 254 132')"><circle r='3.4' class='ston'/></g><g transform='translate(250 178) scale(.95)'><g class='keep' transform='translate(0 0)'><rect x='0' y='-58' width='34' height='58'/><rect x='0.5' y='-65' width='6' height='7'/><rect x='9.8' y='-65' width='6' height='7'/><rect x='19.1' y='-65' width='6' height='7'/><rect x='28.4' y='-65' width='6' height='7'/><rect x='13' y='-24' width='8' height='24' class='gate'/></g><g transform='translate(17 -66)'><path class='fire f1' d='M-9 0 Q-6 -14 -3 -4 Q0 -22 3 -4 Q6 -14 9 0 Z'/><path class='fire f2' d='M-5 0 Q-2 -9 0 -2 Q2 -9 5 0 Z'/><circle class='smk' r='4' cx='-3' cy='-6' style='--d:0s'/><circle class='smk' r='4.6' cx='-1' cy='-6' style='--d:0.9s'/><circle class='smk' r='5.2' cx='1' cy='-6' style='--d:1.8s'/><circle class='smk' r='5.8' cx='3' cy='-6' style='--d:2.7s'/></g></g><g transform='translate(62 177) scale(1.65 1.65)'><g class='sd ta' style='--d:0.0s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(80 172) scale(1.65 1.65)'><g class='sd ta' style='--d:0.25s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(98 177) scale(1.65 1.65)'><g class='sd ta' style='--d:0.1s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(116 172) scale(1.65 1.65)'><g class='sd ta' style='--d:0.35s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(146 177) scale(-1.65 1.65)'><g class='sd tb' style='--d:0.12s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(164 172) scale(-1.65 1.65)'><g class='sd tb' style='--d:0.3s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(182 177) scale(-1.65 1.65)'><g class='sd tb' style='--d:0.05s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(200 172) scale(-1.65 1.65)'><g class='sd tb' style='--d:0.4s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(46 177) scale(1.35 1.35)'><g class='sd ta' style='--d:1.2s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(214 177) scale(-1.35 1.35)'><g class='sd tb' style='--d:1.5s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(128 178) rotate(84)' class='fl'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2' class='bd'/></g><g transform='translate(136 179) rotate(-78)' class='fl'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2' class='bd'/></g><g transform='translate(172 178) rotate(92)' class='fl'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2' class='bd'/></g><g transform='translate(130 158) scale(1.5)'><polygon points='5.2,0.0 1.5,1.5 0.0,5.2 -1.5,1.5 -5.2,0.0 -1.5,-1.5 -0.0,-5.2 1.5,-1.5' class='spk' style='--d:1.55s'/></g><g transform='translate(139 150) scale(1.2)'><polygon points='5.2,0.0 1.5,1.5 0.0,5.2 -1.5,1.5 -5.2,0.0 -1.5,-1.5 -0.0,-5.2 1.5,-1.5' class='spk' style='--d:1.85s'/></g><g transform='translate(134 166) scale(1.3)'><polygon points='5.2,0.0 1.5,1.5 0.0,5.2 -1.5,1.5 -5.2,0.0 -1.5,-1.5 -0.0,-5.2 1.5,-1.5' class='spk' style='--d:2.25s'/></g><g transform='translate(132 172)'><ellipse rx='11' ry='5' class='dst' style='--d:1.6s'/></g><g transform='translate(146 172)'><ellipse rx='11' ry='5' class='dst' style='--d:2.4s'/></g><g transform='translate(120 172)'><ellipse rx='11' ry='5' class='dst' style='--d:3.1s'/></g><g class='ar ' style="offset-path:path('M50 150 Q95 78 148 164');--d:0.0s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g><g class='ar ' style="offset-path:path('M46 152 Q92 86 146 166');--d:1.2s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g><g class='ar ab' style="offset-path:path('M214 150 Q172 78 124 164');--d:0.7s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g><g class='ar ab' style="offset-path:path('M210 152 Q168 84 120 166');--d:2.0s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g><g class='ar ab' style="offset-path:path('M218 151 Q170 72 118 163');--d:2.9s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g></svg></div>
 <div class='warfield r' aria-hidden='true'><svg viewBox='0 0 300 180' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='xMinYMax meet' style='--o:1.7s'><path class='gnd' d='M0 180 L0 168 Q40 162 80 167 T160 165 T240 167 T300 163 L300 180 Z'/><path d='M12 176 V136' class='pole'/><g transform='translate(12 130)'><path class='cloth' style='--d:0.2s' fill='var(--p1)' d='M0 0 L16 3 L15 8 L0 14 Z'/></g><path d='M222 176 V136' class='pole'/><g transform='translate(222 130)'><path class='cloth' style='--d:0.9s' fill='var(--p2)' d='M0 0 L-16 3 L-15 8 L0 14 Z'/></g><g class='cat' transform='translate(34 177) scale(.95)'><path d='M-14 0 L14 0 M-10 0 L-6 -9 L6 -9 L10 0' class='bd'/><circle cx='-9' cy='1' r='3.2' class='whl'/><circle cx='9' cy='1' r='3.2' class='whl'/><g class='arm'><path d='M0 -9 L10 -26' class='bd'/></g></g><g class='stone' style="offset-path:path('M42 150 Q150 8 254 132')"><circle r='3.4' class='ston'/></g><g transform='translate(250 178) scale(.95)'><g class='keep' transform='translate(0 0)'><rect x='0' y='-58' width='34' height='58'/><rect x='0.5' y='-65' width='6' height='7'/><rect x='9.8' y='-65' width='6' height='7'/><rect x='19.1' y='-65' width='6' height='7'/><rect x='28.4' y='-65' width='6' height='7'/><rect x='13' y='-24' width='8' height='24' class='gate'/></g><g transform='translate(17 -66)'><path class='fire f1' d='M-9 0 Q-6 -14 -3 -4 Q0 -22 3 -4 Q6 -14 9 0 Z'/><path class='fire f2' d='M-5 0 Q-2 -9 0 -2 Q2 -9 5 0 Z'/><circle class='smk' r='4' cx='-3' cy='-6' style='--d:0s'/><circle class='smk' r='4.6' cx='-1' cy='-6' style='--d:0.9s'/><circle class='smk' r='5.2' cx='1' cy='-6' style='--d:1.8s'/><circle class='smk' r='5.8' cx='3' cy='-6' style='--d:2.7s'/></g></g><g transform='translate(62 177) scale(1.65 1.65)'><g class='sd ta' style='--d:0.0s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(80 172) scale(1.65 1.65)'><g class='sd ta' style='--d:0.25s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(98 177) scale(1.65 1.65)'><g class='sd ta' style='--d:0.1s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(116 172) scale(1.65 1.65)'><g class='sd ta' style='--d:0.35s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(146 177) scale(-1.65 1.65)'><g class='sd tb' style='--d:0.12s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(164 172) scale(-1.65 1.65)'><g class='sd tb' style='--d:0.3s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(182 177) scale(-1.65 1.65)'><g class='sd tb' style='--d:0.05s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(200 172) scale(-1.65 1.65)'><g class='sd tb' style='--d:0.4s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(46 177) scale(1.35 1.35)'><g class='sd ta' style='--d:1.2s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p1)' class='sh'/></g></g><g transform='translate(214 177) scale(-1.35 1.35)'><g class='sd tb' style='--d:1.5s'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2 M0 -8 L3.6 -5' class='bd'/><path d='M4.6 -15 V3' class='sp'/><ellipse cx='-1.2' cy='-6' rx='1.7' ry='3.1' fill='var(--p2)' class='sh'/></g></g><g transform='translate(128 178) rotate(84)' class='fl'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2' class='bd'/></g><g transform='translate(136 179) rotate(-78)' class='fl'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2' class='bd'/></g><g transform='translate(172 178) rotate(92)' class='fl'><circle cx='0' cy='-11' r='2.3' class='hd'/><path d='M0 -9 V-3 M0 -3 L-2.4 2 M0 -3 L2.4 2' class='bd'/></g><g transform='translate(130 158) scale(1.5)'><polygon points='5.2,0.0 1.5,1.5 0.0,5.2 -1.5,1.5 -5.2,0.0 -1.5,-1.5 -0.0,-5.2 1.5,-1.5' class='spk' style='--d:1.55s'/></g><g transform='translate(139 150) scale(1.2)'><polygon points='5.2,0.0 1.5,1.5 0.0,5.2 -1.5,1.5 -5.2,0.0 -1.5,-1.5 -0.0,-5.2 1.5,-1.5' class='spk' style='--d:1.85s'/></g><g transform='translate(134 166) scale(1.3)'><polygon points='5.2,0.0 1.5,1.5 0.0,5.2 -1.5,1.5 -5.2,0.0 -1.5,-1.5 -0.0,-5.2 1.5,-1.5' class='spk' style='--d:2.25s'/></g><g transform='translate(132 172)'><ellipse rx='11' ry='5' class='dst' style='--d:1.6s'/></g><g transform='translate(146 172)'><ellipse rx='11' ry='5' class='dst' style='--d:2.4s'/></g><g transform='translate(120 172)'><ellipse rx='11' ry='5' class='dst' style='--d:3.1s'/></g><g class='ar ' style="offset-path:path('M50 150 Q95 78 148 164');--d:0.0s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g><g class='ar ' style="offset-path:path('M46 152 Q92 86 146 166');--d:1.2s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g><g class='ar ab' style="offset-path:path('M214 150 Q172 78 124 164');--d:0.7s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g><g class='ar ab' style="offset-path:path('M210 152 Q168 84 120 166');--d:2.0s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g><g class='ar ab' style="offset-path:path('M218 151 Q170 72 118 163');--d:2.9s;--u:3.6s"><path d='M-7 0 H0 M-2.2 -1.8 L0 0 L-2.2 1.8' class='arp'/></g></svg></div>
 <div class="wrap">
@@ -666,6 +687,7 @@ body.qafter #game{animation:qshake .2s linear 8}
     <div class="banner hide" id="daily" style="margin-bottom:14px;border-color:var(--rule);color:var(--ink)"></div><!-- the 24-hour steps banner is switched off on the main page; the claim log below still shows every claim -->
     <div class="crusade-strip hide" id="crusade-strip" aria-live="polite"></div>
     <div class="banner thanks hide" id="thanksbanner">Happy Thanksgiving</div><!-- HARVEST LAYER -->
+    <div class="banner xmasban hide" id="xmasbanner">&#127876; Merry Christmas from the gods of Marchland &#127873;</div><!-- CHRISTMAS LAYER -->
 
     <div class="panel">
 
@@ -711,6 +733,7 @@ body.qafter #game{animation:qshake .2s linear 8}
           <button id="sickbtn" aria-pressed="false" aria-label="Plague view: tint every square known to be sick" title="Plague view: tint every square known to be sick">&#9763;</button>
           <button id="chronbtn" aria-label="Chronicle: what happened to your realm in the last day" title="Chronicle: what happened to your realm in the last day">&#128220;</button>
           <button id="frostbtn" class="hide" aria-pressed="true" aria-label="Frost on or off" title="Frost on/off">&#10052;</button>
+          <button id="xmasbtn" class="hide" aria-pressed="true" aria-label="Christmas decorations on or off" title="Christmas on/off">&#127876;</button><!-- CHRISTMAS LAYER -->
           <button id="sagabtn" aria-label="Watch the Marchland Saga cartoons" title="Watch the Marchland Saga cartoons">&#127916;</button>
           <button id="harvestbtn" class="hide" aria-label="Harvest decorations" title="Harvest on/off">&#127810;</button><!-- HARVEST LAYER -->
           <button id="trebhelp" aria-label="How trebuchets work" title="How trebuchets work">Tr</button>
@@ -5067,7 +5090,7 @@ var FAITH_STEPS=[
   {title:'The sickness spreads', plague:true, pic:function(){
      return crSvg(fcSick(140,60,22)+crHex(94,34,20,'#dfe8d0')+crHex(94,86,20,'#dfe8d0')+crHex(186,34,20,'#dfe8d0')+crHex(186,86,20,'#dfe8d0')+crHex(228,60,20,'#dfe8d0')+crHex(52,60,20,'#dfe8d0')
        +crTxt(94,38,'20%',11)+crTxt(186,38,'20%',11)+crTxt(94,90,'20%',11)+crTxt(186,90,'20%',11)); },
-   html:'<p><b>It hides at first.</b> A square that catches the plague looks healthy for <b>a day</b>, but it is already spreading it to its neighbours. Only then does the sickness show.</p><p>A sick square gives <b>half its harvest</b> for <b>3 days</b>, then it <b>recovers</b>, and can&rsquo;t be caught again for <b>2 days</b>; after that it can. <b>If it is not cured or burned in those 3 days, there is a 20% chance the land is lost</b>: the square becomes nobody&rsquo;s, and any band on it dies. (Castles and churches never catch it; towers do.) Bands standing on a sick square <b>lose a man every 2 ticks</b> (and those who die leave corpses).</p>'
+   html:'<p><b>It hides at first.</b> A square that catches the plague looks healthy for <b>a day</b>, but it is already spreading it to its neighbours. Only then does the sickness show.</p><p>A sick square gives <b>half its harvest</b> for <b>3 days</b>, then it <b>recovers</b>, and can&rsquo;t be caught again for <b>2 days</b>; after that it can. <b>If it is not cured or burned in those 3 days, there is a 20% chance the land is lost</b>: the square becomes nobody&rsquo;s, and any band on it dies. (Churches never catch it. Castles and towers do, and a sick castle can be lost like any square, except a player&rsquo;s last standing castle, which the plague never takes.) Bands standing on a sick square <b>lose a man every 2 ticks</b> (and those who die leave corpses).</p>'
      +'<p>Each tick it spreads to a neighbour with a <b>20%</b> chance, <b>35%</b> road to road, a little less the farther from where it began. Soldiers who leave a sick square carry it with them.</p>'},
   {title:'Priests tend the sick', plague:true, pic:function(){
      return crSvg(fcSick(80,60,26)+fcPriestSvg(150,86,0.85,'#8E1B1B')+crHex(222,60,26,'#dfe8d0')+'<path d="M108 60 H128" stroke="#3a2f18" stroke-width="2"/>'+crTxt(222,100,'cured',11)); },
@@ -7958,11 +7981,14 @@ function artPerson(g,x,y,h,col,o){
   if(soldier && !fall) artShield(g,-h*0.1,sh+h*0.2,h*0.135,col,kit,lw,big);   // a shield in his colours on the other arm, with his livery's device
   blob(g,0,head,h*0.1,h*0.1,NAT.skin);
   g.strokeStyle=NAT.line; g.lineWidth=lw*0.5; g.beginPath(); g.arc(0,head,h*0.1,0,Math.PI*2); g.stroke();
+  var xmh=xmasOn() && !o.plainHat;                                          // Christmas: Santa hats and elf caps (the CHRISTMAS LAYER)
   if(o.folk || o.tool==='hammer' || o.tool==='axe' || o.tool==='pick' || o.carry==='stone' || o.carry==='plank'){   // working folk wear a straw hat or a cap, not a helmet
-    if(o.folk){ g.fillStyle=NAT.thatch; g.beginPath(); g.ellipse(0,head-h*0.07,h*0.19,h*0.045,0,0,6.284); g.fill(); g.strokeStyle=NAT.thatch2; g.lineWidth=lw*0.35; g.stroke();
+    if(xmh) xmasHat(g,head,h,lw,ph,true);
+    else if(o.folk){ g.fillStyle=NAT.thatch; g.beginPath(); g.ellipse(0,head-h*0.07,h*0.19,h*0.045,0,0,6.284); g.fill(); g.strokeStyle=NAT.thatch2; g.lineWidth=lw*0.35; g.stroke();
       g.beginPath(); g.arc(0,head-h*0.075,h*0.09,Math.PI,0); g.closePath(); g.fillStyle=NAT.thatch; g.fill(); g.stroke(); }
     else { g.beginPath(); g.arc(0,head-h*0.015,h*0.11,Math.PI*1.02,Math.PI*1.98); g.closePath(); g.fillStyle=NAT.wood2; g.fill(); }
-  } else artHelm(g,head,h,lw,big,col,kit,ph);
+  } else if(xmh && kit.helm==='nasal') xmasHat(g,head,h,lw,ph,false);         // Christmas: a Santa hat, unless the player chose another helmet
+  else artHelm(g,head,h,lw,big,col,kit,ph);
   
   g.restore();
 }
@@ -9064,7 +9090,7 @@ function draw(){
   var amb=!REDUCE && S>=AMB_MIN_S, waters=[], works=[], folk=[], wild=[];   // the living map: only when animations are on and the map is close enough to see it
   var glowOn=!!(coach.target && coach.target.glow && now<coach.target.until);   // the coach lighting up every cell you can take
   var egv=egyptView(); egQ.length=0; egWaterQ.length=0;
-  var edgeQ={}, realmQ={}, doEdges=S>=4, frostQ=[], frost=frostOn()&&S>=12, beauQ=[];
+  var edgeQ={}, realmQ={}, doEdges=S>=4, frostQ=[], frost=frostOn()&&S>=12, beauQ=[], xmasQ=[], xmas=xmasOn()&&S>=10;   // (xmasQ: the CHRISTMAS LAYER)
   for(var dr=-rows;dr<=rows;dr++) for(var dq=-cols;dq<=cols;dq++){
     var q=viewQ+dq-Math.round(dr/2), r=viewR+dr, p=toScreen(q,r);
     if(p[0]<-S||p[0]>W+S||p[1]<-S||p[1]>H+S) continue;
@@ -9093,6 +9119,7 @@ function draw(){
     ctx.lineWidth=1; ctx.globalAlpha=c.o?(doEdges?.34:.9):.28;                        // inside a realm the squares are only faintly ruled; its edge is drawn bright (drawBorders)
     ctx.strokeStyle=c.o?col:T['--rule']; ctx.stroke(); ctx.globalAlpha=1;
     if(frost && !lav && (!wet||!c.o)) frostQ.push([p[0],p[1],q,r,wet]);
+    if(xmas && !lav && !vl && !c.k && !c.cb) xmasQ.push([p[0],p[1],q,r,c.t,c.o,wet,c.b>0||c.tb>0]);
     if(c.o && !lav){
       var rq=realmQ[c.o]||(realmQ[c.o]=[0,0,0]); rq[0]+=p[0]; rq[1]+=p[1]; rq[2]++;
       if(doEdges) for(var ei=0;ei<6;ei++){ var en=G.cells[key(q+AX[ei][0],r+AX[ei][1])]; if(!en||en.o!==c.o){ (edgeQ[col]||(edgeQ[col]=[])).push(p[0],p[1],ei); } }
@@ -9138,7 +9165,9 @@ function draw(){
   if(HV){ harvestGround(ctx,hvFarms,hvOpen,now); harvestLeaves(ctx,now); }   // HARVEST LAYER: under the roads and everything else
   drawEgyptGround(Date.now()/1000);                  // the Ten Plagues: blood and darkness on Anna's and Lina's ground
   try{ drawFrost(frostQ,now); }catch(e){}            // a light frost on the ground, under everything built
+  try{ drawXmasGround(xmasQ,now); }catch(e){}       // Christmas: deep snow, trees, presents, snowmen, skaters
   if(doEdges) drawBorders(edgeQ);                     // each realm's bright border
+  if(doEdges) try{ drawXmasLights(edgeQ,now); }catch(e){}   // Christmas: lights strung along every border
   drawRoads(roads,detail);                            // the roads: above the ground, below everything built
   if(S>=7) beauQ.forEach(function(e){ artBeauty(ctx,e[0],e[1],S,e[2],now,e[3],e[4]); });   // gardens, fences, fountains: on the ground, under what is built
   if(roadHint && now<roadHint.until){                 // where a road would let you reach a square you tried for
@@ -9193,6 +9222,7 @@ function draw(){
     ctx.beginPath(); ctx.arc(bx,by,br-1,0,6.284); ctx.clip();
     stampTerrain(ctx,bc.t,bx,by+br*0.12,S*0.34,0); ctx.restore();
   });
+  try{ drawXmasKeeps(builds,now); }catch(e){}       // Christmas: wreaths and stars on the keeps
   if(amb) ambKeeps(ctx,builds,now);                 // under the bands, so a band's badge stays clean
   if(HV){ harvestKeeps(ctx,builds,now); harvestGeese(ctx,now); }   // (the wandering and trotting Thanksgiving turkeys are gone: the only turkeys now are the invasion's)   // HARVEST LAYER
   trebs.forEach(function(e){                         // trebuchets stand to the lower left of the square, out of the band badge's way
@@ -9216,7 +9246,8 @@ function draw(){
   drawRiverNames();                                 // the rivers' names, lying along the water
   drawBandBadges();                                 // every standing band's number, laid out so none hides another
   if(amb) ambClouds(ctx,now);
-  try{ drawFlakes(now); }catch(e){}
+  try{ if(xmasOn()) drawXmasFlakes(now); else drawFlakes(now); }catch(e){}
+  try{ drawXmasSleigh(now); }catch(e){}             // Christmas: Santa's sleigh now and then
   drawWrath(now);                                   // the gods' storm, and the snow on the land of whoever angered them
   anims.forEach(function(a){ drawAnim(ctx,a,now,toNear,S); });
   if(amb) ambBirds(ctx,now);
@@ -9704,7 +9735,7 @@ function ambWanted(){ return !!(G && me() && !REDUCE && ambSeen && !document.hid
 function ambLoop(ts){
   ambRaf=0;
   if(!ambWanted()) return;
-  if(ts-ambLast>=1000/AMB_FPS && !animRaf && !coach.raf && (S>=AMB_MIN_S || (harvestState()&&S>=HV_DECOR_S) || anyMolten() || (tinvOn()&&S>=9) || (egyptView()&&S>=6))){ ambLast=ts; draw(); }   // lava keeps moving at any zoom   // the move and pointer loops draw every frame anyway
+  if(ts-ambLast>=1000/AMB_FPS && !animRaf && !coach.raf && (S>=AMB_MIN_S || (harvestState()&&S>=HV_DECOR_S) || anyMolten() || (tinvOn()&&S>=9) || (egyptView()&&S>=6) || (xmasOn()&&S>=4))){ ambLast=ts; draw(); }   // lava keeps moving at any zoom   // the move and pointer loops draw every frame anyway
   ambRaf=requestAnimationFrame(ambLoop);
 }
 function ambKick(){ if(!ambRaf && ambWanted()) ambRaf=requestAnimationFrame(ambLoop); }
@@ -10207,6 +10238,247 @@ function harvestPaint(){                                // the page: glow, moon,
   b.addEventListener('click',function(){ HARVEST_ON=!HARVEST_ON; try{ localStorage.setItem('marchland.harvest',HARVEST_ON?'1':'0'); }catch(e){} harvestPaint(); ambKick(); if(G) draw(); });
   harvestPaint(); setInterval(harvestPaint,10*60000); })();
 /* ═══ end of the HARVEST LAYER ═══════════════════════════════════════ */
+/* ═══ CHRISTMAS LAYER (13 Dec 2026) ═══════════════════════════════════
+   From 1 December to Twelfth Night (6 January) the map dresses for Christmas. Only drawn; it changes nothing in the
+   game. Deep snow; lights strung along every realm's border; wreaths and stars on the keeps; decorated trees in the
+   woods; presents in the fields; snowmen on open ground; skaters on the frozen rivers; Santa hats on soldiers and
+   elf caps on working folk; and now and then Santa's sleigh crosses the sky, dropping a present or two. On
+   24–26 December there is more of everything and a banner over the page. The 🎄 button turns it all off.
+   ?xmas=1 forces it on outside the season (for testing). */
+var XMAS_OK=(function(){ var d=new Date(), m=d.getMonth(); return m===11||(m===0&&d.getDate()<=6)||/[?&]xmas=1/.test(location.search); })();
+var XMAS_ON=true; try{ XMAS_ON=localStorage.getItem('marchland.xmas')!=='0'; }catch(e){}
+function xmasOn(){ return XMAS_OK&&XMAS_ON; }
+function xmasDay(){ var d=new Date(); return (d.getMonth()===11&&d.getDate()>=24&&d.getDate()<=26)||/[?&]xmas=day/.test(location.search); }
+var XMAS_BULB=['#FF3B3B','#38D46A','#FFD23F','#3FA7FF','#FF7AD9','#FFFFFF','#FF9A2E'];
+var XMAS_BOX=[['#C8243A','#F4D35E'],['#1F7A43','#F2F2F2'],['#2D5BB8','#F4D35E'],['#F4F1E6','#C8243A'],['#7B3FA0','#F4D35E'],['#E8862A','#1F7A43']];
+function xmasStar(g,x,y,r,col,glow){                   // a five-pointed star, with a soft glow behind it
+  if(glow>0){ var gr=g.createRadialGradient(x,y,0,x,y,r*3.2); gr.addColorStop(0,'rgba(255,236,150,'+(0.55*glow)+')'); gr.addColorStop(1,'rgba(255,236,150,0)'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r*3.2,0,6.284); g.fill(); }
+  g.beginPath(); for(var i=0;i<10;i++){ var a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.45:r; g[i?'lineTo':'moveTo'](x+Math.cos(a)*rr,y+Math.sin(a)*rr); } g.closePath();
+  g.fillStyle=col||'#FFD84A'; g.fill(); g.strokeStyle='rgba(120,80,0,0.7)'; g.lineWidth=Math.max(0.6,r*0.12); g.stroke();
+}
+function xmasTree(g,x,y,s,t,seed){                     // a fir dressed for Christmas: snow on its boughs, a garland, baubles and a star
+  var w=s*0.62, tiers=[[0,1],[0.3,0.82],[0.56,0.62]], i;
+  g.fillStyle='#5A3A1E'; g.fillRect(x-s*0.06,y-s*0.08,s*0.12,s*0.14);
+  for(i=0;i<3;i++){ var b=y-s*0.05-tiers[i][0]*s*0.75, tw=w*tiers[i][1], top=b-s*0.42;
+    g.beginPath(); g.moveTo(x,top); g.lineTo(x+tw,b); g.lineTo(x-tw,b); g.closePath(); g.fillStyle=i%2?'#1E6B3A':'#195C32'; g.fill(); g.strokeStyle='#0D3A1F'; g.lineWidth=Math.max(0.7,s*0.025); g.stroke();
+    g.beginPath(); g.moveTo(x-tw,b); g.quadraticCurveTo(x,b-s*0.1,x+tw,b); g.quadraticCurveTo(x,b+s*0.03,x-tw,b); g.fillStyle='rgba(255,255,255,0.92)'; g.fill(); }
+  g.strokeStyle='#F2C94C'; g.lineWidth=Math.max(0.8,s*0.03);                   // the garland
+  g.beginPath(); g.moveTo(x-w*0.72,y-s*0.12); g.quadraticCurveTo(x,y-s*0.2,x+w*0.55,y-s*0.42); g.moveTo(x-w*0.45,y-s*0.5); g.quadraticCurveTo(x,y-s*0.56,x+w*0.32,y-s*0.74); g.stroke();
+  for(i=0;i<7;i++){ var hx=artHash(seed,i,903), hy=artHash(seed,i,907), by=y-s*(0.12+hy*0.72), half=w*(1-(y-by)/(s*1.15))*0.85, bx=x+(hx*2-1)*half;
+    var on=0.55+0.45*Math.sin(t*3.1+i*1.7+seed); g.fillStyle=XMAS_BULB[(i+Math.floor(seed*7))%XMAS_BULB.length]; g.globalAlpha=on; g.beginPath(); g.arc(bx,by,Math.max(1,s*0.045),0,6.284); g.fill(); g.globalAlpha=1; }
+  xmasStar(g,x,y-s*1.02,Math.max(1.6,s*0.1),'#FFD84A',0.7+0.3*Math.sin(t*2+seed));
+}
+function xmasBox(g,x,y,s,pal,tilt){                    // a present with a ribbon and a bow
+  g.save(); g.translate(x,y); g.rotate(tilt||0);
+  g.fillStyle='rgba(0,0,0,0.2)'; g.beginPath(); g.ellipse(0,s*0.02,s*0.62,s*0.14,0,0,6.284); g.fill();
+  g.fillStyle=pal[0]; g.fillRect(-s*0.5,-s*0.8,s,s*0.8); g.strokeStyle='rgba(0,0,0,0.45)'; g.lineWidth=Math.max(0.6,s*0.05); g.strokeRect(-s*0.5,-s*0.8,s,s*0.8);
+  g.fillStyle='rgba(255,255,255,0.18)'; g.fillRect(-s*0.5,-s*0.8,s,s*0.16);
+  g.fillStyle=pal[1]; g.fillRect(-s*0.09,-s*0.8,s*0.18,s*0.8); g.fillRect(-s*0.5,-s*0.5,s,s*0.15);
+  g.beginPath(); g.ellipse(-s*0.17,-s*0.88,s*0.18,s*0.1,-0.5,0,6.284); g.ellipse(s*0.17,-s*0.88,s*0.18,s*0.1,0.5,0,6.284); g.fill();
+  g.restore();
+}
+function xmasSnowman(g,x,y,s,t,seed){                  // a snowman with a top hat, a carrot nose and a red scarf
+  g.fillStyle='rgba(60,80,110,0.18)'; g.beginPath(); g.ellipse(x,y+s*0.02,s*0.36,s*0.08,0,0,6.284); g.fill();
+  var parts=[[0,-0.2,0.28],[0,-0.6,0.21],[0,-0.92,0.15]];
+  parts.forEach(function(p){ g.beginPath(); g.arc(x+p[0]*s,y+p[1]*s,p[2]*s,0,6.284); g.fillStyle='#FBFDFF'; g.fill(); g.strokeStyle='rgba(90,110,140,0.55)'; g.lineWidth=Math.max(0.6,s*0.025); g.stroke(); });
+  g.strokeStyle='#5A3A1E'; g.lineWidth=Math.max(0.7,s*0.03); var wave=Math.sin(t*2.2+seed)*0.08;
+  g.beginPath(); g.moveTo(x-s*0.18,y-s*0.62); g.lineTo(x-s*0.42,y-s*(0.78+wave)); g.moveTo(x+s*0.18,y-s*0.62); g.lineTo(x+s*0.42,y-s*0.74); g.stroke();
+  g.fillStyle='#C8243A'; g.fillRect(x-s*0.17,y-s*0.8,s*0.34,s*0.07); g.fillRect(x+s*0.06,y-s*0.8,s*0.07,s*0.2);
+  g.fillStyle='#1B1B1B'; g.fillRect(x-s*0.15,y-s*1.08,s*0.3,s*0.04); g.fillRect(x-s*0.1,y-s*1.3,s*0.2,s*0.23);
+  g.fillStyle='#C8243A'; g.fillRect(x-s*0.1,y-s*1.12,s*0.2,s*0.035);
+  g.fillStyle='#1B1B1B'; [[-0.05,-0.96],[0.05,-0.96],[0,-0.6],[0,-0.48],[0,-0.36]].forEach(function(d){ g.beginPath(); g.arc(x+d[0]*s,y+d[1]*s,Math.max(0.6,s*0.022),0,6.284); g.fill(); });
+  g.fillStyle='#F07A1A'; g.beginPath(); g.moveTo(x,y-s*0.93); g.lineTo(x+s*0.16,y-s*0.9); g.lineTo(x,y-s*0.885); g.closePath(); g.fill();
+}
+function xmasCane(g,x,y,s){                             // a candy cane stuck in the snow
+  g.lineCap='round'; g.lineWidth=Math.max(1.4,s*0.09);
+  g.beginPath(); g.moveTo(x,y); g.lineTo(x,y-s*0.6); g.arc(x+s*0.13,y-s*0.6,s*0.13,Math.PI,0); g.strokeStyle='#FFFFFF'; g.stroke();
+  g.setLineDash([Math.max(1.2,s*0.08),Math.max(1.2,s*0.08)]); g.strokeStyle='#D81E36'; g.stroke(); g.setLineDash([]);
+}
+function xmasSkater(g,x,y,s,col,ang){                   // a skater leaning into a turn, scarf flying
+  g.save(); g.translate(x,y); g.scale(Math.cos(ang)>0?1:-1,1);
+  g.fillStyle='rgba(30,50,70,0.25)'; g.beginPath(); g.ellipse(0,0,s*0.25,s*0.05,0,0,6.284); g.fill();
+  g.strokeStyle='#1B2026'; g.lineWidth=Math.max(0.8,s*0.07); g.lineCap='round';
+  g.beginPath(); g.moveTo(0,-s*0.38); g.lineTo(-s*0.12,0); g.moveTo(0,-s*0.38); g.lineTo(s*0.16,-s*0.06); g.stroke();
+  g.beginPath(); g.moveTo(-s*0.2,0); g.lineTo(-s*0.02,0); g.moveTo(s*0.08,-s*0.04); g.lineTo(s*0.25,-s*0.04); g.strokeStyle='#9AA4AB'; g.stroke();
+  g.fillStyle=col; g.beginPath(); g.moveTo(-s*0.1,-s*0.7); g.lineTo(s*0.1,-s*0.7); g.lineTo(s*0.1,-s*0.36); g.lineTo(-s*0.1,-s*0.36); g.closePath(); g.fill();
+  g.strokeStyle='#1B2026'; g.lineWidth=Math.max(0.7,s*0.05); g.beginPath(); g.moveTo(-s*0.08,-s*0.62); g.lineTo(-s*0.3,-s*0.5); g.moveTo(s*0.08,-s*0.62); g.lineTo(s*0.3,-s*0.72); g.stroke();
+  g.fillStyle='#E6BA92'; g.beginPath(); g.arc(0,-s*0.8,s*0.09,0,6.284); g.fill();
+  g.fillStyle='#C8243A'; g.fillRect(-s*0.1,-s*0.73,s*0.2,s*0.05); g.beginPath(); g.moveTo(-s*0.08,-s*0.72); g.lineTo(-s*0.34,-s*0.66); g.lineTo(-s*0.3,-s*0.62); g.closePath(); g.fill();
+  g.beginPath(); g.arc(0,-s*0.84,s*0.09,Math.PI,0); g.fill(); g.fillStyle='#FFFFFF'; g.beginPath(); g.arc(0,-s*0.95,s*0.035,0,6.284); g.fill();
+  g.restore();
+}
+/* the hats: a Santa hat on soldiers, an elf cap with a bell on working folk (drawn over whatever artPerson put on the head) */
+function xmasHat(g,head,h,lw,ph,elf){
+  var bw=h*0.125, brim=head-h*0.045, sw=Math.sin(ph||0)*h*0.012;
+  var px=h*0.01, py=head-h*0.27, tx=-h*0.17+sw, ty=head-h*0.16;               // the peak, and where the tip flops back to
+  if(elf){ px=h*0.02; py=head-h*0.32; tx=h*0.12+sw; ty=head-h*0.3; }            // an elf cap stands tall and curls forward
+  g.lineJoin='round'; g.lineCap='round';
+  g.beginPath(); g.moveTo(-bw,brim); g.quadraticCurveTo(-bw*0.85,head-h*0.2,px,py); g.quadraticCurveTo(bw*0.9,head-h*0.18,bw,brim); g.closePath();
+  g.fillStyle=elf?'#1F8A45':'#D42A34'; g.fill(); g.strokeStyle=NAT.line; g.lineWidth=lw*0.3; g.stroke();
+  g.beginPath(); g.moveTo(px,py); g.quadraticCurveTo(elf?px+h*0.08:px-h*0.12,elf?py-h*0.03:py-h*0.01,tx,ty);    // the flopping tip
+  g.strokeStyle=NAT.line; g.lineWidth=h*0.075; g.stroke(); g.strokeStyle=elf?'#1F8A45':'#D42A34'; g.lineWidth=h*0.05; g.stroke();
+  g.beginPath(); g.ellipse(0,brim,bw*1.12,h*0.038,0,0,6.284); g.fillStyle=elf?'#D42A34':'#FFFFFF'; g.fill(); g.strokeStyle=NAT.line; g.lineWidth=lw*0.25; g.stroke();
+  g.beginPath(); g.arc(tx,ty,h*0.042,0,6.284); g.fillStyle=elf?'#F2C94C':'#FFFFFF'; g.fill(); g.stroke();
+}
+/* the ground: deeper snow, and what lies on it. Q: [x,y,q,r,terrain,owner,wet] */
+function drawXmasGround(Q,now){
+  if(!xmasOn()||!Q.length) return;
+  var t=REDUCE?0:now, big=xmasDay();
+  ctx.save();
+  for(var i=0;i<Q.length;i++){
+    var e=Q[i], x=e[0], y=e[1], q=wrapQ(e[2]), r=wrapR(e[3]), tt=e[4], o=e[5], h=artHash(q,r,811), h2=artHash(q,r,823);
+    if(e[6]){                                          // the frozen river: a skater or two on open ice
+      if(!o && h<(big?0.22:0.12) && S>=14){ var a=t*(0.6+h)+h2*6.284, k=1+(h2>0.5?1:0);
+        for(var j=0;j<k;j++){ var aa=a+j*Math.PI; xmasSkater(ctx,x+Math.cos(aa)*S*0.38,y+Math.sin(aa)*S*0.18+S*0.25,S*0.5,XMAS_BULB[Math.floor(h2*5+j*2)%5],aa+Math.PI/2); } }
+      continue;
+    }
+    hexPath(x,y,S*0.94); ctx.fillStyle='rgba(250,253,255,'+(tt===PLAIN?0.22:0.14)+')'; ctx.fill();   // the snow lies deep this month
+    if(S<12||e[7]) continue;
+    if(tt===FOREST && h<(big?0.5:0.34)) xmasTree(ctx,x+(h2-0.5)*S*0.45,y+S*0.5,S*0.8,t,q*31+r);
+    else if(tt===PLAIN && o && h<(big?0.3:0.16)){ var n=1+Math.floor(h2*3);
+      for(var b=0;b<n;b++){ var bh=artHash(q,r,840+b); xmasBox(ctx,x+(b-(n-1)/2)*S*0.42+(bh-0.5)*S*0.1,y+S*(0.4+0.08*(b%2)),S*(0.28+0.12*bh),XMAS_BOX[Math.floor(bh*XMAS_BOX.length)],(bh-0.5)*0.3); } }
+    else if(tt===PLAIN && !o && h<0.07) xmasSnowman(ctx,x+(h2-0.5)*S*0.4,y+S*0.55,S*0.85,t,h2*10);
+    else if(tt===FARM && h<0.1) xmasCane(ctx,x+(h2-0.5)*S*0.6,y+S*0.45,S*0.65);
+  }
+  ctx.restore();
+}
+/* lights strung along every realm's border: a wire that sags between the corners of each edge, with twinkling bulbs */
+function drawXmasLights(edges,now){
+  if(!xmasOn()||S<7) return;
+  var A=edgeAngles(), R=S*0.93, hh=Math.PI/6, t=REDUCE?0:now, per=S>=16?3:(S>=10?2:1), big=xmasDay(), sag=S*0.09, br=Math.max(1.6,S*0.085);
+  ctx.save(); ctx.lineCap='round';
+  for(var col in edges){
+    var L=edges[col], pts=[];
+    ctx.beginPath();
+    for(var i=0;i<L.length;i+=3){
+      var a=A[L[i+2]], x1=L[i]+R*Math.cos(a-hh), y1=L[i+1]+R*Math.sin(a-hh), x2=L[i]+R*Math.cos(a+hh), y2=L[i+1]+R*Math.sin(a+hh), mx=(x1+x2)/2, my=(y1+y2)/2+sag;
+      ctx.moveTo(x1,y1); ctx.quadraticCurveTo(mx,my,x2,y2);
+      for(var j=1;j<=per;j++){ var u=j/(per+1), bx=(1-u)*(1-u)*x1+2*u*(1-u)*mx+u*u*x2, by=(1-u)*(1-u)*y1+2*u*(1-u)*my+u*u*y2; pts.push(bx,by,Math.round(L[i]*0.37+L[i+1]*0.73)+j); }
+    }
+    ctx.strokeStyle='rgba(20,50,28,0.85)'; ctx.lineWidth=Math.max(0.8,S*0.035); ctx.stroke();
+    for(var p=0;p<pts.length;p+=3){
+      var id=pts[p+2], c=XMAS_BULB[((id%7)+7)%7], tw=0.45+0.55*Math.max(0,Math.sin(t*(big?4.2:2.6)+id*1.31));
+      if(S>=10){ ctx.globalAlpha=0.28*tw; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(pts[p],pts[p+1]+br*0.6,br*2.6,0,6.284); ctx.fill(); }
+      ctx.globalAlpha=0.35+0.65*tw; ctx.fillStyle=c; ctx.beginPath(); ctx.ellipse(pts[p],pts[p+1]+br*0.7,br*0.75,br,0,0,6.284); ctx.fill();
+      if(S>=12){ ctx.globalAlpha=1; ctx.fillStyle='#2B3A2E'; ctx.fillRect(pts[p]-br*0.45,pts[p+1]-br*0.35,br*0.9,br*0.5); ctx.fillStyle='rgba(255,255,255,0.8)'; ctx.globalAlpha=0.7*tw; ctx.beginPath(); ctx.arc(pts[p]-br*0.25,pts[p+1]+br*0.4,br*0.22,0,6.284); ctx.fill(); }
+    }
+    ctx.globalAlpha=1;
+  }
+  ctx.restore();
+}
+/* the keeps: a wreath on every castle gate and a star over it; a little star and a garland on every tower */
+function drawXmasKeeps(builds,now){
+  if(!xmasOn()||S<9) return;
+  var t=REDUCE?0:now;
+  ctx.save();
+  builds.forEach(function(e){
+    var c=e[0], x=e[1][0], y=e[1][1]; if(c.site||isRuin(c)) return;
+    var rs=(c.w>0)?S*0.84:S, sd=(c.q||0)*7+(c.r||0)*13;
+    if(c.k===CASTLE){
+      var wy=y+rs*0.12, wr=Math.max(2.2,rs*0.15);                       // the wreath on the gate
+      ctx.lineWidth=Math.max(1.6,rs*0.08); ctx.strokeStyle='#1E6B3A'; ctx.beginPath(); ctx.arc(x,wy,wr,0,6.284); ctx.stroke();
+      ctx.strokeStyle='#2E8B4E'; ctx.lineWidth=Math.max(0.8,rs*0.035); ctx.setLineDash([Math.max(1,rs*0.04),Math.max(1,rs*0.04)]); ctx.stroke(); ctx.setLineDash([]);
+      for(var k=0;k<5;k++){ var ka=k*1.2566+0.3; ctx.fillStyle='#E0283A'; ctx.beginPath(); ctx.arc(x+Math.cos(ka)*wr,wy+Math.sin(ka)*wr,Math.max(0.8,rs*0.03),0,6.284); ctx.fill(); }
+      ctx.fillStyle='#E0283A'; ctx.beginPath(); ctx.moveTo(x,wy+wr); ctx.lineTo(x-wr*0.55,wy+wr*1.5); ctx.lineTo(x-wr*0.2,wy+wr*1.55); ctx.closePath(); ctx.moveTo(x,wy+wr); ctx.lineTo(x+wr*0.55,wy+wr*1.5); ctx.lineTo(x+wr*0.2,wy+wr*1.55); ctx.closePath(); ctx.fill();
+      if(S>=12){ ctx.strokeStyle='rgba(40,40,30,0.8)'; ctx.lineWidth=Math.max(0.6,S*0.02);   // a string of lights across the battlements
+        ctx.beginPath(); ctx.moveTo(x-rs*0.5,y-rs*0.32); ctx.quadraticCurveTo(x,y-rs*0.18,x+rs*0.5,y-rs*0.32); ctx.stroke();
+        for(var b=0;b<7;b++){ var u=b/6, bx=x-rs*0.5+rs*u, by=y-rs*0.32+Math.sin(u*Math.PI)*rs*0.07, tw=0.4+0.6*Math.max(0,Math.sin(t*3+b*1.9+sd));
+          ctx.globalAlpha=tw; ctx.fillStyle=XMAS_BULB[(b+sd)%7]; ctx.beginPath(); ctx.arc(bx,by+rs*0.02,Math.max(1,rs*0.035),0,6.284); ctx.fill(); }
+        ctx.globalAlpha=1; }
+      xmasStar(ctx,x,y-rs*0.92,Math.max(2.4,rs*0.17),'#FFD84A',0.75+0.25*Math.sin(t*1.7+sd));
+    } else if(c.k===TOWER){
+      if(S>=12){ ctx.strokeStyle='#1E6B3A'; ctx.lineWidth=Math.max(1.2,rs*0.06); ctx.beginPath(); ctx.moveTo(x-rs*0.2,y-rs*0.5); ctx.quadraticCurveTo(x,y-rs*0.38,x+rs*0.2,y-rs*0.5); ctx.stroke();
+        ctx.fillStyle='#E0283A'; ctx.beginPath(); ctx.arc(x,y-rs*0.43,Math.max(0.9,rs*0.04),0,6.284); ctx.fill(); }
+      xmasStar(ctx,x,y-rs*0.98,Math.max(1.8,rs*0.11),'#FFE27A',0.6+0.4*Math.sin(t*2.2+sd));
+    }
+  });
+  ctx.restore();
+}
+/* Santa's sleigh: every so often it crosses the sky, eight reindeer and Rudolph in front, a trail of sparks behind,
+   and a present or two falling from the sack. It flies over the map, not over any square in particular. */
+var xmasDrops=[];
+function drawXmasSleigh(now){
+  if(!xmasOn()||REDUCE) return;
+  var big=xmasDay(), period=big?26:52, dur=13, k=Math.floor(now/period), u=(now-k*period)/dur, i;
+  if(u>=0 && u<=1){
+    var ltr=k%2===0, s=Math.max(26,Math.min(W,H)*0.07), x=ltr?(-s*6+u*(W+s*12)):(W+s*6-u*(W+s*12)), y=H*(0.2+0.08*Math.sin(k*1.7))+Math.sin(u*6.283*1.5)*H*0.05, f=ltr?1:-1;
+    ctx.save();
+    for(i=0;i<26;i++){ var tu=u-i*0.006; if(tu<0) break;           // the sparkling trail
+      var tx=ltr?(-s*6+tu*(W+s*12)):(W+s*6-tu*(W+s*12)), ty=H*(0.2+0.08*Math.sin(k*1.7))+Math.sin(tu*6.283*1.5)*H*0.05;
+      ctx.globalAlpha=(1-i/26)*0.8; ctx.fillStyle=i%3?'#FFE27A':'#FFFFFF'; ctx.beginPath(); ctx.arc(tx-f*s*0.6+Math.sin(i*2.3+now*9)*s*0.08,ty+s*0.1+Math.cos(i*1.7)*s*0.08,Math.max(1,s*0.05*(1-i/30)),0,6.284); ctx.fill(); }
+    ctx.globalAlpha=1;
+    ctx.translate(x,y); ctx.scale(f,1);
+    for(i=0;i<5;i++){                                   // the reindeer, two abreast, Rudolph alone at the head
+      var rx=s*(1.25+i*0.95), bob=Math.sin(now*9+i)*s*0.07, pair=i<4?2:1;
+      for(var pz=0;pz<pair;pz++){ var oy=(pair===2?(pz?s*0.16:-s*0.12):0)+bob, al=pz?0.85:1; ctx.globalAlpha=al;
+        ctx.strokeStyle='#4A2E16'; ctx.lineWidth=Math.max(1,s*0.05); ctx.lineCap='round';
+        var leg=Math.sin(now*12+i*1.3+pz)*s*0.12;
+        ctx.beginPath(); ctx.moveTo(rx-s*0.22,oy+s*0.1); ctx.lineTo(rx-s*0.3-leg,oy+s*0.32); ctx.moveTo(rx+s*0.2,oy+s*0.1); ctx.lineTo(rx+s*0.3+leg,oy+s*0.3); ctx.stroke();
+        ctx.fillStyle='#8A5A2B'; ctx.beginPath(); ctx.ellipse(rx,oy,s*0.32,s*0.14,0,0,6.284); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(rx+s*0.36,oy-s*0.18,s*0.13,s*0.09,-0.4,0,6.284); ctx.fill();
+        ctx.strokeStyle='#5A3A1E'; ctx.lineWidth=Math.max(0.8,s*0.03); ctx.beginPath(); ctx.moveTo(rx+s*0.32,oy-s*0.25); ctx.lineTo(rx+s*0.26,oy-s*0.44); ctx.lineTo(rx+s*0.18,oy-s*0.5); ctx.moveTo(rx+s*0.27,oy-s*0.38); ctx.lineTo(rx+s*0.36,oy-s*0.48); ctx.stroke();
+        if(i===4){ var gl=0.6+0.4*Math.sin(now*8); var rg=ctx.createRadialGradient(rx+s*0.5,oy-s*0.17,0,rx+s*0.5,oy-s*0.17,s*0.4); rg.addColorStop(0,'rgba(255,40,40,'+(0.7*gl)+')'); rg.addColorStop(1,'rgba(255,40,40,0)'); ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(rx+s*0.5,oy-s*0.17,s*0.4,0,6.284); ctx.fill();
+          ctx.fillStyle='#FF2A2A'; ctx.beginPath(); ctx.arc(rx+s*0.5,oy-s*0.17,s*0.06,0,6.284); ctx.fill(); }
+      }
+      ctx.globalAlpha=1;
+    }
+    ctx.strokeStyle='#C9A227'; ctx.lineWidth=Math.max(0.8,s*0.025);    // the reins
+    ctx.beginPath(); ctx.moveTo(s*0.35,-s*0.15); ctx.quadraticCurveTo(s*2.4,s*0.15,s*4.9,-s*0.05); ctx.stroke();
+    ctx.fillStyle='#B3122A'; ctx.beginPath(); ctx.moveTo(-s*0.75,-s*0.3); ctx.lineTo(s*0.45,-s*0.3); ctx.quadraticCurveTo(s*0.62,-s*0.3,s*0.6,s*0.0); ctx.lineTo(s*0.4,s*0.18); ctx.lineTo(-s*0.8,s*0.18); ctx.quadraticCurveTo(-s*0.95,-s*0.05,-s*0.75,-s*0.3); ctx.fill();   // the sleigh
+    ctx.strokeStyle='#F2C94C'; ctx.lineWidth=Math.max(1,s*0.05); ctx.beginPath(); ctx.moveTo(-s*0.85,s*0.3); ctx.lineTo(s*0.5,s*0.3); ctx.quadraticCurveTo(s*0.85,s*0.3,s*0.78,s*0.08); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-s*0.75,-s*0.05); ctx.lineTo(s*0.5,-s*0.05); ctx.stroke();
+    ctx.fillStyle='#7A4A2A'; ctx.beginPath(); ctx.ellipse(-s*0.55,-s*0.42,s*0.3,s*0.24,0,0,6.284); ctx.fill();   // the sack, with presents peeping out
+    xmasBox(ctx,-s*0.62,-s*0.58,s*0.2,XMAS_BOX[0],-0.2); xmasBox(ctx,-s*0.4,-s*0.6,s*0.16,XMAS_BOX[1],0.25);
+    ctx.fillStyle='#D42A34'; ctx.beginPath(); ctx.ellipse(-s*0.05,-s*0.45,s*0.22,s*0.24,0,0,6.284); ctx.fill();   // Santa
+    ctx.fillStyle='#FFFFFF'; ctx.fillRect(-s*0.27,-s*0.32,s*0.44,s*0.06);
+    ctx.fillStyle='#F1C9A5'; ctx.beginPath(); ctx.arc(s*0.05,-s*0.75,s*0.12,0,6.284); ctx.fill();
+    ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.moveTo(-s*0.04,-s*0.72); ctx.quadraticCurveTo(s*0.06,-s*0.45,s*0.18,-s*0.72); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#D42A34'; ctx.beginPath(); ctx.moveTo(-s*0.07,-s*0.82); ctx.quadraticCurveTo(s*0.05,-s*1.05,s*0.2,-s*0.82); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(s*0.02,-s*0.95); ctx.quadraticCurveTo(-s*0.14,-s*1.02,-s*0.2,-s*0.88); ctx.lineWidth=Math.max(1.2,s*0.07); ctx.strokeStyle='#D42A34'; ctx.stroke();
+    ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(-s*0.21,-s*0.87,s*0.05,0,6.284); ctx.fill(); ctx.fillRect(-s*0.09,-s*0.85,s*0.31,s*0.05);
+    ctx.strokeStyle='#D42A34'; ctx.lineWidth=Math.max(1,s*0.07); ctx.beginPath(); ctx.moveTo(s*0.1,-s*0.5); ctx.lineTo(s*0.4,-s*0.28+Math.sin(now*6)*s*0.06); ctx.stroke();   // waving the reins
+    ctx.restore();
+    var greet=big?'Merry Christmas, Marchland!':'Ho ho ho!';           // a greeting trailing behind
+    var gx=x-f*s*(big?4.2:2.6), gy=y-s*0.2;
+    ctx.save(); ctx.font='700 '+Math.round(s*0.42)+'px Georgia,serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineWidth=Math.max(2,s*0.1); ctx.strokeStyle='rgba(30,10,10,0.75)'; ctx.globalAlpha=Math.min(1,Math.sin(u*Math.PI)*2);
+    ctx.strokeText(greet,gx,gy); ctx.fillStyle='#FFF1C2'; ctx.fillText(greet,gx,gy); ctx.restore();
+    var dropAt=[0.33,0.62], key0=k*10;                                  // a present or two tumbling out of the sack
+    dropAt.forEach(function(d,j){ if(u>=d && !xmasDrops.some(function(p){ return p.id===key0+j; })) xmasDrops.push({id:key0+j,x:x-f*s*0.55,y:y-s*0.5,t0:now,vx:f*s*0.6,pal:XMAS_BOX[(k+j)%XMAS_BOX.length]}); });
+  }
+  ctx.save();
+  xmasDrops=xmasDrops.filter(function(p){ var a=now-p.t0; if(a<0||a>3.2) return false;
+    var px=p.x+p.vx*a, py=p.y+a*a*Math.min(W,H)*0.08; ctx.globalAlpha=a>2.4?(3.2-a)/0.8:1;
+    xmasBox(ctx,px,py,Math.max(8,Math.min(W,H)*0.022),p.pal,a*2.5); return true; });
+  ctx.restore();
+}
+/* heavier snow at Christmas: more flakes, some of them real six-armed snowflakes, in two layers */
+function drawXmasFlakes(now){
+  if(!xmasOn()||REDUCE) return;
+  var n=xmasDay()?150:100;
+  ctx.save(); ctx.strokeStyle='#ffffff'; ctx.fillStyle='#ffffff'; ctx.lineCap='round';
+  for(var i=0;i<n;i++){
+    var near=i%4===0, sp=near?0.06+0.02*((i*3)%4):0.025+0.015*((i*7)%5), u=(now*sp+i*0.137)%1, x=((i*173.9)%(W+80))-40+Math.sin(now*0.6+i)*(near?30:16), y=u*(H+40)-20, r=near?2.6+((i*5)%3):1+((i*3)%3)*0.5;
+    ctx.globalAlpha=(near?0.85:0.55)*Math.sin(u*Math.PI);
+    if(near && r>3){ ctx.lineWidth=0.9; ctx.beginPath(); for(var a=0;a<6;a++){ var an=a*Math.PI/3+now*0.4+i; ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(an)*r*1.4,y+Math.sin(an)*r*1.4); } ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(x,y,r,0,6.284); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function xmasPaint(){                                   // the page: a frosty glow, a Santa hat on the title, and the Christmas banner on the days themselves
+  var on=xmasOn(), b=document.getElementById('xmasbtn');
+  document.documentElement.classList.toggle('xm',on);
+  var ban=document.getElementById('xmasbanner'); if(ban) ban.classList.toggle('hide',!(on&&xmasDay()));
+  if(!b) return;
+  b.classList.toggle('hide',!XMAS_OK);
+  b.style.opacity=XMAS_ON?'.95':'.5'; b.setAttribute('aria-pressed',XMAS_ON?'true':'false');
+  b.title=XMAS_ON?'Christmas decorations are on - tap to hide them':'Christmas decorations are off - tap to show them';
+}
+(function(){ var b=document.getElementById('xmasbtn'); if(!b) return;
+  b.addEventListener('click',function(){ XMAS_ON=!XMAS_ON; try{ localStorage.setItem('marchland.xmas',XMAS_ON?'1':'0'); }catch(e){} xmasPaint(); ambKick(); if(G) draw();
+    say(XMAS_ON?'&#127876; Christmas decorations are on.':'Christmas decorations are off.'); });
+  xmasPaint(); setInterval(xmasPaint,10*60000); })();
+/* ═══ end of the CHRISTMAS LAYER ═══════════════════════════════════════ */
 
 /* ═══ render ═══════════════════════════════════════════════════════════ */
 function renderDaily(){
@@ -12500,6 +12772,13 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec13-christmas', eyebrow:'Hear ye', title:'&#127876; Christmas comes to Marchland', forNew:true,
+   html:'<p>The snow lies deep, and the whole realm has dressed for the season.</p>'
+     +'<p><b>Lights</b> are strung along every border and twinkle through the night. <b>Wreaths</b> hang on the castle gates, and <b>stars</b> shine over every keep and tower. The woods are full of <b>decorated trees</b>, there are <b>presents</b> in the fields, <b>snowmen</b> on the open ground and <b>skaters</b> on the frozen rivers.</p>'
+     +'<p>Your soldiers wear <b>Santa hats</b> (unless you dressed them in another helmet), and the farm hands and miners wear <b>elf caps</b>. Keep an eye on the sky: now and then <b>Santa&rsquo;s sleigh</b> flies over, and a present or two tumbles out. On Christmas Eve and Christmas Day he comes twice as often.</p>'
+     +'<p>It is all for the eyes and changes nothing in the game. It stays until Twelfth Night (6 January). The &#127876; button beside the map turns it off and on.</p>'
+     +'<p><b>One correction to the rules.</b> The How to play guide said castles never catch the plague. That has not been true since 30 November: <b>castles can catch it</b>, and a sick castle can be lost like any square, except your <b>last standing castle</b>, which the plague never takes. Only churches are safe. The guide now says so.</p>'
+     +'<p style="text-align:center"><i>Merry Christmas, lords and ladies of Marchland.</i></p>', go:'Merry Christmas!'},
   {id:'dec13-answers', eyebrow:'The gods have read the chats', title:'&#9889; Answers, and two fixes', forNew:false,
    html:'<p><b>Your stores now show what you can spend.</b> The numbers at the top were rounded up, so 9.6 iron showed as 10, while a caravan or a price only lets you use whole ones (9). Now they all count the same way. Thanks to <b>Anna</b> for the report. The &ldquo;per tick&rdquo; figures are also tidied to one decimal.</p>'
      +'<p><b>Land lost to the plague.</b> A square that stays sick for 3 days without a priest&rsquo;s cure or a burning has a <b>1 in 5 chance of being lost</b>: it becomes nobody&rsquo;s. That used to be told in one easy-to-miss line. Now a banner at the top says how many squares the plague took, and stays until you press <b>Got it</b>. If ground vanished while you were away, this is the likely cause, not another player.</p>'
@@ -12551,7 +12830,7 @@ var NOTES=[
      +'<li><b>It hides for a day.</b> A square that catches it looks perfectly healthy for a day, but it is <b>already spreading it</b>. By the time you see one sick square, its neighbours may carry it too.</li>'
      +'<li><b>Then it shows</b>: green mist and a skull, for <b>3 days</b>. A sick square gives <b>half its harvest</b>, and a band on it loses a soldier every 8 hours.</li>'
      +'<li><b>1 in 5 is lost.</b> If a sick square isn&rsquo;t cured or burned by the end of those 3 days, there is a <b>20% chance the land is lost</b> for good. Otherwise it recovers, and can&rsquo;t catch it again for 2 days.</li>'
-     +'<li><b>How it spreads.</b> Every 4 hours, each carrier passes it to each neighbour with a <b>20%</b> chance (<b>35%</b> road to road). <b>Walls</b> cut that to a half, a third or a quarter. Castles and churches never catch it; towers do.</li>'
+     +'<li><b>How it spreads.</b> Every 4 hours, each carrier passes it to each neighbour with a <b>20%</b> chance (<b>35%</b> road to road). <b>Walls</b> cut that to a half, a third or a quarter. Churches never catch it. Castles and towers do, and a sick castle can be lost like any square, except your last standing castle, which the plague never takes.</li>'
      +'<li><b>Priests are the cure.</b> A priest guards his own square and the six around it. At wisdom 10 he cuts the spread there by <b>80%</b>, cures a sick square with an <b>80%</b> chance every 4 hours, and keeps its soldiers alive. But each sick square near him is a risk he dies of it.</li>'
      +'<li><b>Fire is certain, and costly.</b> Burn any square of yours (not a castle) and nothing can catch it there; burn a sick one and the sickness is gone, but <b>so is the square</b>, with anything and anyone on it.</li>'
      +'<li><b>The Siege of Caffa.</b> While it rages, a trebuchet can hurl a plague corpse at an enemy square up to 3 away: it and its neighbours catch it. The gods will name whoever does it.</li></ul>'
