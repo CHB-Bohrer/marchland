@@ -617,10 +617,10 @@ body.qafter #game{animation:qshake .2s linear 8}
 html.phone #mc-more{ display:inline-flex; }
 :root{ --phud:0px; --pdock:0px; }
 html.phone{ -webkit-text-size-adjust:100%; }
-html.phone .warfield, html.phone #holdings, html.phone #holdings-open{ display:none !important; }
+html.phone .warfield, html.phone #holdings-open{ display:none !important; }
+html.phone.pmap #holdings{ display:none !important; }
 html.phone .wrap{ padding-inline:10px; padding-block:12px 90px; }
 html.phone h1{ font-size:30px; }
-html.phone button{ min-height:40px; }
 html.phone .mapctl button{ min-height:0; }
 /* the map, full screen */
 html.phone.pmap body{ overflow:hidden; overscroll-behavior:none; }
@@ -652,7 +652,7 @@ html.phone .mapctl{ top:calc(var(--phud) + 10px); right:10px; gap:8px; }
 html.phone .mapctl > button{ width:44px; height:44px; justify-content:center; padding:0; font-size:18px; border-radius:22px; box-shadow:0 2px 8px rgba(0,0,0,.25); background:var(--surface); }
 html.phone .mapctl > button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
 html.phone.pmore #music-btn{ display:none !important; }
-html.phone.pmap:has(.caravan.onmap:not(.hide)) #music-btn, html.phone.pmap:has(.cellmenu:not(.hide)) #music-btn{ display:none !important; }
+html.phone.pmap:has(.caravan.onmap:not(.hide)) #music-btn, html.phone.pmap:has(.cellmenu:not(.hide)) #music-btn, html.phone.pmap:has(.ptip.on) #music-btn{ display:none !important; }
 html.phone .mapctl:not(.open) > button:not(.pkeep):not(#zin):not(#zout):not(#home):not(#nextband){ display:none; }
 html.phone .mapctl.open{ position:fixed; left:10px; right:10px; top:calc(var(--phud) + 10px); display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px;
   background:var(--surface); border:1px solid var(--rule); border-radius:12px; box-shadow:0 8px 30px rgba(0,0,0,.35); z-index:70; }
@@ -665,7 +665,7 @@ html.phone.pmap .pdock{ display:block; position:fixed; left:0; right:0; bottom:v
   background:color-mix(in srgb, var(--surface) 94%, transparent); border-top:1px solid var(--rule); box-shadow:0 -2px 12px rgba(0,0,0,.18);
   -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
 body.has-chatbar .pdock{ padding-bottom:0 !important; }
-html.phone .pdock .status{ display:block; margin:0; padding:7px 12px 2px; font-family:var(--body); font-size:13px; line-height:1.35; max-height:2.8em; overflow:hidden; position:relative; cursor:pointer; border:0; }
+html.phone .pdock .status{ display:block; min-height:0; margin:0; padding:7px 12px 2px; font-family:var(--body); font-size:13px; line-height:1.35; max-height:2.8em; overflow:hidden; position:relative; cursor:pointer; border:0; }
 html.phone .pdock .status.open{ max-height:40vh; overflow-y:auto; }
 html.phone .pdock .status:not(.open)::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:12px; background:linear-gradient(transparent, var(--surface)); }
 html.phone .pdock .rail{ flex-wrap:nowrap; overflow-x:auto; border:0; padding:7px 10px 9px; gap:7px; scroll-snap-type:x proximity; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
@@ -690,6 +690,61 @@ html.phone #stepsin{ width:100% !important; font-size:18px; min-height:48px; }
 html.phone #claimtop .field{ flex:1 1 100%; }
 html.phone #collect{ min-height:48px; flex:1 1 auto; font-size:16px; justify-content:center; }
 html.phone .copybox{ display:none; }
+/* ── phone polish (15 Dec, second pass) ── */
+html.phone, html.phone body{ overscroll-behavior-y:none; }
+html.phone .row button, html.phone .bar button, html.phone .pad > button{ min-height:44px; }
+/* choosing how many soldiers to send: parked just above the tools, not under the top strip */
+html.phone.pmap .sendmenu{ position:fixed; left:8px !important; right:8px; top:auto !important; bottom:calc(var(--pdock) + var(--cbh) + 8px); transform:none !important; max-width:none; z-index:64; }
+html.phone .mapctl{ right:calc(10px + env(safe-area-inset-right,0px)); }
+/* the goods strip fades at its right edge, to show it scrolls */
+html.phone .phud .ledger{ -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent); padding-right:14px; }
+/* chat on the map: one slim line (the newest message); tap it to open the chat and write */
+html.phone.pmap .chatbar .cb-row{ padding:2px 0; flex-wrap:nowrap; }
+html.phone.pmap .chatbar #chat-toggle[aria-expanded="false"] ~ .cb-form{ display:none; }
+html.phone.pmap .chatbar #chat-toggle[aria-expanded="true"]{ flex:0 0 auto; }
+html.phone.pmap .chatbar #chat-toggle[aria-expanded="true"] .cb-preview{ display:none; }
+html.phone.pmap .chatbar .cb-in{ padding:0 10px; }
+/* your holdings, on the Realm page */
+html.phone.pin:not(.pmap) #holdings.holdings{ display:block !important; position:static; width:auto; max-height:none; margin:0; border:0; border-bottom:1px solid var(--rule); border-radius:0; box-shadow:none; padding:12px 16px; background:transparent; }
+html.phone #holdings .hd-x{ display:none; }
+html.phone.pin:not(.pmap) #holdings-b{ columns:2; column-gap:22px; }
+html.phone.pin:not(.pmap) #holdings-b .hd-r{ break-inside:avoid; }
+html.phone.pin:not(.pmap) #holdings-b .hd-g{ break-after:avoid; }
+html.phone.pin:not(.pmap) #holdings-b .hd-g:first-child{ margin-top:0; }
+/* the leaderboard on a narrow screen: name, land and total on one line, the bars beneath */
+html.phone .crow{ grid-template-columns:18px minmax(0,1fr) 34px 78px; gap:2px 6px; align-items:center; padding:6px 0; border-bottom:1px solid var(--rule); }
+html.phone .crow > svg, html.phone .crow.head > div:nth-child(4){ grid-column:1 / -1; grid-row:2; }
+html.phone .crow .tot, html.phone .crow.head > div:nth-child(5){ grid-column:4; grid-row:1; }
+html.phone .crow svg{ height:22px; }
+/* a one-time tour of the phone layout */
+.ptip{ display:none; }
+html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; bottom:calc(var(--pdock) + var(--cbh) + 12px); z-index:68; padding:14px 16px 12px; border-radius:12px;
+  background:var(--ink); color:var(--paper); box-shadow:0 8px 30px rgba(0,0,0,.4); font-size:14px; line-height:1.45; animation:slideup .3s ease-out both; }
+.ptip b{ font-weight:600; }
+.ptip ul{ margin:6px 0 10px; padding-left:18px; }
+.ptip button{ background:var(--paper); color:var(--ink); border-color:var(--paper); min-height:40px; font-weight:600; }
+/* a phone held sideways: everything slimmer, map buttons in a row, square menus on the right */
+@media (orientation:landscape) and (max-height:520px){
+  html.phone .phud .stat{ padding:3px 9px 2px; } html.phone .phud .stat .u{ display:none; }
+  html.phone .phud .ph-realm{ flex-direction:row; gap:6px; font-size:12px; } html.phone .phud .ph-realm .ph-i{ font-size:16px; }
+  html.phone .phud .ph-steps{ min-height:28px; }
+  html.phone .phud{ padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); }
+  html.phone .pdock{ padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); }
+  html.phone .pdock .status{ padding:4px 12px 0; max-height:1.5em; white-space:nowrap; text-overflow:ellipsis; }
+  html.phone .pdock .status.open{ white-space:normal; }
+  html.phone .pdock .status:not(.open)::after{ display:none; }
+  html.phone .pdock .rail{ padding:5px 10px 6px; }
+  html.phone .pdock .rail > button{ flex-direction:row; gap:7px; min-height:38px; }
+  html.phone .mapctl:not(.open){ flex-direction:row-reverse; }
+  html.phone .mapctl:not(.open) > button{ width:40px; height:40px; }
+  html.phone .mapctl.open{ grid-template-columns:repeat(9,1fr); gap:6px; padding:8px; max-height:calc(100dvh - var(--phud) - 20px); overflow-y:auto; }
+  html.phone .mapctl.open > button{ min-height:50px; font-size:17px; }
+  html.phone .mapctl.open > #mc-more{ grid-column:auto; order:99; flex-direction:column; min-height:50px; }
+  html.phone.pmap .cellmenu{ left:auto !important; right:calc(8px + env(safe-area-inset-right,0px)); width:min(350px,48vw); top:calc(var(--phud) + 8px) !important; bottom:auto; max-height:calc(100dvh - var(--phud) - var(--pdock) - var(--cbh) - 16px); }
+  html.phone.pmap .sendmenu{ left:auto !important; right:calc(8px + env(safe-area-inset-right,0px)); width:min(350px,48vw); }
+  html.phone.pmap .ptip.on{ left:auto; right:12px; width:min(380px,55vw); }
+  html.phone.pmap #music-btn{ top:auto !important; bottom:calc(var(--pdock) + var(--cbh) + 8px) !important; }
+}
 </style>
 </head>
 <body>
@@ -8432,7 +8487,8 @@ function toNear(q,r){ var n=nearCopy(q,r,viewQ,viewR); return toScreen(n[0],n[1]
 function hexPx(q,r){ return [S*Math.sqrt(3)*(q+r/2), S*1.5*r]; }
 function toScreen(q,r){ var a=hexPx(q,r),b=hexPx(viewQ,viewR); return [W/2+a[0]-b[0]+panX, H/2+a[1]-b[1]+panY]; }
 function fromScreen(x,y){ var b=hexPx(viewQ,viewR),px=x-W/2+b[0]-panX,py=y-H/2+b[1]-panY; return cubeRound((Math.sqrt(3)/3*px-py/3)/S,(2/3*py)/S); }
-function centreOn(q,r){ viewQ=q; viewR=r; panX=0; panY=0; }
+function viewOffY(){ return (PHONE&&phoneMapOn&&phoneBars)?Math.round((phoneBars.top-phoneBars.bottom)/2):0; }   // on the phone the strip above and the dock below cover part of the map: "the middle" is the middle of what shows
+function centreOn(q,r){ viewQ=q; viewR=r; panX=0; panY=viewOffY(); }
 /* zoom keeping the spot under (sx,sy) still: under the fingers of a pinch, under the mouse for the wheel (15 Dec) */
 function setZoomAt(next,sx,sy){
   next=Math.max(5,Math.min(52,next)); if(next===S) return;
@@ -8441,7 +8497,7 @@ function setZoomAt(next,sx,sy){
 function setZoom(next){                              // zoom about the middle of the screen
   next=Math.max(5,Math.min(52,next));
   if(next===S) return;
-  var mid=fromScreen(W/2,H/2);
+  var mid=fromScreen(W/2,H/2+viewOffY());
   S=next; centreOn(mid[0],mid[1]);
 }
 /* ── lava ──  A rift square is molten until it cools (riftCoolAt), then a dark crust that smokes for a few hours. */
@@ -10658,8 +10714,8 @@ var holdKey='';
 function holdingsOff(){ try{ return localStorage.getItem('marchland.holdings.off')==='1'; }catch(e){ return false; } }
 function renderHoldings(){
   var box=document.getElementById('holdings'), opn=document.getElementById('holdings-open'); if(!box||!opn) return;
-  if(!G||!me()||!window.matchMedia||!window.matchMedia('(min-width:1260px)').matches){ box.classList.add('hide'); opn.classList.add('hide'); return; }
-  if(holdingsOff()){ box.classList.add('hide'); opn.classList.remove('hide'); return; }
+  if(!G||!me()||(!PHONE&&(!window.matchMedia||!window.matchMedia('(min-width:1260px)').matches))){ box.classList.add('hide'); opn.classList.add('hide'); return; }
+  if(!PHONE&&holdingsOff()){ box.classList.add('hide'); opn.classList.remove('hide'); return; }
   opn.classList.add('hide'); box.classList.remove('hide');
   var now=Date.now(), n={land:0,cs:0,cl:[0,0,0,0],ruin:0,site:0,tw:0,tl:[0,0,0,0],traise:0,thurt:0,wsq:0,wc:0,road:0,rbuild:0,bridge:0,tb:0,bands:0,men:0,gar:0,ch:0,sick:0,sbands:0,burn:0,farm:0,cut:0,bsq:0,btop:0}, sup=supplied(ME);
   for(var k in G.cells){
@@ -11034,13 +11090,23 @@ function startFling(){
 var glideRaf=0;
 function glideTo(q,r){
   stopFling(); cancelAnimationFrame(glideRaf);
-  var nc=nearCopy(q,r,viewQ,viewR), P=toScreen(nc[0],nc[1]), dx=W/2-P[0], dy=H/2-P[1];
+  var nc=nearCopy(q,r,viewQ,viewR), P=toScreen(nc[0],nc[1]), dx=W/2-P[0], dy=H/2+viewOffY()-P[1];
   if(REDUCE || Math.hypot(dx,dy)>Math.max(W,H)*3){ centreOn(nc[0],nc[1]); draw(); return; }
   var x0=panX, y0=panY, t0=performance.now(), D=420;
   (function step(t){
     var u=Math.min(1,(t-t0)/D), e=1-Math.pow(1-u,3);
     panX=x0+dx*e; panY=y0+dy*e; draw();
     if(u<1) glideRaf=requestAnimationFrame(step); else { centreOn(nc[0],nc[1]); draw(); }
+  })(t0);
+}
+function glideBy(dx,dy){                              // slide the map by so many pixels
+  stopFling(); cancelAnimationFrame(glideRaf);
+  if(REDUCE){ panX+=dx; panY+=dy; draw(); return; }
+  var x0=panX, y0=panY, t0=performance.now(), D=300;
+  (function step(t){
+    var u=Math.min(1,(t-t0)/D), e=1-Math.pow(1-u,3);
+    panX=x0+dx*e; panY=y0+dy*e; draw();
+    if(u<1) glideRaf=requestAnimationFrame(step);
   })(t0);
 }
 canvas.addEventListener('pointerdown',function(ev){
@@ -14745,7 +14811,7 @@ if(!online){
    a touch screen that is phone-sized starts on Phone. The phone layout moves (not copies) the map, the
    resource ledger, the status line and the tool rail into a full-screen shell, so every handler and id
    keeps working; switching back puts each one where it came from. */
-var PHONE=false, phoneMapOn=true;
+var PHONE=false, phoneMapOn=true, phoneBars=null;
 function devPref(){
   try{ var v=localStorage.getItem('marchland.device'); if(v==='phone'||v==='desk') return v; }catch(e){}
   var touch=('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0;
@@ -14766,9 +14832,18 @@ function unparkAll(){
 var MAPCTL_LBL={zin:'Zoom in',zout:'Zoom out',home:'My keep',nextband:'Next band',rival:'Find player',calm:'Animations',namesbtn:'Players',dipbtn:'Diplomacy',
   ledgerbtn:'War ledger',supplybtn:'Supply',sickbtn:'Plague',chronbtn:'Chronicle',frostbtn:'Frost',xmasbtn:'Christmas',sagabtn:'Saga films',harvestbtn:'Harvest',trebhelp:'Trebuchets',helpme:'What now?'};
 function phoneMeasure(){
-  var de=document.documentElement;
-  de.style.setProperty('--phud',(phoneShell&&phoneMapOn?phoneShell.hud.offsetHeight:0)+'px');
-  de.style.setProperty('--pdock',(phoneShell&&phoneMapOn?phoneShell.dock.offsetHeight:0)+'px');
+  var de=document.documentElement, on=!!(phoneShell&&phoneMapOn), top=on?phoneShell.hud.offsetHeight:0, dk=on?phoneShell.dock.offsetHeight:0;
+  if(de.style.getPropertyValue('--phud')!==top+'px') de.style.setProperty('--phud',top+'px');
+  if(de.style.getPropertyValue('--pdock')!==dk+'px') de.style.setProperty('--pdock',dk+'px');
+  phoneBars={top:top, bottom:dk+(parseFloat(de.style.getPropertyValue('--cbh'))||0)};
+}
+function phoneTip(){                                   // shown once on this device, the first time the phone map opens
+  try{ if(localStorage.getItem('marchland.phonetip')==='1') return; }catch(e){ return; }
+  if(document.getElementById('ptip')) return;
+  var t=document.createElement('div'); t.className='ptip on'; t.id='ptip'; t.setAttribute('role','status');
+  t.innerHTML='<b>This is the phone view.</b><ul><li><b>Top:</b> your marches and goods (swipe it sideways for more).</li><li><b>&#127984; Realm:</b> claim your steps, letters, your holdings and the leaderboard.</li><li><b>Bottom:</b> every tool in one row. Swipe it sideways.</li><li><b>&#8943;</b> opens the other map tools; <b>&#128737;&#xFE0E;</b> jumps between your bands.</li><li>Drag to move the map, pinch to zoom, tap a square for its menu.</li></ul><button type="button">Got it</button>';
+  document.body.appendChild(t);
+  t.querySelector('button').addEventListener('click',function(){ try{ localStorage.setItem('marchland.phonetip','1'); }catch(e){} t.parentNode.removeChild(t); });
 }
 function buildPhoneShell(){
   if(phoneShell) return;
@@ -14805,12 +14880,14 @@ function phoneTab(t){
   phoneMapOn=(t==='map');
   document.documentElement.classList.toggle('pmap',phoneMapOn&&phoneInGame()); document.documentElement.classList.toggle('pin',phoneInGame());
   document.querySelector('.mapctl').classList.remove('open'); document.getElementById('mc-more').setAttribute('aria-expanded','false'); document.documentElement.classList.remove('pmore');
-  if(!phoneMapOn){ if(menuAt) closeCellMenu(); try{ window.scrollTo(0,0); }catch(e){} }
+  if(!phoneMapOn){ if(menuAt) closeCellMenu(); try{ window.scrollTo(0,0); }catch(e){} try{ renderHoldings(); }catch(e){} }
+  else if(phoneInGame()) phoneTip();
+  try{ if(chat.on) chatMeasure(); }catch(e){}
   phoneMeasure();
   if(G){ layout(); draw(); }
 }
 function phoneInGame(){ var g=document.getElementById('game'); return !!(g&&!g.classList.contains('hide')); }   // the map shell only once the board is open, never over the sign-in screen
-enterGame=(function(orig){ return function(isNew){ var r=orig(isNew); if(PHONE) phoneTab('map'); return r; }; })(enterGame);
+enterGame=(function(orig){ return function(isNew){ var r=orig(isNew); if(PHONE){ phoneTab('map'); if(me()){ centreOn(me().q,me().r); draw(); } } return r; }; })(enterGame);
 function showMapArea(o){
   if(PHONE){ phoneTab('map'); return; }
   document.querySelector('.canvas-pad').scrollIntoView(o);
@@ -14838,8 +14915,9 @@ function applyDevice(v){
     de.classList.remove('pmap'); phoneMapOn=true;
     document.querySelector('.mapctl').classList.remove('open');
   }
-  phoneMeasure();
-  if(G){ layout(); draw(); }
+  try{ if(chat.on) chatMeasure(); }catch(e){}
+  phoneMeasure(); try{ renderHoldings(); }catch(e){}
+  if(G){ var keep=fromScreen(W/2,H/2); layout(); centreOn(keep[0],keep[1]); draw(); }
 }
 document.querySelectorAll('.devopt').forEach(function(b){
   b.addEventListener('click',function(){
@@ -14873,7 +14951,26 @@ document.getElementById('nextband').addEventListener('click',function(){
   say('Your bands: <b>'+(bandScan+1)+' of '+list.length+'</b> &mdash; '+at.n+' soldier'+(at.n===1?'':'s')+' here. Press &#128737;&#xFE0E; again for the next one.');
 });
 /* a small buzz under the thumb when a square's menu opens (phones that can) */
-openCellMenu=(function(orig){ return function(t){ orig(t); if(PHONE&&menuAt&&navigator.vibrate) try{ navigator.vibrate(8); }catch(e){} }; })(openCellMenu);
+openCellMenu=(function(orig){ return function(t){
+  orig(t); if(!PHONE||!menuAt) return;
+  if(navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
+  if(!phoneMapOn||menuAt.trek) return;
+  var at=menuAt;
+  requestAnimationFrame(function(){                    // the square whose menu just opened slides clear of the menu, so you can see what you are acting on
+    if(menuAt!==at) return;
+    var box=document.getElementById('cellmenu').getBoundingClientRect(), P=toNear(at.q,at.r), top=phoneBars?phoneBars.top:0, dx=0, dy=0;
+    if(box.width>W*0.8){ if(P[1]+S>box.top-8 || P[1]-S<top) dy=(top+box.top)/2-P[1]; }          // a sheet across the bottom
+    else if(P[0]+S>box.left-8) dx=box.left/2-P[0];                                              // a panel on the right (phone held sideways)
+    if(dx||dy) glideBy(dx,dy);
+  });
+}; })(openCellMenu);
+/* the tool you picked stays in sight in the row */
+document.querySelector('.rail').addEventListener('click',function(){
+  if(!PHONE) return; var rail=this;
+  setTimeout(function(){ var b=rail.querySelector('button[aria-pressed="true"]'); if(b&&b.scrollIntoView) try{ b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'}); }catch(e){} },30);
+});
+/* the bars change height (chat opening, a long message): keep the measurements current */
+if(window.MutationObserver) new MutationObserver(function(){ if(PHONE) phoneMeasure(); }).observe(document.documentElement,{attributes:true,attributeFilter:['style']});
 /* keep the phone's top strip and the Next band button current */
 setInterval(function(){
   if(!G||!me()) return;
