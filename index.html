@@ -1031,11 +1031,10 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 <!-- ── one-time announcement: the Marchland Saga cartoon (shown once per player, see showSaga) ── -->
 <div id="sagenote" class="rulesnote hide" role="dialog" aria-modal="true" aria-labelledby="sagenote-h">
   <div class="rulesnote-card">
-    <p class="rulesnote-eyebrow">You are invited &middot; sound on</p>
-    <h2 id="sagenote-h">Sir Charlton&rsquo;s Mille Jubilee</h2>
-    <p><b>YOU ARE INVITED!</b> Sir Charlton is celebrating his <b>Mille Jubilee</b>: a celebration to honor 1,000 tiles obtained. A TRUE and TRIUMPHANT accomplishment. Open your invitation.</p>
-    <p><i>Any resemblance to actual players is purely coincidental.</i></p>
-    <button type="button" class="rulesnote-go" id="sagenote-watch">Open the invitation</button>
+    <p class="rulesnote-eyebrow">A new Saga film &middot; sound on</p>
+    <h2 id="sagenote-h">A Very Handsome Christmas</h2>
+    <p>Christmas has come to Marchland, and <b>King Bohrer</b> has a greeting for every one of his subjects. There is a gift with your name on it.</p>
+    <button type="button" class="rulesnote-go" id="sagenote-watch">Watch it</button>
     <button type="button" class="rulesnote-go rulesnote-alt" id="sagenote-go">Not now</button>
   </div>
 </div>
@@ -9886,7 +9885,8 @@ document.getElementById('sagabtn').addEventListener('click',function(){      // 
   var L='display:block;text-align:center;text-decoration:none;margin:8px 0';
   scrollDialog({eyebrow:'Sound on', title:'The Marchland Saga', cancel:null,
     html:'<p>Watch the chronicles of the realm again.</p>'
-      +'<a class="sc-btn primary" style="'+L+'" href="saga/jubilee/" target="_blank" rel="noopener">&#9654; You Are Invited! Sir Charlton&rsquo;s Mille Jubilee <span style="opacity:.7">(new)</span></a>'
+      +'<a class="sc-btn primary" style="'+L+'" href="saga/christmas/" target="_blank" rel="noopener">&#9654; A Very Handsome Christmas <span style="opacity:.7">(new)</span></a>'
+      +'<a class="sc-btn" style="'+L+'" href="saga/jubilee/" target="_blank" rel="noopener">&#9654; You Are Invited! Sir Charlton&rsquo;s Mille Jubilee</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/tomorrow/" target="_blank" rel="noopener">&#9654; The Plague Comes Tomorrow</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/plagues/" target="_blank" rel="noopener">&#9654; The Ten Plagues</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/sickness/" target="_blank" rel="noopener">&#9654; The Sickness Arrives</a>'
@@ -13386,7 +13386,7 @@ function showNotice(){
   return true;
 }
 /* The Marchland Saga cartoon: announced once per player, after the rules notice (if they still owe one). */
-var SAGA_ID='saga5';
+var SAGA_ID='saga6', SAGA_FROM=new Date(2026,11,24).getTime();   // the Christmas film pops up from Christmas Eve (each player's own clock)
 function sagaSeen(){
   var pl=me();
   if(pl && pl.notes && pl.notes[SAGA_ID]) return true;
@@ -13406,14 +13406,14 @@ function closeSaga(){
 }
 function sagaKey(e){ if(e.key==='Escape'){ e.preventDefault(); closeSaga(); } }
 function showSaga(){
-  var n=document.getElementById('sagenote'); if(!n||!G||!me()||sagaSeen()) return false;
+  var n=document.getElementById('sagenote'); if(!n||!G||!me()||sagaSeen()||Date.now()<SAGA_FROM) return false;
   var r=document.getElementById('rulesnote'); if(r&&!r.classList.contains('hide')) return false;   // never stack on the rules notice
   n.classList.remove('hide');
   n.scrollTop=0;
   document.addEventListener('keydown',sagaKey,true);
   document.getElementById('sagenote-go').onclick=closeSaga;
   var w=document.getElementById('sagenote-watch');
-  w.onclick=function(){ try{ window.open('saga/jubilee/','_blank','noopener'); }catch(e){} closeSaga(); };
+  w.onclick=function(){ try{ window.open('saga/christmas/','_blank','noopener'); }catch(e){} closeSaga(); };
   try{ w.focus(); }catch(e){}
   return true;
 }
