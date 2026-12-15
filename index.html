@@ -600,6 +600,96 @@ body.qafter #game{animation:qshake .2s linear 8}
 .newland-bar{ margin:0 0 14px; padding:12px 16px; background:#3A1408; color:#FFE6C4; border:3px solid #FF6A1A; border-radius:3px; font-size:16px; line-height:1.4; display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; box-shadow:0 0 18px rgba(255,106,26,.35); }
 .newland-bar span{ flex:1 1 260px; }
 .newland-bar button{ font:inherit; font-weight:700; padding:6px 14px; border-radius:3px; border:2px solid #FFB067; background:#FF7A26; color:#2A0E04; cursor:pointer; }
+/* ═══ the phone version (15 Dec) ══════════════════════════════════════
+   Picked on the sign-in screen ("Play on: Computer / Phone") or with the Phone view button in the game.
+   html.phone turns the board into a full-screen map with a resource strip on top and the tools in a
+   thumb dock at the bottom; html.phone.pmap is the map, without .pmap it is the rest of the realm
+   (claims, leaderboard, letters, settings) as the ordinary page, with a button back to the map. */
+.devpick{ display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin-top:14px; }
+.devpick-l{ flex:1 0 100%; font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2); }
+.devopt{ flex:1 1 200px; justify-content:flex-start; gap:12px; text-align:left; padding:10px 14px; min-height:58px; border-radius:6px; background:var(--paper); }
+.devopt .devic{ font-size:26px; line-height:1; }
+.devopt b{ display:block; font-size:15px; }
+.devopt i{ display:block; font-style:normal; font-size:12px; color:var(--ink-2); font-weight:400; }
+.devopt[aria-checked="true"]{ background:var(--ink); color:var(--paper); border-color:var(--ink); box-shadow:0 0 0 2px var(--brass); }
+.devopt[aria-checked="true"] i{ color:var(--paper); opacity:.8; }
+#mc-more{ display:none; }
+html.phone #mc-more{ display:inline-flex; }
+:root{ --phud:0px; --pdock:0px; }
+html.phone{ -webkit-text-size-adjust:100%; }
+html.phone .warfield, html.phone #holdings, html.phone #holdings-open{ display:none !important; }
+html.phone .wrap{ padding-inline:10px; padding-block:12px 90px; }
+html.phone h1{ font-size:30px; }
+html.phone button{ min-height:40px; }
+html.phone .mapctl button{ min-height:0; }
+/* the map, full screen */
+html.phone.pmap body{ overflow:hidden; overscroll-behavior:none; }
+html.phone.pmap .canvas-pad{ position:fixed; inset:0; z-index:40; }
+html.phone:not(.pmap) .canvas-pad{ display:none; }
+html.phone.pmap .canvas-pad canvas{ height:100% !important; }
+html.phone.pmap #xmassky{ z-index:41; }
+html.phone .replaybtn{ top:calc(var(--phud) + 8px); }
+/* the resource strip */
+.phud,.pdock,.pback{ display:none; }
+html.phone.pmap .phud{ display:flex; position:fixed; left:0; right:0; top:0; z-index:60; align-items:stretch; gap:0;
+  padding-top:env(safe-area-inset-top,0px); background:color-mix(in srgb, var(--surface) 92%, transparent); border-bottom:1px solid var(--rule);
+  box-shadow:0 2px 10px rgba(0,0,0,.18); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+.phud .ph-realm{ flex:0 0 auto; min-height:0; border:0; border-right:1px solid var(--rule); border-radius:0; padding:4px 10px; flex-direction:column; gap:0; font-size:11px; position:relative; background:transparent; }
+.phud .ph-realm .ph-i{ font-size:19px; line-height:1.1; }
+.phud .ph-badge{ position:absolute; top:3px; right:4px; min-width:16px; height:16px; border-radius:8px; background:#b5311c; color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; padding:0 4px; }
+.phud .ph-badge.hide{ display:none; }
+html.phone .phud .ledger{ flex:1 1 auto; flex-wrap:nowrap; overflow-x:auto; border:0; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+html.phone .phud .ledger::-webkit-scrollbar{ display:none; }
+html.phone .phud .stat{ flex:0 0 auto; padding:5px 9px 4px; min-width:54px; }
+html.phone .phud .stat .k{ font-size:8.5px; letter-spacing:.08em; }
+html.phone .phud .stat .v{ font-size:15px; line-height:1.2; }
+html.phone .phud .stat .u{ font-size:8.5px; white-space:nowrap; }
+html.phone .phud #s-march{ order:-1; } html.phone .phud #s-plague{ order:-1; }
+.phud .ph-steps{ flex:0 0 auto; align-self:center; margin:0 6px; min-height:34px; padding:4px 10px; border-radius:17px; font-size:12.5px; font-weight:600; border-color:var(--p0); color:var(--p0); background:var(--paper); white-space:nowrap; }
+.phud .ph-steps.hide{ display:none; }
+/* map buttons: the three you need all the time, the rest behind "more" */
+html.phone .mapctl{ top:calc(var(--phud) + 10px); right:10px; gap:8px; }
+html.phone .mapctl > button{ width:44px; height:44px; justify-content:center; padding:0; font-size:18px; border-radius:22px; box-shadow:0 2px 8px rgba(0,0,0,.25); background:var(--surface); }
+html.phone .mapctl > button[aria-pressed="true"]{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+html.phone.pmore #music-btn{ display:none !important; }
+html.phone.pmap:has(.caravan.onmap:not(.hide)) #music-btn, html.phone.pmap:has(.cellmenu:not(.hide)) #music-btn{ display:none !important; }
+html.phone .mapctl:not(.open) > button:not(.pkeep):not(#zin):not(#zout):not(#home):not(#nextband){ display:none; }
+html.phone .mapctl.open{ position:fixed; left:10px; right:10px; top:calc(var(--phud) + 10px); display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px;
+  background:var(--surface); border:1px solid var(--rule); border-radius:12px; box-shadow:0 8px 30px rgba(0,0,0,.35); z-index:70; }
+html.phone .mapctl.open > button{ width:auto; height:auto; min-height:64px; border-radius:10px; flex-direction:column; gap:3px; font-size:20px; box-shadow:none; }
+html.phone .mapctl.open > button::after{ content:attr(data-lbl); font-family:var(--body); font-size:10.5px; line-height:1.15; text-align:center; font-weight:500; }
+html.phone .mapctl.open > #mc-more{ order:-1; grid-column:1 / -1; min-height:40px; flex-direction:row; font-size:14px; }
+html.phone .mapctl.open > #mc-more::after{ content:"Close"; font-size:13px; }
+/* the thumb dock: what you were told last, then every tool in one swipeable row */
+html.phone.pmap .pdock{ display:block; position:fixed; left:0; right:0; bottom:var(--cbh); z-index:60; padding-bottom:env(safe-area-inset-bottom,0px);
+  background:color-mix(in srgb, var(--surface) 94%, transparent); border-top:1px solid var(--rule); box-shadow:0 -2px 12px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+body.has-chatbar .pdock{ padding-bottom:0 !important; }
+html.phone .pdock .status{ display:block; margin:0; padding:7px 12px 2px; font-family:var(--body); font-size:13px; line-height:1.35; max-height:2.8em; overflow:hidden; position:relative; cursor:pointer; border:0; }
+html.phone .pdock .status.open{ max-height:40vh; overflow-y:auto; }
+html.phone .pdock .status:not(.open)::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:12px; background:linear-gradient(transparent, var(--surface)); }
+html.phone .pdock .rail{ flex-wrap:nowrap; overflow-x:auto; border:0; padding:7px 10px 9px; gap:7px; scroll-snap-type:x proximity; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+html.phone .pdock .rail::-webkit-scrollbar{ display:none; }
+html.phone .pdock .rail > button{ flex:0 0 auto; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-height:50px; padding:5px 12px; border-radius:10px; font-size:13.5px; scroll-snap-align:start; white-space:nowrap; }
+html.phone .pdock .rail > button .cost{ font-size:9.5px; }
+html.phone .pdock .rail > button.hide{ display:none !important; }
+/* menus over the map become sheets above the dock */
+html.phone.pmap .cellmenu{ position:fixed; left:8px !important; right:8px; top:auto !important; bottom:calc(var(--pdock) + var(--cbh) + 8px); width:auto; max-width:none; transform:none !important; max-height:min(58dvh, calc(100dvh - var(--phud) - var(--pdock) - var(--cbh) - 28px)); overflow-y:auto; z-index:65; }
+html.phone.pmap .cellmenu.unfurl{ animation:slideup .24s ease-out both; } html.phone.pmap .cellmenu.unfurl::after{ animation:none; }
+html.phone.pmap .cellmenu .sc-opt{ min-height:48px; }
+html.phone.pmap .caravan.onmap{ position:fixed; top:auto; max-height:calc(100dvh - var(--phud) - var(--pdock) - var(--cbh) - 24px) !important; bottom:calc(var(--pdock) + var(--cbh) + 8px); z-index:66; }
+html.phone.pmap .sc-pop.sheet{ bottom:calc(10px + var(--pdock) + var(--cbh)); }
+html.phone.pmap .why{ bottom:calc(var(--pdock) + var(--cbh) + 10px); }
+html.phone.pmap #music-btn{ top:calc(var(--phud) + 10px) !important; left:10px !important; bottom:auto !important; transform:scale(.85); transform-origin:left top; }
+html.phone.pmap #undo-pill{ bottom:calc(var(--pdock) + var(--cbh) + 12px); }
+/* the realm page: a big button back to the map */
+html.phone.pin:not(.pmap) .pback{ display:inline-flex; position:fixed; right:14px; bottom:calc(var(--cbh) + 14px + env(safe-area-inset-bottom,0px)); z-index:100003;
+  min-height:52px; padding:0 20px; border-radius:26px; font-size:16px; font-weight:600; background:var(--ink); color:var(--paper); border-color:var(--ink); box-shadow:0 4px 16px rgba(0,0,0,.35); }
+html.phone #claimtop .bar{ gap:10px; }
+html.phone #stepsin{ width:100% !important; font-size:18px; min-height:48px; }
+html.phone #claimtop .field{ flex:1 1 100%; }
+html.phone #collect{ min-height:48px; flex:1 1 auto; font-size:16px; justify-content:center; }
+html.phone .copybox{ display:none; }
 </style>
 </head>
 <body>
@@ -620,6 +710,11 @@ body.qafter #game{animation:qshake .2s linear 8}
       <p class="muted">There is one shared board. Already playing? Pick your name from the list. New here? Type the name the others know you by — the same name on any phone or computer brings back your own ground.</p>
       <div class="steps hide" id="known" style="margin-top:12px">
         <div class="field"><label for="known-pick">Already playing?</label><button type="button" id="known-pick" class="spick"></button></div>
+      </div>
+      <div class="devpick" role="radiogroup" aria-label="Play on">
+        <span class="devpick-l">Play on</span>
+        <button type="button" role="radio" class="devopt" id="dev-desk" data-dev="desk" aria-checked="true"><span class="devic" aria-hidden="true">&#128421;</span><span><b>Computer</b><i>the full page, map in the middle</i></span></button>
+        <button type="button" role="radio" class="devopt" id="dev-phone" data-dev="phone" aria-checked="false"><span class="devic" aria-hidden="true">&#128241;</span><span><b>Phone</b><i>full-screen map, big buttons for your thumb</i></span></button>
       </div>
       <div class="steps" style="margin-top:12px">
         <div class="field"><label for="handle" id="handle-label">Your name</label><input id="handle" maxlength="16" placeholder="Chris" style="width:170px" autocomplete="nickname"></div>
@@ -675,6 +770,7 @@ body.qafter #game{animation:qshake .2s linear 8}
           <button type="button" id="sp-btn" class="hide">Sponsor requests <span id="sp-badge" class="chat-badge hide">0</span></button>
           <button type="button" id="lt-btn" class="hide">Letters <span id="lt-badge" class="chat-badge hide">0</span></button>
           <button type="button" id="kit-btn" title="Choose how your soldiers look">Your soldiers</button>
+          <button type="button" id="dev-switch" title="Switch between the phone and computer layouts">&#128241; Phone view</button>
           <button id="leave" title="Sign out on this device, e.g. to let someone else play">Switch player</button>
         </div>
         <div class="copybox">
@@ -721,9 +817,11 @@ body.qafter #game{animation:qshake .2s linear 8}
         <div id="cellmenu" class="cellmenu scroll hide" role="menu" aria-label="What you can do here"><button type="button" class="sc-x" id="cellmenu-x" aria-label="Close menu">&times;</button><div class="sc-title"></div><div class="sc-items"></div></div>
         <div id="sendmenu" class="sendmenu scroll hide"><span class="sm-l" id="sendsel-l">Send</span><button type="button" id="sendsel" class="spick" aria-labelledby="sendsel-l sendsel"></button><span class="sm-l hide" id="sendtb-l">trebuchets</span><button type="button" id="sendtb" class="spick hide" aria-labelledby="sendtb-l sendtb"></button><span class="sm-eta" id="sendeta"></span></div>
         <div class="mapctl">
+          <button id="mc-more" class="pkeep" aria-expanded="false" aria-label="More map tools" title="More map tools">&#8943;</button>
           <button id="zin" aria-label="Zoom in">+</button>
           <button id="zout" aria-label="Zoom out">−</button>
           <button id="home" aria-label="Centre on your keep" title="Centre on your keep">◎</button>
+          <button id="nextband" class="hide" aria-label="Next band of soldiers" title="Jump to your next band of soldiers">&#128737;&#xFE0E;</button>
           <button id="rival" aria-label="Find another player" title="Find another player">⚑</button>
           <button id="calm" aria-label="Animations" title="Animations on/off">&#9654;</button>
           <button id="namesbtn" aria-label="List of players" title="List of players: tap one to go to their castle">&#9776;</button>
@@ -8325,6 +8423,7 @@ function readTokens(){
 function layout(){
   W=canvas.parentElement.clientWidth;
   H=Math.max(360,Math.min(Math.round(W*0.62),Math.round(window.innerHeight*0.68)));
+  if(PHONE && phoneMapOn){ W=window.innerWidth||W; H=window.innerHeight||H; }      // the phone version: the map is the whole screen
   dpr=Math.min(window.devicePixelRatio||1,2);
   canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
   canvas.style.height=H+'px'; ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -8334,6 +8433,11 @@ function hexPx(q,r){ return [S*Math.sqrt(3)*(q+r/2), S*1.5*r]; }
 function toScreen(q,r){ var a=hexPx(q,r),b=hexPx(viewQ,viewR); return [W/2+a[0]-b[0]+panX, H/2+a[1]-b[1]+panY]; }
 function fromScreen(x,y){ var b=hexPx(viewQ,viewR),px=x-W/2+b[0]-panX,py=y-H/2+b[1]-panY; return cubeRound((Math.sqrt(3)/3*px-py/3)/S,(2/3*py)/S); }
 function centreOn(q,r){ viewQ=q; viewR=r; panX=0; panY=0; }
+/* zoom keeping the spot under (sx,sy) still: under the fingers of a pinch, under the mouse for the wheel (15 Dec) */
+function setZoomAt(next,sx,sy){
+  next=Math.max(5,Math.min(52,next)); if(next===S) return;
+  var k=next/S; panX=(sx-W/2)*(1-k)+k*panX; panY=(sy-H/2)*(1-k)+k*panY; S=next;
+}
 function setZoom(next){                              // zoom about the middle of the screen
   next=Math.max(5,Math.min(52,next));
   if(next===S) return;
@@ -10908,15 +11012,48 @@ function renderChart(list){
 var pointers={}, dragFrom=null, dragged=false, pinchFrom=null;
 function pts(){ return Object.keys(pointers).map(function(k){ return pointers[k]; }); }
 
+var fling=null, flingTrail=[];                        // the map coasts on after a quick swipe, and slows to a stop (15 Dec)
+function stopFling(){ if(fling){ cancelAnimationFrame(fling.raf); fling=null; } }
+function startFling(){
+  var now=performance.now(), tr=flingTrail.filter(function(e){ return now-e.t<120; });
+  flingTrail=[]; if(tr.length<2||REDUCE) return;
+  var a=tr[0], b=tr[tr.length-1], dt=Math.max(16,b.t-a.t), vx=(b.x-a.x)/dt, vy=(b.y-a.y)/dt;   // px per ms
+  if(Math.hypot(vx,vy)<0.35) return;
+  var last=now;
+  fling={raf:0};
+  (function step(t){
+    if(!fling) return;
+    var d=Math.min(48,t-last); last=t;
+    panX+=vx*d; panY+=vy*d; var f=Math.pow(0.994,d); vx*=f; vy*=f;
+    draw();
+    if(Math.hypot(vx,vy)<0.02){ fling=null; return; }
+    fling.raf=requestAnimationFrame(step);
+  })(now);
+}
+/* glide the map to a square instead of jumping there */
+var glideRaf=0;
+function glideTo(q,r){
+  stopFling(); cancelAnimationFrame(glideRaf);
+  var nc=nearCopy(q,r,viewQ,viewR), P=toScreen(nc[0],nc[1]), dx=W/2-P[0], dy=H/2-P[1];
+  if(REDUCE || Math.hypot(dx,dy)>Math.max(W,H)*3){ centreOn(nc[0],nc[1]); draw(); return; }
+  var x0=panX, y0=panY, t0=performance.now(), D=420;
+  (function step(t){
+    var u=Math.min(1,(t-t0)/D), e=1-Math.pow(1-u,3);
+    panX=x0+dx*e; panY=y0+dy*e; draw();
+    if(u<1) glideRaf=requestAnimationFrame(step); else { centreOn(nc[0],nc[1]); draw(); }
+  })(t0);
+}
 canvas.addEventListener('pointerdown',function(ev){
   if(!G||!me()) return;
+  stopFling(); cancelAnimationFrame(glideRaf);
   canvas.setPointerCapture(ev.pointerId);
   pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
   var p=pts();
-  if(p.length===1){ dragFrom={x:ev.clientX,y:ev.clientY,panX:panX,panY:panY}; dragged=false; }
+  if(p.length===1){ dragFrom={x:ev.clientX,y:ev.clientY,panX:panX,panY:panY}; dragged=false; flingTrail=[{x:ev.clientX,y:ev.clientY,t:performance.now()}]; }
   else if(p.length===2){
-    pinchFrom={dist:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y), S:S};
-    dragged=true;                                   // a pinch is never a tap
+    var cb=canvas.getBoundingClientRect();
+    pinchFrom={dist:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y), S:S, mx:(p[0].x+p[1].x)/2-cb.left, my:(p[0].y+p[1].y)/2-cb.top, panX:panX, panY:panY};
+    dragged=true; flingTrail=[];                    // a pinch is never a tap
   }
 });
 canvas.addEventListener('pointermove',function(ev){
@@ -10931,11 +11068,16 @@ canvas.addEventListener('pointermove',function(ev){
   pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
   var p=pts();
   if(p.length>=2 && pinchFrom){
-    var d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-    if(pinchFrom.dist>10) setZoom(pinchFrom.S*(d/pinchFrom.dist));
+    var d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y), cb=canvas.getBoundingClientRect();
+    var mx=(p[0].x+p[1].x)/2-cb.left, my=(p[0].y+p[1].y)/2-cb.top;
+    var nS=pinchFrom.dist>10?Math.max(5,Math.min(52,pinchFrom.S*(d/pinchFrom.dist))):S, k=nS/pinchFrom.S;
+    S=nS;                                           // the spot first pinched stays under the fingers, and the map follows them as they move
+    panX=(pinchFrom.mx-W/2)*(1-k)+k*pinchFrom.panX+(mx-pinchFrom.mx);
+    panY=(pinchFrom.my-H/2)*(1-k)+k*pinchFrom.panY+(my-pinchFrom.my);
     draw(); return;
   }
   if(!dragFrom) return;
+  flingTrail.push({x:ev.clientX,y:ev.clientY,t:performance.now()}); if(flingTrail.length>8) flingTrail.shift();
   var dx=ev.clientX-dragFrom.x, dy=ev.clientY-dragFrom.y;
   if(!dragged && Math.hypot(dx,dy)>8) dragged=true;
   if(dragged){ panX=dragFrom.panX+dx; panY=dragFrom.panY+dy; draw(); }
@@ -10943,8 +11085,9 @@ canvas.addEventListener('pointermove',function(ev){
 function endPointer(ev){
   var wasDragging=!!dragFrom, moved=dragged;
   delete pointers[ev.pointerId];
-  if(pts().length<2) pinchFrom=null;
+  if(pts().length<2 && pinchFrom){ pinchFrom=null; var rest=pts(); if(rest.length===1){ dragFrom={x:rest[0].x,y:rest[0].y,panX:panX,panY:panY}; flingTrail=[]; } }   // lifting one finger of a pinch carries on as a drag
   if(pts().length===0){
+    if(wasDragging && moved && ev.type==='pointerup') startFling();
     dragFrom=null;
     if(wasDragging && !moved && G && me() && replaying){ endReplay(); dragged=false; return; }
     if(wasDragging && !moved && G && me()){
@@ -10969,7 +11112,8 @@ canvas.addEventListener('pointerup',endPointer);
 canvas.addEventListener('pointercancel',endPointer);
 canvas.addEventListener('wheel',function(ev){
   ev.preventDefault();
-  setZoom(S*(ev.deltaY<0?1.15:1/1.15)); draw();
+  var wb=canvas.getBoundingClientRect();
+  setZoomAt(S*(ev.deltaY<0?1.15:1/1.15),ev.clientX-wb.left,ev.clientY-wb.top); draw();
 },{passive:false});
 var MODES={menu:'m-menu',claim:'m-claim',bridge:'m-bridge',wall:'m-wall',tower:'m-tower',castle:'m-castle',upgrade:'m-upgrade',troop:'m-troop',move:'m-move',break:'m-break'};
 var HINTS={
@@ -11020,7 +11164,7 @@ document.getElementById('why').addEventListener('click',function(){
 })();
 document.getElementById('zin').addEventListener('click',function(){ setZoom(S*1.35); draw(); });
 document.getElementById('zout').addEventListener('click',function(){ setZoom(S/1.35); draw(); });
-document.getElementById('home').addEventListener('click',function(){ if(me()){ centreOn(me().q,me().r); draw(); } });
+document.getElementById('home').addEventListener('click',function(){ if(me()) glideTo(me().q,me().r); });
 document.getElementById('rival').addEventListener('click',function(){ document.getElementById('namesbtn').click(); });
 document.getElementById('collect').addEventListener('click',collect);
 document.getElementById('stepsin').addEventListener('keydown',function(e){ if(e.key==='Enter') collect(); });
@@ -11990,7 +12134,7 @@ document.getElementById('claims-chart').addEventListener('click',function(e){
   var b=e.target.closest('[data-pid]'); if(!b) return;
   var pid=b.getAttribute('data-pid'), at=castleOf(pid); if(!at) return;
   closeCellMenu(); centreOn(at[0],at[1]); draw();
-  try{ document.querySelector('.canvas-pad').scrollIntoView({behavior:'smooth',block:'center'}); }catch(x){}
+  try{ showMapArea({behavior:'smooth',block:'center'}); }catch(x){}
   say('Centred on <b>'+esc(full(G.players[pid]))+'</b>&rsquo;s castle.');
 });
 document.getElementById('crusade-strip').addEventListener('click',function(e){
@@ -13851,7 +13995,7 @@ document.getElementById('m-treb').addEventListener('click',function(){
   var at=list[trebScan], nc=nearCopy(at.q,at.r,viewQ,viewR);
   centreOn(nc[0],nc[1]); draw();
   openCellMenu({q:at.q,r:at.r});
-  try{ document.querySelector('.canvas-pad').scrollIntoView({behavior:'smooth',block:'center'}); }catch(x){}
+  try{ showMapArea({behavior:'smooth',block:'center'}); }catch(x){}
   say('Trebuchets ready to fire: square <b>'+(trebScan+1)+' of '+list.length+'</b> &mdash; '+at.ready+' ready here. Press the button again for the next one.');
 });
 document.getElementById('m-caravan').addEventListener('click',function(){
@@ -14058,7 +14202,7 @@ function renderCoach(){
 }
 function flashCoach(){ var b=document.getElementById('coach'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
 function pulseEl(el){ if(!el) return; el.classList.remove('coach-pulse'); void el.offsetWidth; el.classList.add('coach-pulse'); setTimeout(function(){ el.classList.remove('coach-pulse'); },3500); }
-function mapInView(){ var r=document.querySelector('.canvas-pad').getBoundingClientRect(); return r.top>-r.height*0.4 && r.bottom<(innerHeight||800)+r.height*0.4; }
+function mapInView(){ if(PHONE) return phoneMapOn; var r=document.querySelector('.canvas-pad').getBoundingClientRect(); return r.top>-r.height*0.4 && r.bottom<(innerHeight||800)+r.height*0.4; }
 /* auto: it stepped in by itself, so it never scrolls the page, takes the keyboard or swaps the tool you were using */
 function coachShow(how){                             // how: false = asked for it; 'stuck' = refused taps, a new player, a fresh claim; true = gone idle
   renderCoach();
@@ -14072,7 +14216,7 @@ function coachShow(how){                             // how: false = asked for i
       if(idle) return;                                // never swap the tool under someone who is just thinking
       var btn=document.getElementById(MODES[p.mode]); if(btn && !locked(btn)) btn.click();
     }
-    if(!auto && !mapInView()) document.querySelector('.canvas-pad').scrollIntoView({behavior:'smooth',block:'center'});
+    if(!auto && !mapInView()) showMapArea({behavior:'smooth',block:'center'});
     if(auto && !mapInView()) return;
     var nc=nearCopy(p.target[0],p.target[1],viewQ,viewR), sp=toScreen(nc[0],nc[1]);
     if(sp[0]<S*1.5 || sp[0]>W-S*1.5 || sp[1]<S*2.2 || sp[1]>H-S*1.5){ centreOn(nc[0],nc[1]); }
@@ -14595,6 +14739,155 @@ if(!online){
   document.getElementById('setup-panel').classList.add('hide');
   document.getElementById('subline').textContent=GAME_CODE==='OCT26'?'Shared board · no accounts needed':'Test board '+GAME_CODE+' · not the real game';
 }
+/* ═══ the phone version (15 Dec) ══════════════════════════════════════════
+   "Play on: Computer / Phone" on the sign-in screen, and the Phone view / Computer view button in the
+   game, pick the layout; the choice is kept on this device (marchland.device). With nothing picked yet,
+   a touch screen that is phone-sized starts on Phone. The phone layout moves (not copies) the map, the
+   resource ledger, the status line and the tool rail into a full-screen shell, so every handler and id
+   keeps working; switching back puts each one where it came from. */
+var PHONE=false, phoneMapOn=true;
+function devPref(){
+  try{ var v=localStorage.getItem('marchland.device'); if(v==='phone'||v==='desk') return v; }catch(e){}
+  var touch=('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0;
+  var small=Math.min(screen.width||9999,screen.height||9999)<=820 && (window.innerWidth||9999)<=900;
+  return touch&&small?'phone':'desk';
+}
+var phoneShell=null, phoneParked=[];
+function park(el,into,before){                         // move an element, leaving a marker where it lived
+  if(!el||el.__parked) return;
+  var mark=document.createComment('phone:'+(el.id||el.className)); el.parentNode.insertBefore(mark,el);
+  el.__parked=mark; phoneParked.push(el);
+  if(before) into.insertBefore(el,before); else into.appendChild(el);
+}
+function unparkAll(){
+  phoneParked.forEach(function(el){ var m=el.__parked; if(m&&m.parentNode){ m.parentNode.insertBefore(el,m); m.parentNode.removeChild(m); } el.__parked=null; });
+  phoneParked=[];
+}
+var MAPCTL_LBL={zin:'Zoom in',zout:'Zoom out',home:'My keep',nextband:'Next band',rival:'Find player',calm:'Animations',namesbtn:'Players',dipbtn:'Diplomacy',
+  ledgerbtn:'War ledger',supplybtn:'Supply',sickbtn:'Plague',chronbtn:'Chronicle',frostbtn:'Frost',xmasbtn:'Christmas',sagabtn:'Saga films',harvestbtn:'Harvest',trebhelp:'Trebuchets',helpme:'What now?'};
+function phoneMeasure(){
+  var de=document.documentElement;
+  de.style.setProperty('--phud',(phoneShell&&phoneMapOn?phoneShell.hud.offsetHeight:0)+'px');
+  de.style.setProperty('--pdock',(phoneShell&&phoneMapOn?phoneShell.dock.offsetHeight:0)+'px');
+}
+function buildPhoneShell(){
+  if(phoneShell) return;
+  var hud=document.createElement('div'); hud.className='phud'; hud.id='phud';
+  hud.innerHTML='<button type="button" class="ph-realm" id="ph-realm" aria-label="Your realm: claims, letters, leaderboard and settings"><span class="ph-i" aria-hidden="true">&#127984;</span>Realm<span class="ph-badge hide" id="ph-badge"></span></button>'
+    +'<button type="button" class="ph-steps hide" id="ph-steps">&#128099; Claim</button>';
+  var dock=document.createElement('div'); dock.className='pdock'; dock.id='pdock';
+  var back=document.createElement('button'); back.type='button'; back.className='pback'; back.id='pback'; back.innerHTML='&#128506;&#xFE0E; Back to the map';
+  document.body.appendChild(hud); document.body.appendChild(dock); document.body.appendChild(back);
+  phoneShell={hud:hud,dock:dock,back:back};
+  document.getElementById('ph-realm').addEventListener('click',function(){ phoneTab('realm'); });
+  back.addEventListener('click',function(){ phoneTab('map'); });
+  document.getElementById('ph-steps').addEventListener('click',function(){
+    phoneTab('realm');
+    var si=document.getElementById('stepsin'); if(si) setTimeout(function(){ try{ si.focus(); }catch(e){} },60);
+  });
+  dock.addEventListener('click',function(ev){                     // the status line opens up to show all of a long message
+    var st=ev.target.closest('.status'); if(!st||ev.target.closest('button,a,input')) return;
+    st.classList.toggle('open'); phoneMeasure();
+  });
+  dock.addEventListener('click',function(ev){                     // the caravan form opens over the map on the phone
+    if(!PHONE||!ev.target.closest('#m-caravan')) return;
+    ev.stopPropagation();
+    var box=document.getElementById('caravan'), pad=document.querySelector('.canvas-pad');
+    if(box.classList.contains('onmap')&&!box.classList.contains('hide')){ closeCaravanMap(); return; }
+    pad.appendChild(box); box.classList.add('onmap'); box.classList.remove('hide');
+    document.getElementById('m-caravan').setAttribute('aria-expanded','true');
+    cvPanel();
+  },true);
+  if(window.ResizeObserver){ var ro=new ResizeObserver(phoneMeasure); ro.observe(hud); ro.observe(dock); }
+}
+function phoneTab(t){
+  if(!PHONE) return;
+  phoneMapOn=(t==='map');
+  document.documentElement.classList.toggle('pmap',phoneMapOn&&phoneInGame()); document.documentElement.classList.toggle('pin',phoneInGame());
+  document.querySelector('.mapctl').classList.remove('open'); document.getElementById('mc-more').setAttribute('aria-expanded','false'); document.documentElement.classList.remove('pmore');
+  if(!phoneMapOn){ if(menuAt) closeCellMenu(); try{ window.scrollTo(0,0); }catch(e){} }
+  phoneMeasure();
+  if(G){ layout(); draw(); }
+}
+function phoneInGame(){ var g=document.getElementById('game'); return !!(g&&!g.classList.contains('hide')); }   // the map shell only once the board is open, never over the sign-in screen
+enterGame=(function(orig){ return function(isNew){ var r=orig(isNew); if(PHONE) phoneTab('map'); return r; }; })(enterGame);
+function showMapArea(o){
+  if(PHONE){ phoneTab('map'); return; }
+  document.querySelector('.canvas-pad').scrollIntoView(o);
+}
+function applyDevice(v){
+  PHONE=(v==='phone');
+  var de=document.documentElement;
+  de.classList.toggle('phone',PHONE);
+  ['desk','phone'].forEach(function(d){ var b=document.getElementById('dev-'+d); if(b) b.setAttribute('aria-checked',String(d===v)); });
+  var sw=document.getElementById('dev-switch'); if(sw) sw.innerHTML=PHONE?'&#128421;&#xFE0E; Computer view':'&#128241; Phone view';
+  var box=document.getElementById('caravan');
+  if(box.classList.contains('onmap')) closeCaravanMap();
+  if(PHONE){
+    buildPhoneShell();
+    var ctl=document.querySelector('.mapctl');
+    Array.prototype.forEach.call(ctl.children,function(b){ if(MAPCTL_LBL[b.id]) b.setAttribute('data-lbl',MAPCTL_LBL[b.id]); });
+    park(document.querySelector('.canvas-pad'),document.body,phoneShell.hud);
+    park(document.querySelector('.ledger'),phoneShell.hud,document.getElementById('ph-steps'));
+    park(document.getElementById('status'),phoneShell.dock);
+    park(document.querySelector('.rail'),phoneShell.dock);
+    phoneMapOn=true; de.classList.toggle('pmap',phoneInGame()); de.classList.toggle('pin',phoneInGame());
+  } else {
+    unparkAll();
+    var st=document.getElementById('status'); if(box.parentNode!==st.parentNode) st.parentNode.insertBefore(box,st);   // the caravan form sits just above the status line, as before
+    de.classList.remove('pmap'); phoneMapOn=true;
+    document.querySelector('.mapctl').classList.remove('open');
+  }
+  phoneMeasure();
+  if(G){ layout(); draw(); }
+}
+document.querySelectorAll('.devopt').forEach(function(b){
+  b.addEventListener('click',function(){
+    var v=b.getAttribute('data-dev'); try{ localStorage.setItem('marchland.device',v); }catch(e){}
+    applyDevice(v);
+  });
+});
+document.getElementById('dev-switch').addEventListener('click',function(){
+  var v=PHONE?'desk':'phone'; try{ localStorage.setItem('marchland.device',v); }catch(e){}
+  applyDevice(v);
+  if(PHONE) say('Phone view: the map fills the screen. Your goods are along the top, every tool is in the row at the bottom (swipe it sideways), and <b>&#127984; Realm</b> at the top left has your claims, letters and the leaderboard.');
+});
+document.getElementById('mc-more').addEventListener('click',function(){
+  var ctl=document.querySelector('.mapctl'), open=!ctl.classList.contains('open');
+  ctl.classList.toggle('open',open); this.setAttribute('aria-expanded',String(open)); document.documentElement.classList.toggle('pmore',open);
+});
+document.querySelector('.mapctl').addEventListener('click',function(ev){   // picking any tool from the open sheet folds it away again
+  var b=ev.target.closest('button'); if(!b||b.id==='mc-more'||!this.classList.contains('open')) return;
+  this.classList.remove('open'); document.getElementById('mc-more').setAttribute('aria-expanded','false'); document.documentElement.classList.remove('pmore');
+});
+/* Next band: jump from one of your bands of soldiers to the next, biggest first, with its menu open (both layouts) */
+var bandScan=-1;
+document.getElementById('nextband').addEventListener('click',function(){
+  if(!G||!me()) return;
+  var list=bandsOf(ME).sort(function(a,b){ return b.n-a.n || a.r-b.r || a.q-b.q; });
+  if(!list.length) return nope('You have no soldiers standing on the map. Tap one of your castles and choose <b>Muster a soldier</b> to raise one.',this);
+  bandScan=(bandScan+1)%list.length;
+  var at=list[bandScan];
+  glideTo(at.q,at.r);
+  if(mode==='menu') openCellMenu({q:at.q,r:at.r});
+  say('Your bands: <b>'+(bandScan+1)+' of '+list.length+'</b> &mdash; '+at.n+' soldier'+(at.n===1?'':'s')+' here. Press &#128737;&#xFE0E; again for the next one.');
+});
+/* a small buzz under the thumb when a square's menu opens (phones that can) */
+openCellMenu=(function(orig){ return function(t){ orig(t); if(PHONE&&menuAt&&navigator.vibrate) try{ navigator.vibrate(8); }catch(e){} }; })(openCellMenu);
+/* keep the phone's top strip and the Next band button current */
+setInterval(function(){
+  if(!G||!me()) return;
+  var nb=document.getElementById('nextband'), has=false;
+  for(var k in G.cells){ var c=G.cells[k]; if(c.o===ME&&c.b>0){ has=true; break; } }
+  nb.classList.toggle('hide',!has);
+  if(!PHONE||!phoneShell) return;
+  var n=0; ['disputealert','caravanalert','hungeralert','newlandbar','claimnote'].forEach(function(id){ var e=document.getElementById(id); if(e&&!e.classList.contains('hide')&&e.textContent.trim()) n++; });
+  var bd=document.getElementById('ph-badge'); bd.textContent=n||''; bd.classList.toggle('hide',!n);
+  var bi=document.getElementById('bankinfo'), un=bi&&/not claimed/i.test(bi.textContent);
+  var chip=document.getElementById('ph-steps'); if(chip.classList.contains('hide')===!!un){ chip.classList.toggle('hide',!un); phoneMeasure(); }
+},1500);
+applyDevice(devPref());
+
 // a returning player on this device goes straight to the board
 if(myName && myPin && online) join();
 else loadKnownNames();
