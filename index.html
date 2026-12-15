@@ -8703,8 +8703,10 @@ function drawBand(c,cx,cy,col,detail){
     for(var i=0;i<m;i++) artPerson(ctx,cx+(i-(m-1)/2)*h*0.55,cy+S*0.42-(i%2)*h*0.12,h,col,{face:1,ph:0,cross:crs});
     y=cy-S*0.42;
   }
+  ctx.font='700 '+Math.round(s*0.78)+'px ui-monospace, monospace';
+  var R=Math.max(s*0.62, ctx.measureText(String(c.b)).width/2+3.5);   // wide enough for its number: a band of 112 no longer spills out of a badge sized for 1 or 2 digits
   ctx.restore();
-  bandBadgeQ.push({x:x,y:y,ax:cx,ay:cy,R:s*0.62,s:s,n:c.b,col:col});
+  bandBadgeQ.push({x:x,y:y,ax:cx,ay:cy,R:R,s:s,n:c.b,col:col});
 }
 function layoutBadges(items,fixed){
   var gap=2, i, j, it;
@@ -9479,7 +9481,6 @@ function draw(){
   drawSickView();                                    // the plague view, when it is switched on
   drawRealmNames(realmQ);
   drawRiverNames();                                 // the rivers' names, lying along the water
-  drawBandBadges();                                 // every standing band's number, laid out so none hides another
   if(amb) ambClouds(ctx,now);
   try{ if(xmasOn()) drawXmasFlakes(now); else drawFlakes(now); }catch(e){}
   try{ drawXmasSleigh(now); }catch(e){}             // Christmas: Santa's sleigh now and then
@@ -9487,6 +9488,7 @@ function draw(){
   drawWrath(now);                                   // the gods' storm, and the snow on the land of whoever angered them
   anims.forEach(function(a){ drawAnim(ctx,a,now,toNear,S); });
   if(amb) ambBirds(ctx,now);
+  drawBandBadges();                                 // every standing band's number, laid out so none hides another: above plague, fire, turkeys, clouds and weather
   if(detail){                                         // the light falls off toward the edges of the map, like a lamp over a table
     var vg=ctx.createRadialGradient(W/2,H*0.46,Math.min(W,H)*0.42,W/2,H*0.5,Math.max(W,H)*0.78);
     vg.addColorStop(0,'rgba(10,20,16,0)'); vg.addColorStop(1,'rgba(10,20,16,'+(NAT_DARK?0.42:0.2)+')');
@@ -11113,20 +11115,24 @@ function startFling(){
   })(now);
 }
 /* glide the map to a square instead of jumping there */
-var glideRaf=0;
+/* gliding: true while a glide to a square is under way (every way of stopping it clears it). Anything that wants to nudge the map once
+   it has arrived (the phone menu sliding the tapped square clear of itself) waits for it: nudging mid-glide cancelled the glide and left
+   the map short of the square, so the Next band button said "your band is here" with the band off the edge of the screen (15 Dec). */
+var glideRaf=0, gliding=false;
 function glideTo(q,r){
-  stopFling(); cancelAnimationFrame(glideRaf);
+  stopFling(); cancelAnimationFrame(glideRaf); gliding=false;
   var nc=nearView(q,r), P=toScreen(nc[0],nc[1]), dx=W/2-P[0], dy=H/2+viewOffY()-P[1];
   if(REDUCE || Math.hypot(dx,dy)>Math.max(W,H)*3){ centreOn(nc[0],nc[1]); draw(); return; }
   var x0=panX, y0=panY, t0=performance.now(), D=420;
+  gliding=true;
   (function step(t){
     var u=Math.min(1,(t-t0)/D), e=1-Math.pow(1-u,3);
     panX=x0+dx*e; panY=y0+dy*e; draw();
-    if(u<1) glideRaf=requestAnimationFrame(step); else { centreOn(nc[0],nc[1]); draw(); }
+    if(u<1) glideRaf=requestAnimationFrame(step); else { gliding=false; centreOn(nc[0],nc[1]); draw(); }
   })(t0);
 }
 function glideBy(dx,dy){                              // slide the map by so many pixels
-  stopFling(); cancelAnimationFrame(glideRaf);
+  stopFling(); cancelAnimationFrame(glideRaf); gliding=false;
   if(REDUCE){ panX+=dx; panY+=dy; draw(); return; }
   var x0=panX, y0=panY, t0=performance.now(), D=300;
   (function step(t){
@@ -11137,7 +11143,7 @@ function glideBy(dx,dy){                              // slide the map by so man
 }
 canvas.addEventListener('pointerdown',function(ev){
   if(!G||!me()) return;
-  stopFling(); cancelAnimationFrame(glideRaf);
+  stopFling(); cancelAnimationFrame(glideRaf); gliding=false;
   canvas.setPointerCapture(ev.pointerId);
   pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
   var p=pts();
@@ -11226,12 +11232,12 @@ document.addEventListener('keydown',function(e){
   else if(k==='ArrowDown'||k==='s'||k==='S') dy=-step;
   else if(k==='+'||k==='='||k==='-'||k==='_'){
     var kb=canvas.getBoundingClientRect();
-    stopFling(); cancelAnimationFrame(glideRaf);
+    stopFling(); cancelAnimationFrame(glideRaf); gliding=false;
     setZoomAt(S*((k==='+'||k==='=')?1.2:1/1.2),mapHover.x-kb.left,mapHover.y-kb.top); draw(); e.preventDefault(); return;
   }
   else if(k==='0'||k==='Home'){ glideTo(me().q,me().r); e.preventDefault(); return; }
   else return;
-  e.preventDefault(); stopFling(); cancelAnimationFrame(glideRaf);
+  e.preventDefault(); stopFling(); cancelAnimationFrame(glideRaf); gliding=false;
   panX+=dx; panY+=dy; draw();
 });
 var MODES={menu:'m-menu',claim:'m-claim',bridge:'m-bridge',wall:'m-wall',tower:'m-tower',castle:'m-castle',upgrade:'m-upgrade',troop:'m-troop',move:'m-move',break:'m-break'};
@@ -15009,8 +15015,10 @@ openCellMenu=(function(orig){ return function(t){
   if(navigator.vibrate) try{ navigator.vibrate(8); }catch(e){}
   if(!phoneMapOn||menuAt.trek) return;
   var at=menuAt;
-  requestAnimationFrame(function(){                    // the square whose menu just opened slides clear of the menu, so you can see what you are acting on
-    if(menuAt!==at) return;
+  var t0=performance.now();
+  requestAnimationFrame(function slide(){              // the square whose menu just opened slides clear of the menu, so you can see what you are acting on
+    if(!menuAt || menuAt.q!==at.q || menuAt.r!==at.r || !!menuAt.trek!==!!at.trek) return;   // (the same square's menu, even if it was redrawn meanwhile)
+    if(gliding && performance.now()-t0<4000){ requestAnimationFrame(slide); return; }      // still gliding there (Next band...): wait until it arrives
     var box=document.getElementById('cellmenu').getBoundingClientRect(), P=toNear(at.q,at.r), top=phoneBars?phoneBars.top:0, dx=0, dy=0;
     if(box.width>W*0.8){ if(P[1]+S>box.top-8 || P[1]-S<top) dy=(top+box.top)/2-P[1]; }          // a sheet across the bottom
     else if(P[0]+S>box.left-8) dx=box.left/2-P[0];                                              // a panel on the right (phone held sideways)
