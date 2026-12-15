@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Marchland — two players</title>
+<title>Marchland</title>
+<meta name="description" content="Walk in the real world, march in Marchland: every day's steps become squares of land for your kingdom.">
+<meta property="og:title" content="Marchland">
+<meta property="og:description" content="Walk in the real world, march in Marchland: every day's steps become squares of land for your kingdom.">
+<meta name="theme-color" content="#E5E8E2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1619" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Fraunces:opsz,wght@9..144,700&family=IBM+Plex+Mono:wght@400;500&family=IM+Fell+English:ital@0;1&display=swap">
@@ -189,7 +195,13 @@ body::before{ z-index:-3; } body::after{ z-index:-2; }
 .holdings .hd-x{ position:absolute; top:6px; right:8px; background:none; border:0; font-size:16px; cursor:pointer; color:var(--ink-2,#6b5a40); }
 .holdings-open{ position:fixed; top:96px; left:calc(50% + 516px); z-index:4; }
 .holdings.hide,.holdings-open.hide{ display:none; }
-@media (max-width:1259px){ .holdings,.holdings-open{ display:none !important; } }
+@media (max-width:1359px){ .holdings,.holdings-open{ display:none !important; } }
+/* 1360 to 1459 px wide (most laptops): not room enough beside the page for the full panel, which ran off the right edge with its numbers cut away. It hugs the right edge instead, as wide as the gap allows. */
+@media (min-width:1360px) and (max-width:1459px){
+  .holdings{ left:auto; right:6px; width:calc(50vw - 510px); padding-left:10px; padding-right:10px; font-size:12.5px; }
+  .holdings h3{ font-size:15px; }
+  .holdings-open{ left:auto; right:6px; padding-left:8px; padding-right:8px; font-size:12px; }
+}
 h1{ font-family:var(--display); font-weight:700; font-size:clamp(30px,7vw,48px); margin:0 0 2px; letter-spacing:-.02em; }
 .sub{ font-family:var(--mono); font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-2); margin:0 0 16px; }
 .panel{ border:1px solid var(--rule); background:var(--surface); margin-bottom:14px; }
@@ -345,6 +357,11 @@ canvas{ display:block; width:100%; height:auto; touch-action:none; cursor:crossh
 .cv-x{ display:none; float:right; padding:2px 8px; }
 .caravan.onmap .cv-x{ display:inline-flex; }
 .mapctl{ position:absolute; top:8px; right:8px; display:flex; flex-direction:column; gap:5px; }
+/* on a short map the column of tools ran out of the bottom and over the buttons below: now it folds into a second column, to the left */
+html:not(.phone) .mapctl{ bottom:8px; flex-wrap:wrap-reverse; align-content:flex-start; pointer-events:none; }
+html:not(.phone) .mapctl > *{ pointer-events:auto; }
+html.phone .kbdhint{ display:none; }
+@media (hover:none){ .kbdhint{ display:none; } }
 .sc-body .good{ color:#2f6b2a; } .sc-body .bad{ color:#a3210f; }
 .dip-rows{ display:flex; flex-direction:column; gap:8px; margin:6px 0 4px; max-height:52vh; overflow:auto; }
 .dip-row,.dip-card{ border-top:1px solid rgba(90,60,20,.25); padding:7px 0 4px; }
@@ -937,6 +954,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
         <span>dotted ring = a tower&rsquo;s reach or a castle&rsquo;s guns</span>
         <span>dashed cell = you can take it</span>
         <span><span class="sw" style="background:#DCCDA6;border-color:#A8946C"></span> road (faded: cut off)</span>
+        <span class="kbdhint">keyboard, with the mouse over the map: arrow keys move it &middot; + and &minus; zoom &middot; 0 goes home</span>
       </div>
     </div>
 
@@ -5757,7 +5775,9 @@ function collect(){
   if(claimedToday(pl)){
     return nope('<span class="bad">You have already claimed today.</span> The next claim opens at midnight, in <b>'+untilMidnight()+'</b>.',document.getElementById('collect'));
   }
-  var steps=parseFloat(input.value);
+  var steps=parseFloat(input.value), raw=String(input.value||'').trim();
+  if(/^\d{1,3}[.,]\d{3}$/.test(raw)) steps=parseInt(raw.replace(/[.,]/,''),10);        // "12.345" is twelve thousand steps written the European way, not twelve steps
+  else if(isFinite(steps) && steps!==Math.round(steps)){ input.focus(); return nope('<span class="bad">That is not a whole number of steps.</span> Type the count as plain digits, with no dot or comma &mdash; <b>8500</b>, not 8.5.',document.getElementById('collect')); }
   if(!isFinite(steps)||steps<=0){ input.focus(); return nope('Type today&rsquo;s step count from the Health app in the box above the map, then press <b>Claim</b>.'); }
   var capped=false;
   if(steps>MAX_STEPS_DAY){ steps=MAX_STEPS_DAY; capped=true; }
@@ -11181,6 +11201,33 @@ canvas.addEventListener('wheel',function(ev){
   var wb=canvas.getBoundingClientRect();
   setZoomAt(S*(ev.deltaY<0?1.15:1/1.15),ev.clientX-wb.left,ev.clientY-wb.top); draw();
 },{passive:false});
+/* the keyboard, on a computer (15 Dec): with the mouse over the map, the arrow keys (or W A S D) move it, + and - zoom about the
+   pointer and 0 or Home goes back to your keep. Only while the pointer is over the map, so the arrow keys still scroll the page
+   everywhere else, and never while something is being typed or a scroll is open. */
+var mapHover=null;
+canvas.addEventListener('pointermove',function(ev){ if(ev.pointerType==='mouse') mapHover={x:ev.clientX,y:ev.clientY}; });
+canvas.addEventListener('pointerleave',function(){ mapHover=null; });
+document.addEventListener('keydown',function(e){
+  if(!mapHover||!G||!me()||replaying||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented) return;
+  if(typeof PHONE!=='undefined'&&PHONE) return;
+  var t=e.target, tag=t&&t.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable)) return;
+  if(t&&t!==document.body&&t!==canvas&&!(t.closest&&t.closest('.mapctl,.rail'))) return;      // a scroll, picker or form has the keyboard
+  var k=e.key, step=e.shiftKey?220:80, dx=0, dy=0;
+  if(k==='ArrowLeft'||k==='a'||k==='A') dx=step;
+  else if(k==='ArrowRight'||k==='d'||k==='D') dx=-step;
+  else if(k==='ArrowUp'||k==='w'||k==='W') dy=step;
+  else if(k==='ArrowDown'||k==='s'||k==='S') dy=-step;
+  else if(k==='+'||k==='='||k==='-'||k==='_'){
+    var kb=canvas.getBoundingClientRect();
+    stopFling(); cancelAnimationFrame(glideRaf);
+    setZoomAt(S*((k==='+'||k==='=')?1.2:1/1.2),mapHover.x-kb.left,mapHover.y-kb.top); draw(); e.preventDefault(); return;
+  }
+  else if(k==='0'||k==='Home'){ glideTo(me().q,me().r); e.preventDefault(); return; }
+  else return;
+  e.preventDefault(); stopFling(); cancelAnimationFrame(glideRaf);
+  panX+=dx; panY+=dy; draw();
+});
 var MODES={menu:'m-menu',claim:'m-claim',bridge:'m-bridge',wall:'m-wall',tower:'m-tower',castle:'m-castle',upgrade:'m-upgrade',troop:'m-troop',move:'m-move',break:'m-break'};
 var HINTS={
   menu:'Tap any square on the map. A small menu opens beside it with everything you can do there and what it costs; anything you can&rsquo;t do right now is greyed, with the reason. The buttons below the map are shortcuts that stay on one action &mdash; handy for claiming several squares in a row.',
