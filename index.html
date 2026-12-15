@@ -3571,6 +3571,54 @@ function settleBeautySay(){
   }).catch(function(){}).then(function(){ beautySay=false; });
   return true;
 }
+/* ── coal rains on Davide's land (15 Dec) ──  the gods do not like the word "farted". Once (fixes/coal1 = {t, pids, names}):
+   a chat line from The gods, and the 'dec15-coal' scroll. For COAL_MS lumps of coal rain down on every square he holds and
+   heaps of it lie on the ground (see drawCoal). Only drawn: it changes nothing in the game. */
+var COAL_MS=2*864e5, coalSay=false, coalQ=[];
+function coal(){ return (G&&G.fixes&&G.fixes.coal1)||null; }
+function coalOn(pid,at){ var c=coal(); at=at||Date.now(); return !!(c&&c.pids&&c.pids.indexOf(pid)>=0&&at>=c.t&&at<c.t+COAL_MS); }
+function settleCoalSay(){
+  if(!online||coalSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.coal1)) return false;
+  if(!Object.keys(G.cells).length||!Object.keys(G.players).length) return false;   // an empty board is a loading glitch
+  var dv=judgePids(['davide']); if(!dv.length) return false;
+  var now=Date.now(), nm=dv.map(function(p){ return G.players[p].name; }).join(', '), rec0={t:now,pids:dv,names:nm}; coalSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/coal1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.coal1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.coal1=rec0; bumpRev().then(ok,fail);
+    plagueChat('THE GODS SPEAK. The gods do not like the word “farted”. For speaking it, coal now rains from the heavens on the land of '+nm+' for two days. Keep your tongues clean, all of you.',now,'coal1');
+  }).catch(function(){}).then(function(){ coalSay=false; });
+  return true;
+}
+/* coal on a square: a heap of black lumps on the ground, sooty dust, and lumps tumbling out of the sky, each square on its own beat */
+function drawCoal(now){
+  var Q=coalQ; coalQ=[]; if(!Q.length) return;
+  var t=REDUCE?0:now, i, j;
+  ctx.save();
+  Q.forEach(function(e){
+    var x=e[0], y=e[1], q=e[2], r=e[3];
+    hexPath(x,y,S*0.94); ctx.fillStyle='rgba(28,24,22,0.28)'; ctx.fill();                  // soot over the ground
+    for(i=0;i<3;i++){                                                                       // heaps of coal lying where it fell
+      var h=artHash(q,r,300+i), hx=x+(h-0.5)*S*1.0, hy=y+S*(0.05+0.22*i)-S*0.2, hw=S*(0.16+0.08*artHash(q,r,310+i));
+      ctx.fillStyle='#141210'; ctx.beginPath(); ctx.ellipse(hx,hy,hw,hw*0.5,0,Math.PI,0); ctx.fill();
+      if(S>=10) for(j=0;j<4;j++){ var lh=artHash(q,r,320+i*4+j); ctx.fillStyle=j%2?'#2a2725':'#0c0b0a';
+        ctx.beginPath(); ctx.arc(hx+(lh-0.5)*hw*1.4,hy-hw*0.18*lh,Math.max(1,hw*0.28),0,6.284); ctx.fill(); }
+      if(S>=12){ ctx.fillStyle='rgba(190,200,215,0.55)'; ctx.fillRect(hx-hw*0.3,hy-hw*0.35,Math.max(1,S*0.035),Math.max(1,S*0.035)); }   // a glint on the coal
+    }
+    if(S<9) return;
+    for(i=0;i<6;i++){                                                                       // lumps falling from the sky
+      var fh=artHash(q,r,340+i), sp=0.55+0.35*artHash(q,r,350+i), fy=((fh*5+t*sp+i/6)%1);
+      var lx=x+(fh-0.5)*S*1.5+Math.sin(fy*3+i)*S*0.05, ly=y-S*1.6+fy*S*1.9, lr=Math.max(1.2,S*(0.06+0.04*artHash(q,r,360+i)));
+      ctx.globalAlpha=Math.min(1,fy*6)*(fy>0.92?(1-fy)/0.08:1);
+      ctx.fillStyle='#0d0c0b'; ctx.beginPath();
+      ctx.moveTo(lx-lr,ly); ctx.lineTo(lx-lr*0.3,ly-lr); ctx.lineTo(lx+lr,ly-lr*0.4); ctx.lineTo(lx+lr*0.6,ly+lr*0.8); ctx.lineTo(lx-lr*0.5,ly+lr*0.7); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle='rgba(60,56,52,0.5)'; ctx.lineWidth=Math.max(1,lr*0.4); ctx.beginPath(); ctx.moveTo(lx,ly-lr*1.2); ctx.lineTo(lx,ly-lr*3.2); ctx.stroke();   // a streak behind it
+      if(fy>0.9){ ctx.globalAlpha=0.35*(1-fy)/0.1; ctx.fillStyle='#3a3532'; ctx.beginPath(); ctx.arc(lx,y+S*0.3,S*0.12*(fy-0.9)*10,0,6.284); ctx.fill(); }   // a puff of dust where it lands
+    }
+    ctx.globalAlpha=1;
+  });
+  ctx.restore();
+}
 /* ── the gods' decree on screenshots and rounding (7 Dec) ──  once (fixes/decree2): one chat line from The gods; the 'dec7-decree2' scroll has the full text */
 var decreeSay=false;
 function settleDecreeSay(){
@@ -9144,6 +9192,7 @@ function draw(){
     if(c.rd && c.o) roads.push([c,{x:p[0],y:p[1],q:q,r:r}]);
     if(!vl && !lav && c.bu && c.o){ var bun=beautyOf(c); if(bun) beauQ.push([p[0],p[1],bun,col,BLOOM[key(q,r)]]); }   // beauty bought with timber, drawn on the ground (see BEAUTY)
     if(c.o && c.o===wrathPid() && snowed(c.o)) wrathSnowQ.push([p[0],p[1],q,r]);
+    if(c.o && coalOn(c.o)) coalQ.push([p[0],p[1],q,r]);   // coal raining on Davide's land (see drawCoal)
     if(HV && !vl && !c.k && !wet){ if(c.t===FARM) hvFarms.push([p,q,r]); else if(!c.o && c.t===PLAIN) hvOpen.push([p,q,r]); }   // HARVEST LAYER
     if(c.w>0) walls.push([c,p]);
     if(c.k){ builds.push([c,p,col]); if(c.k===TOWER||(c.g>0&&!isRuin(c))) guns.push([c,p,col]); }
@@ -9248,6 +9297,7 @@ function draw(){
   if(amb) ambClouds(ctx,now);
   try{ if(xmasOn()) drawXmasFlakes(now); else drawFlakes(now); }catch(e){}
   try{ drawXmasSleigh(now); }catch(e){}             // Christmas: Santa's sleigh now and then
+  try{ drawCoal(now); }catch(e){}                   // coal raining on the land of whoever said "farted"
   drawWrath(now);                                   // the gods' storm, and the snow on the land of whoever angered them
   anims.forEach(function(a){ drawAnim(ctx,a,now,toNear,S); });
   if(amb) ambBirds(ctx,now);
@@ -10597,6 +10647,7 @@ function render(){
     settleHarvestSay();
     settleDecreeSay();
     settleBeautySay();
+    settleCoalSay();
     settleTowerSick();
     settleCaravansOut();
     settleMoveRafael();
@@ -12772,6 +12823,10 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec15-coal', eyebrow:'Word from the gods', title:'&#9935; Coal rains on Davide&rsquo;s land', when:function(){ return !!coal(); },
+   html:'<p><b>The gods do not like the word &ldquo;farted&rdquo;.</b> Davide spoke it, and the heavens have answered.</p>'
+     +'<p><b>The punishment.</b> For <b>two days</b>, lumps of coal rain down on every square Davide holds, and black heaps of it lie across his land for all to see.</p>'
+     +'<p><b>A warning to all.</b> Keep your tongues clean in the chats. The gods have plenty more coal.</p>', go:'The gods have spoken'},
   {id:'dec13-christmas', eyebrow:'Hear ye', title:'&#127876; Christmas comes to Marchland', forNew:true,
    html:'<p>The snow lies deep, and the whole realm has dressed for the season.</p>'
      +'<p><b>Lights</b> are strung along every border and twinkle through the night. <b>Wreaths</b> hang on the castle gates, and <b>stars</b> shine over every keep and tower. The woods are full of <b>decorated trees</b>, there are <b>presents</b> in the fields, <b>snowmen</b> on the open ground and <b>skaters</b> on the frozen rivers.</p>'
