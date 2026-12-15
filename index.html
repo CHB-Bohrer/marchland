@@ -6449,7 +6449,7 @@ function pathText(tp){ return fmtDur(tp.ms)+' ('+(tp.road?tp.road+' road square'
 /* where a walk is: walks set off since roads follow their stored path, step by step; older ones run straight */
 function trekPoints(tk){
   var pts=[], prev=null;
-  arr(tk.path).forEach(function(p,i){ var c=i?nearCopy(p[0],p[1],prev[0],prev[1]):nearCopy(p[0],p[1],viewQ,viewR); pts.push(c); prev=c; });
+  arr(tk.path).forEach(function(p,i){ var c=i?nearCopy(p[0],p[1],prev[0],prev[1]):nearView(p[0],p[1]); pts.push(c); prev=c; });
   return pts;
 }
 function trekPos(tk,t){
@@ -6915,7 +6915,7 @@ function moveClick(q,r){
 function trekAt(tk,t){
   var tp=trekPos(tk,t); if(tp) return {q:tp.q, r:tp.r, P:toScreen(tp.q,tp.r), i:tp.i, f:tp.f, pts:tp.pts};   // a walk that follows its stored path
   var k=Math.max(0,Math.min(1,(t-tk.t)/Math.max(1,tk.eta-tk.t)));
-  var A=nearCopy(tk.from[0],tk.from[1],viewQ,viewR), B=nearCopy(tk.to[0],tk.to[1],A[0],A[1]);
+  var A=nearView(tk.from[0],tk.from[1]), B=nearCopy(tk.to[0],tk.to[1],A[0],A[1]);
   var q=A[0]+(B[0]-A[0])*k, r=A[1]+(B[1]-A[1])*k;
   return {q:q, r:r, P:toScreen(q,r)};
 }
@@ -7353,7 +7353,7 @@ function drawTreks(now,amb){
   list.forEach(function(id){
     var tk=G.treks[id]; if(!tk||t>=tk.eta||t<tk.t) return;
     var at=trekAt(tk,t), P=at.P, rest=null;
-    var A=nearCopy(tk.from[0],tk.from[1],viewQ,viewR), B=nearCopy(tk.to[0],tk.to[1],A[0],A[1]);
+    var A=nearView(tk.from[0],tk.from[1]), B=nearCopy(tk.to[0],tk.to[1],A[0],A[1]);
     if(at.pts){ rest=[]; for(var ri=Math.min(at.i+1,at.pts.length-1);ri<at.pts.length;ri++) rest.push(toScreen(at.pts[ri][0],at.pts[ri][1])); B=at.pts[at.pts.length-1]; }
     if(P[0]<-S*2||P[0]>W+S*2||P[1]<-S*2||P[1]>H+S*2) return;
     if(id===selTrek){ ctx.save(); ctx.strokeStyle=T['--ink']; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(P[0],P[1],Math.max(14,S*0.8),0,6.284); ctx.stroke(); ctx.restore(); }
@@ -8503,7 +8503,12 @@ function layout(){
   canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
   canvas.style.height=H+'px'; ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-function toNear(q,r){ var n=nearCopy(q,r,viewQ,viewR); return toScreen(n[0],n[1]); }   // the copy of a cell that is closest to the view, for a wrapping map
+/* The cell in the middle of the screen. Dragging and zooming only move panX/panY, which are never folded back into viewQ/viewR, so after
+   a long drag (or zooming in around the mouse, 15 Dec) the anchor cell can be far off screen. Everything that asks "which part of the map
+   is in view" must start from this cell, not from the anchor: drawing from the anchor left part of the map blank, worse when zoomed in. */
+function viewMid(){ return fromScreen(W/2,H/2); }
+function nearView(q,r){ var m=viewMid(); return nearCopy(q,r,m[0],m[1]); }
+function toNear(q,r){ var n=nearView(q,r); return toScreen(n[0],n[1]); }   // the copy of a cell that is closest to the view, for a wrapping map
 function hexPx(q,r){ return [S*Math.sqrt(3)*(q+r/2), S*1.5*r]; }
 function toScreen(q,r){ var a=hexPx(q,r),b=hexPx(viewQ,viewR); return [W/2+a[0]-b[0]+panX, H/2+a[1]-b[1]+panY]; }
 function fromScreen(x,y){ var b=hexPx(viewQ,viewR),px=x-W/2+b[0]-panX,py=y-H/2+b[1]-panY; return cubeRound((Math.sqrt(3)/3*px-py/3)/S,(2/3*py)/S); }
@@ -9319,8 +9324,9 @@ function draw(){
   var glowOn=!!(coach.target && coach.target.glow && now<coach.target.until);   // the coach lighting up every cell you can take
   var egv=egyptView(); egQ.length=0; egWaterQ.length=0;
   var edgeQ={}, realmQ={}, doEdges=S>=4, frostQ=[], frost=frostOn()&&S>=12, beauQ=[], xmasQ=[], xmas=xmasOn()&&S>=10;   // (xmasQ: the CHRISTMAS LAYER)
+  var mid0=viewMid();                                // start from the cell in the middle of the screen (see viewMid)
   for(var dr=-rows;dr<=rows;dr++) for(var dq=-cols;dq<=cols;dq++){
-    var q=viewQ+dq-Math.round(dr/2), r=viewR+dr, p=toScreen(q,r);
+    var q=mid0[0]+dq-Math.round(dr/2), r=mid0[1]+dr, p=toScreen(q,r);
     if(p[0]<-S||p[0]>W+S||p[1]<-S||p[1]>H+S) continue;
     var c=cellOf(q,r), vl=veilOf(key(q,r),now);
     if(vl) c={o:vl.o,w:vl.w||0,k:vl.k||null,l:vl.l||0,g:vl.g||0,d:0,q:q,r:r,t:c.t};    // as it was until its animation arrives
@@ -11110,7 +11116,7 @@ function startFling(){
 var glideRaf=0;
 function glideTo(q,r){
   stopFling(); cancelAnimationFrame(glideRaf);
-  var nc=nearCopy(q,r,viewQ,viewR), P=toScreen(nc[0],nc[1]), dx=W/2-P[0], dy=H/2+viewOffY()-P[1];
+  var nc=nearView(q,r), P=toScreen(nc[0],nc[1]), dx=W/2-P[0], dy=H/2+viewOffY()-P[1];
   if(REDUCE || Math.hypot(dx,dy)>Math.max(W,H)*3){ centreOn(nc[0],nc[1]); draw(); return; }
   var x0=panX, y0=panY, t0=performance.now(), D=420;
   (function step(t){
@@ -12236,9 +12242,9 @@ document.getElementById('kit-btn').addEventListener('click',openKit);
 function castleOf(pid){                                // the castle of theirs nearest the view (or their keep if none stands)
   var best=null, bd=Infinity, p=G.players[pid];
   for(var k in G.cells){ var c=G.cells[k]; if(c.o!==pid||c.k!==CASTLE||isRuin(c)) continue;
-    var a=k.split('_'), nc=nearCopy(parseInt(a[0],10),parseInt(a[1],10),viewQ,viewR), d=Math.abs(nc[0]-viewQ)+Math.abs(nc[1]-viewR);
+    var a=k.split('_'), nc=nearView(parseInt(a[0],10),parseInt(a[1],10)), vm=viewMid(), d=Math.abs(nc[0]-vm[0])+Math.abs(nc[1]-vm[1]);
     if(d<bd){ bd=d; best=nc; } }
-  if(!best && p) best=nearCopy(p.q,p.r,viewQ,viewR);
+  if(!best && p) best=nearView(p.q,p.r);
   return best;
 }
 document.getElementById('claims-chart').addEventListener('click',function(e){
@@ -14046,7 +14052,7 @@ function drawCaravans(now,amb){
   list.forEach(function(id){
     var c=G.caravans[id]; if(!c||c.got||c.end||t>=c.eta||t<c.t) return;
     var k=(t-c.t)/(c.eta-c.t);
-    var A=nearCopy(c.fq,c.fr,viewQ,viewR), B=nearCopy(c.tq,c.tr,A[0],A[1]);
+    var A=nearView(c.fq,c.fr), B=nearCopy(c.tq,c.tr,A[0],A[1]);
     var q=A[0]+(B[0]-A[0])*k, r=A[1]+(B[1]-A[1])*k, P=toScreen(q,r);
     if(P[0]<-S*2||P[0]>W+S*2||P[1]<-S*2||P[1]>H+S*2) return;
     var PB=toScreen(B[0],B[1]), face=PB[0]>=P[0]?1:-1;
@@ -14105,7 +14111,7 @@ document.getElementById('m-treb').addEventListener('click',function(){
   var list=myTrebCells().filter(function(x){ return x.ready>0; });
   if(!list.length) return nope('Every trebuchet of yours has thrown this reload. The next is ready in <b>'+(function(){ var n=0; for(var k in G.cells){ var c=G.cells[k]; if(c.o===ME&&c.tb>0){ var t=trebNext(c); if(t&&(!n||t<n)) n=t; } } return n?hoursLeft(n):'a while'; })()+'</b>.');
   trebScan=(trebScan+1)%list.length;
-  var at=list[trebScan], nc=nearCopy(at.q,at.r,viewQ,viewR);
+  var at=list[trebScan], nc=nearView(at.q,at.r);
   centreOn(nc[0],nc[1]); draw();
   openCellMenu({q:at.q,r:at.r});
   try{ showMapArea({behavior:'smooth',block:'center'}); }catch(x){}
@@ -14331,7 +14337,7 @@ function coachShow(how){                             // how: false = asked for i
     }
     if(!auto && !mapInView()) showMapArea({behavior:'smooth',block:'center'});
     if(auto && !mapInView()) return;
-    var nc=nearCopy(p.target[0],p.target[1],viewQ,viewR), sp=toScreen(nc[0],nc[1]);
+    var nc=nearView(p.target[0],p.target[1]), sp=toScreen(nc[0],nc[1]);
     if(sp[0]<S*1.5 || sp[0]>W-S*1.5 || sp[1]<S*2.2 || sp[1]>H-S*1.5){ centreOn(nc[0],nc[1]); }
     coach.target={q:wrapQ(p.target[0]), r:wrapR(p.target[1]), glow:!!p.glow, label:p.label||'Not sure? Try here', until:clock()+15};
     coach.following=true;
