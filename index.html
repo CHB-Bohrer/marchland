@@ -7276,6 +7276,11 @@ function placeCellMenu(){
   var bw=box.offsetWidth||250, bh=box.offsetHeight||120, gap=Math.max(20,S*0.95+8);
   var x=Math.max(14,Math.min(W-bw-14,P[0]-bw/2));
   var above=P[1]-gap-bh, y=above>=14?above:Math.max(14,Math.min(H-bh-14,P[1]+gap));   // flips below the square near the top edge
+  if(above<14 && P[1]+gap+bh>H-14 && W>=bw*2+gap*2+28){   // a long menu that fits neither above nor below would sit on the square itself (and hide the band on it): put it beside the square
+    var rx=P[0]+gap, lx=P[0]-gap-bw;
+    x=(rx+bw<=W-14 && (P[0]<=W/2 || lx<14))?rx:lx; x=Math.max(14,Math.min(W-bw-14,x));
+    y=Math.max(14,Math.min(H-bh-14,P[1]-bh/2));
+  }
   var pos=Math.round(x)+'px,'+Math.round(y)+'px';
   if(pos!==menuPos){ box.style.transform='translate('+pos+')'; menuPos=pos; }
 }
