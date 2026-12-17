@@ -13386,7 +13386,7 @@ function showNotice(){
   return true;
 }
 /* The Marchland Saga cartoon: announced once per player, after the rules notice (if they still owe one). */
-var SAGA_ID='saga6', SAGA_FROM=new Date(2026,11,24).getTime();   // the Christmas film pops up from Christmas Eve (each player's own clock)
+var SAGA_ID='saga6', SAGA_FROM=0;   // the Christmas film pops up for every player once, right away
 function sagaSeen(){
   var pl=me();
   if(pl && pl.notes && pl.notes[SAGA_ID]) return true;
