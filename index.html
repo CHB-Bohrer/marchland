@@ -880,6 +880,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
         <div class="stat plague-stat hide" id="s-plague" role="button" tabindex="0" title="Squares sick with the plague across all of Marchland (sickness still hiding is not counted). Tap for the plague view."><span class="k">&#9763; Plague</span><span class="v" id="v-plague">0</span><span class="u" id="u-plague">sick squares</span></div>
       </div>
       <div class="bless-note hide" id="bless-note">&#10022; <b>The gods&rsquo; blessing is on you.</b> Your land yields <b>double</b> while you hold fewer than 100 squares.</div>
+      <div class="bless-note hide" id="gift-note">&#127873; <b>A Christmas gift from Bohrer and the gods:</b> every harvest is <b>double</b> until Christmas is over, and the plague spreads no more.</div>
 
       <aside id="holdings" class="holdings hide" aria-label="Your holdings"><button type="button" class="hd-x" id="holdings-x" aria-label="Hide your holdings" title="Hide">&times;</button><h3>Your holdings</h3><div id="holdings-b"></div></aside>
       <button type="button" id="holdings-open" class="sc-btn holdings-open hide" title="Show what you hold">&#9873; Your holdings</button>
@@ -3760,6 +3761,28 @@ function settleCoalSay(){
   }).catch(function(){}).then(function(){ coalSay=false; });
   return true;
 }
+/* ── a Christmas gift from Bohrer and the gods (17 Dec) ──  Once (fixes/gift1 = {t}): a chat line from The gods and the
+   'dec17-gift' scroll. From t until Christmas Day is over (GIFT_END) everything the land yields is doubled for everyone
+   (giftMul, in ratesFor; on top of the blessing). And from t the plague spreads no more (pestHalted): no square catches it
+   (infectCell: neighbours, sick bands, caravans, outbreaks) and no band picks it up from a sick square (sickFrom).
+   Sickness already caught, hidden or showing, runs its course, can still be cured, and a band already sick stays sick. */
+var GIFT_END=Date.UTC(2026,11,26,5,0,0), giftSay=false;   // midnight at the end of Christmas Day, US Eastern time
+function gift(){ return (G&&G.fixes&&G.fixes.gift1)||null; }
+function giftMul(at){ var g=gift(); at=at||Date.now(); return (g&&at>=g.t&&at<GIFT_END)?2:1; }
+function pestHalted(at){ var g=gift(); at=at||Date.now(); return !!(g&&at>=g.t); }
+function settleGiftSay(){
+  if(!online||giftSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.gift1)) return false;
+  if(!Object.keys(G.cells).length||!Object.keys(G.players).length) return false;   // an empty board is a loading glitch
+  if(Date.now()>=GIFT_END) return false;
+  var now=Date.now(), rec0={t:now}; giftSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/gift1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.gift1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.gift1=rec0; bumpRev().then(ok,fail);
+    plagueChat('A CHRISTMAS GIFT FROM BOHRER AND THE GODS! Until Christmas Day is done, every field, forest, quarry and mine in Marchland gives a DOUBLE harvest. And the plague is stopped: from this day it spreads no more. Sickness already caught will run its course, so keep sending your priests. Merry Christmas, all of Marchland!',now,'gift1');
+  }).catch(function(){}).then(function(){ giftSay=false; });
+  return true;
+}
 /* coal on a square: a heap of black lumps on the ground, sooty dust, and lumps tumbling out of the sky, each square on its own beat */
 function drawCoal(now){
   var Q=coalQ; coalQ=[]; if(!Q.length) return;
@@ -4337,6 +4360,7 @@ function ratesFor(pid,at){
     var tm=turkeyMul(pid,at);                          // a turkey swarm eats every grain the land brings in
     var bm=blessMul(pid,at);                           // the gods' blessing doubles the land's yield
     var bf=1+BEAUTY_BONUS*beautyOf(c);                 // a beautified square yields a very little more (see BEAUTY)
+    bf*=giftMul(at);                                   // (17 Dec) the Christmas gift: double harvests until Christmas is over
     if(y) out[y.r]+=y.n*pm*bm*bf*(y.r==='grain'?tm:1);
     if(c.k===CASTLE && !isRuin(c)) out.grain+=2*pm*tm*bm*bf;
   }
@@ -4553,14 +4577,15 @@ function recovering(c,at){ at=at||Date.now(); return !!(c&&c.pr&&c.pr>at&&!(c.pz
 function bandSick(c,at){ return !!(c&&c.b>0&&c.bp&&c.bp>(at||Date.now())); }
 function bandSickShown(c,at){ at=at||Date.now(); return bandSick(c,at)&&!(c.bi>at); }
 function sickFrom(c,at){ at=at||Date.now(); if(!c) return null; var bp=0, bi=0;   // what a band leaving this square carries
-  if(carrier(c,at)){ bp=c.pz; bi=c.pi||0; }
+  if(carrier(c,at)&&!pestHalted(at)){ bp=c.pz; bi=c.pi||0; }   // (17 Dec) since the Christmas gift a sick square gives its sickness to no band
   if(c.bp>at&&c.bp>bp){ bp=c.bp; bi=c.bi||0; }
   return bp?{bp:bp,bi:bi}:null; }
 function sickOnto(c,sk,at){ at=at||Date.now(); if(!sk||!(sk.bp>at)) return;   // a sick man joining a band makes the whole band sick; it shows as soon as either would
   var was=c.bp>at, bi=was?Math.min(c.bi>at?c.bi:0, sk.bi>at?sk.bi:0):(sk.bi>at?sk.bi:0);
   if(!was||sk.bp>c.bp) c.bp=sk.bp;
   if(bi>at) c.bi=bi; else delete c.bi; }
-function infectCell(c,at){ if(isChurch(c)) return; at=at||Date.now(); c.pi=at+PEST_HIDE_MS; c.pz=c.pi+PEST_MS; c.pr=c.pz+PEST_REST_MS; }
+function infectCell(c,at){ if(isChurch(c)) return; at=at||Date.now(); if(pestHalted(at)) return;   // (17 Dec) the Christmas gift: the plague spreads no more
+  c.pi=at+PEST_HIDE_MS; c.pz=c.pi+PEST_MS; c.pr=c.pz+PEST_REST_MS; }
 function isChurch(c){ return !!(c&&c.ch&&c.o&&c.ch.o===c.o); }
 function churchReady(c){ return isChurch(c)&&!(c.ch.f>Date.now()); }
 function myChurchKeys(pid){ var o=[]; for(var k in G.cells){ var c=G.cells[k]; if(c.o===pid&&isChurch(c)) o.push(k); } return o; }
@@ -4870,7 +4895,7 @@ function pestTick(n){
     P.lost=P.lost||{}; P.lost[own]=P.lost[own]||{}; P.lost[own][k]=T; patch['pest/lost/'+own+'/'+k]=T;
   });
 
-  carriers.forEach(function(k){
+  if(!pestHalted(T)) carriers.forEach(function(k){   // (17 Dec) since the Christmas gift no neighbour catches it
     var c=G.cells[k], a=pkey(k);
     for(i=0;i<6;i++){
       var nk=key(a[0]+AX[i][0],a[1]+AX[i][1]), nc=G.cells[nk]; if(!nc||!nc.o||building(nc)||carrier(nc,T)||recovering(nc,T)||burning(nc,T)||fresh[nk]) continue;
@@ -10841,6 +10866,7 @@ function render(){
     settleDecreeSay();
     settleBeautySay();
     settleCoalSay();
+    settleGiftSay();
     settleTowerSick();
     settleCaravansOut();
     settleMoveRafael();
@@ -10873,6 +10899,7 @@ function render(){
   var owed=owedBy(pl);
   document.getElementById('v-march').textContent=pl.squares;
   var bn=document.getElementById('bless-note'); if(bn) bn.classList.toggle('hide',!blessed(ME));
+  var gn=document.getElementById('gift-note'); if(gn) gn.classList.toggle('hide',giftMul()<2);
   document.getElementById('u-march').textContent= owed ? owed+' owed from next claim' : 'squares';
   document.getElementById('s-march').classList.toggle('warn',owed>0);
   document.getElementById('u-grain').textContent=(R.net>=0?'+':'')+fmtRate(R.net)+' / tick';
@@ -13097,6 +13124,11 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec17-gift', eyebrow:'A Christmas gift', title:'&#127873; A gift from Bohrer and the gods', when:function(){ return !!gift() && Date.now()<GIFT_END; },
+   html:'<p><b>Bohrer and the gods have a Christmas gift for every lord and lady of Marchland.</b></p>'
+     +'<p><b>Double harvests.</b> Until Christmas Day is over, every field, forest, quarry and mine gives <b>twice</b> what it did. Grain, timber, stone and iron all come in double.</p>'
+     +'<p><b>The plague is stopped.</b> From this day it spreads no more: no square catches it from its neighbours, from sick bands or from caravans. Sickness already caught will run its course, so keep sending your priests to the sick land.</p>'
+     +'<p>Merry Christmas, all of Marchland!</p>', go:'Thank you, Bohrer!'},
   {id:'dec15-coal', eyebrow:'Word from the gods', title:'&#9935; Coal rains on Davide&rsquo;s land', when:function(){ return !!coal(); },
    html:'<p><b>The gods do not like the word &ldquo;farted&rdquo;.</b> Davide spoke it, and the heavens have answered.</p>'
      +'<p><b>The punishment.</b> For <b>two days</b>, lumps of coal rain down on every square Davide holds, and black heaps of it lie across his land for all to see.</p>'
