@@ -7,6 +7,8 @@ const JT_O={w:45,female:true,skin:'#f0c8b0',skinSh:'#c0907a',hair:'#7a4428',hair
 const STATUE_O={w:50,sw:112,skin:'#e8c25a',skinSh:'#a8802a',hair:'#d8a83a',hairSh:'#9a7020',hairHi:'#fff0a0',eye:'#6a4a10',eyeHi:'#c8a040',cloth:'#d8b048',clothSh:'#9a7428',trim:'#f0d070',style:'statue',shade:1,brow:'#8a6018',blank:true,warts:[]};
 const PIETRO_O={w:48,skin:'#e8b48e',skinSh:'#b87a5a',hair:'#3a2414',hairSh:'#22140a',hairHi:'#6a4a2a',eye:'#4a2a14',eyeHi:'#a07040',cloth:'#3a6a3a',clothSh:'#22401e',trim:'#c8a060',style:'pietro',shade:1};
 const ELISA_O={w:45,female:true,skin:'#f2cdb4',skinSh:'#c4947a',hair:'#c89048',hairSh:'#8a5a24',hairHi:'#f0c878',eye:'#3a6a8a',eyeHi:'#a0d0e8',cloth:'#2a4a7a',clothSh:'#18304e',trim:'#e8d8b0',cloak:'#7a1a2a',style:'elisa',shade:-1};
+const DAVIDE_O={w:47,skin:'#d8a47c',skinSh:'#a8744e',hair:'#1a1410',hairSh:'#0a0806',hairHi:'#5a4a3a',eye:'#3a2a12',eyeHi:'#a88a50',cloth:'#2f5a3a',clothSh:'#1a3a22',cloak:'#3a2a1e',trim:'#c8b890',style:'davide',shade:-1,brow:'#0a0604',
+  wart:'#8a744a',wartSh:'#5e4c2e',warts:[[-30,28,5],[30,22,4.6],[-14,-20,4],[22,-30,3.6],[-40,6,3.8],[38,46,4]]};
 const MARIO_O={w:48,skin:'#e8b896',skinSh:'#b8805e',hair:'#2a1a10',hairSh:'#1a0e06',hairHi:'#5a3a20',eye:'#3a2a1a',eyeHi:'#9a7a50',cloth:'#2a5aa0',clothSh:'#1a3a70',trim:'#f0e0a0',style:'mario',shade:1};
 function hexPts(cx,cy,r){let s='';for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);s+=(cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)+' '}return s}
 function hash(a,b,c){const x=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return x-Math.floor(x)}
@@ -123,7 +125,7 @@ function buildMap(owned,world){            // owned: [[q,r,isCastle]]
   [[-120,'#c01830'],[-70,'#2a5ac0'],[80,'#e8c050'],[130,'#1a8a4a'],[20,'#7a2a8a']].forEach(([dx,c],i)=>gift(C,tx+dx,ty+20+i%2*10,40+i%3*10,c,i%2?'#f4f0e0':'#f0d070'));
   // villagers trimming the castle: Pietro and Elisa with a garland between them, Mario with a lantern
   P.vil=[];
-  [[PIETRO_O,740,420,.42],[ELISA_O,1170,420,.42],[MARIO_O,90,440,.38]].forEach(([o,x,y,s],i)=>{const v=character(C,o);v.pose(x,y,s);v.set(i===2?'laugh':'smug');P.vil.push(v)});
+  [[PIETRO_O,740,420,.42],[ELISA_O,1170,420,.42],[DAVIDE_O,90,440,.38]].forEach(([o,x,y,s],i)=>{const v=character(C,o);v.pose(x,y,s);v.set(i===2?'laugh':'smug');P.vil.push(v)});
   garland(C,780,470,1130,470,60,14);
   // the king, walking out of his doors
   P.king=character(C,KING_O);P.king.g.style.display='none';
@@ -155,7 +157,7 @@ function url0(id){const d=document.querySelector('defs');if(!document.getElement
   el('path',{d:'M560,40 L1520,40 L1520,90 L560,90Z',fill:'#4a2a3a',stroke:LINE,'stroke-width':3},S);
   P.slab=el('g',{},S);el('path',{d:'M550,46 Q700,-30 860,10 Q1000,-40 1140,14 Q1300,-30 1530,40 L1530,50 L550,50Z',fill:'#f4f8ff',stroke:'#9ab0c8','stroke-width':2},P.slab);
   for(let i=0;i<9;i++)el('path',{d:`M${600+i*100},50 l8,${20+hash(i,1,6)*24} l8,${-20-hash(i,1,6)*24}Z`,fill:'#dff0ff',stroke:'#9ab0c8','stroke-width':1},S);   // icicles
-  el('rect',{x:870,y:200,width:120,height:180,rx:60,fill:'#ffc860',stroke:LINE,'stroke-width':3},S);
+  el('rect',{x:862,y:192,width:136,height:196,rx:68,fill:'#2a1a10',stroke:LINE,'stroke-width':3},S);el('rect',{x:870,y:200,width:120,height:180,rx:60,fill:'#ffc860'},S);el('path',{d:'M930,200 L930,380 M870,290 L990,290',stroke:'#2a1a10','stroke-width':5},S);snowCap(S,860,388,140,8);garland(S,860,196,1000,196,26,10);
   el('path',{d:'M-800,580 Q640,560 2080,580 L2080,1100 L-800,1100Z',fill:'#e8eef8',stroke:'#a8b8d0','stroke-width':2},S);
   // the statue of Sir Charlton (left over from the Jubilee) in a Christmas hat
   el('path',{d:'M180,520 L460,520 L450,550 L190,550Z',fill:'#e8e0d0',stroke:LINE,'stroke-width':3},S);
@@ -211,7 +213,7 @@ function buildGifts(){
   // the king, by the sleigh
   P.kingG=character(G,KINGB_O);P.kingG.pose(1165,300,.78);
   // Mario's present: a box in the shape of a 67
-  P.box67=el('g',{style:'display:none'},G);
+  P.box67=el('g',{style:'display:none'});
   T(P.box67,0,0,'67',Object.assign({'font-size':150,fill:'#2a5ac0',stroke:LINE,'stroke-width':5},CIN));
   el('path',{d:'M-74,-60 L74,-60',stroke:'#f0d070','stroke-width':12},P.box67);el('path',{d:'M0,-60 q-26,-26 -26,0 q0,8 26,0 q26,-26 26,0 q0,8 -26,0',fill:'#f0d070',stroke:LINE,'stroke-width':2},P.box67);
   const tg=el('g',{transform:'translate(0 -100) rotate(-6)'},P.box67);el('rect',{x:-60,y:-24,width:120,height:32,rx:6,fill:'#f8efd8',stroke:'#8a6a3a','stroke-width':2},tg);T(tg,0,-1,'Mario',Object.assign({'font-size':22,fill:'#3a2210'},COR));
@@ -234,8 +236,8 @@ function buildGifts(){
   [[CHARLTON_O,180,380,.5,1],[JT_O,380,370,.5,0],[PIETRO_O,900,370,.5,0],[ELISA_O,1100,370,.5,0]].forEach(([o,x,y,s,w])=>{const c=character(F,o);c.pose(x,y,s);if(w)c.warts(1);c.set('laugh');P.fGuests.push(c)});
   P.kingF=character(F,KINGB_O);P.kingF.pose(640,330,.62);
   // goblets, raised
-  P.goblets=[];[[250,500],[445,490],[640,380],[835,490],[1035,490]].forEach(([x,y],i)=>{const g=el('g',{},F);el('path',{d:'M-18,-40 L18,-40 Q16,-6 0,0 Q-16,-6 -18,-40Z',fill:'#e8c050',stroke:LINE,'stroke-width':2.5},g);el('path',{d:'M-15,-36 L15,-36 Q14,-26 0,-24 Q-14,-26 -15,-36Z',fill:'#8a1020'},g);el('path',{d:'M0,0 L0,24 M-12,26 L12,26',stroke:LINE,'stroke-width':4},g);
-    el('ellipse',{cx:0,cy:30,rx:13,ry:11,fill:i===2?KING_O.skin:'#e8b896',stroke:LINE,'stroke-width':2},g);P.goblets.push({g,x,y:y+(i===2?-60:0),k:i})});
+  P.goblets=[];[[230,474],[520,474],[762,474],[872,474],[1240,474]].forEach(([x,y],i)=>{const g=el('g',{},F);el('path',{d:'M-18,-40 L18,-40 Q16,-6 0,0 Q-16,-6 -18,-40Z',fill:'#e8c050',stroke:LINE,'stroke-width':2.5},g);el('path',{d:'M-15,-36 L15,-36 Q14,-26 0,-24 Q-14,-26 -15,-36Z',fill:'#8a1020'},g);el('path',{d:'M0,0 L0,24 M-12,26 L12,26',stroke:LINE,'stroke-width':4},g);
+    P.goblets.push({g,x,y,k:i})});
   // the table, piled high
   el('rect',{x:-200,y:500,width:1680,height:300,fill:'#f0e8d8',stroke:LINE,'stroke-width':3},F);
   for(let i=0;i<22;i++)el('path',{d:`M${-200+i*80},500 Q${-160+i*80},540 ${-120+i*80},500`,fill:'none',stroke:'#c8b898','stroke-width':3},F);
@@ -245,6 +247,7 @@ function buildGifts(){
   food(980,g=>{for(let i=0;i<7;i++)el('circle',{cx:-40+i*13,cy:-14-(i%2)*14,r:16,fill:['#d84a2a','#e8c050','#7a3a8a'][i%3],stroke:LINE,'stroke-width':2},g)});
   [[460,480],[820,480],[100,480],[1180,480]].forEach(([x,y],i)=>{el('rect',{x:x-6,y:y-50,width:12,height:50,fill:'#f4ecd8',stroke:LINE,'stroke-width':1.5},F)});
   P.fCandles=[[460,430],[820,430],[100,430],[1180,430]];
+  P.goblets.forEach(o=>F.appendChild(o.g));
 })();
 
 /* ================= THE CARD ================= */
@@ -275,10 +278,18 @@ function buildGifts(){
 (function(){
   const U=$('ui');$('over').insertBefore(U,$('bars'));
   P.title=el('g',{opacity:0},U);
-  el('rect',{x:240,y:250,width:800,height:220,rx:20,fill:'#000',opacity:.45,filter:'url(#ob10)'},P.title);
-  T(P.title,640,330,'A Very',Object.assign({'font-size':48,fill:'#f4ead0',style:'filter:drop-shadow(0 2px 6px #000)'},COR));
-  T(P.title,640,410,'HANDSOME CHRISTMAS',Object.assign({'font-size':66,'letter-spacing':6,fill:'#ffe08a',style:'filter:drop-shadow(0 0 16px rgba(255,190,60,.7)) drop-shadow(0 2px 6px #000)'},CIN));
-  T(P.title,640,450,'a tale of Marchland',Object.assign({'font-size':26,fill:'#d8c8a0',style:'filter:drop-shadow(0 2px 6px #000)'},COR));
+  el('rect',{x:0,y:220,width:1280,height:280,fill:grad('tBand',[[0,'#000',0],[.3,'#060a16',.82],[.7,'#060a16',.82],[1,'#000',0]],true,{x1:0,y1:0,x2:0,y2:1})},P.title);
+  T(P.title,640,300,'MARCHLAND PRESENTS',Object.assign({'font-size':18,'letter-spacing':12,fill:'#cdb98a'},CIN));
+  el('rect',{x:470,y:318,width:340,height:1.5,fill:'#c9a14e'},P.title);
+  T(P.title,640,376,'A Very Handsome',Object.assign({'font-size':58,fill:'#f4ead0',style:'filter:drop-shadow(0 2px 6px #000)'},COR));
+  T(P.title,640,446,'CHRISTMAS',Object.assign({'font-size':72,'letter-spacing':22,fill:'#ffe08a',style:'filter:drop-shadow(0 0 14px rgba(255,190,60,.55)) drop-shadow(0 2px 6px #000)'},CIN));
+  el('rect',{x:470,y:468,width:340,height:1.5,fill:'#c9a14e'},P.title);
+  // the closing credits, over the card
+  P.credits=el('g',{opacity:0},U);
+  el('rect',{x:0,y:200,width:1280,height:330,fill:grad('cBand',[[0,'#000',0],[.25,'#040816',.75],[.75,'#040816',.75],[1,'#000',0]],true,{x1:0,y1:0,x2:0,y2:1})},P.credits);
+  [['STARRING','King Bohrer as himself'],['WITH','Sir Charlton  ·  JT  ·  Pietro  ·  Elisa  ·  Davide'],['MUSIC','Deck the Halls  ·  Good King Wenceslas  ·  We Wish You a Merry Christmas']].forEach(([a,b],i)=>{
+    T(P.credits,640,250+i*70,a,Object.assign({'font-size':15,'letter-spacing':8,fill:'#c9a14e'},CIN));T(P.credits,640,280+i*70,b,Object.assign({'font-size':27,fill:'#f4ead0',style:'filter:drop-shadow(0 2px 4px #000)'},COR))});
+  T(P.credits,640,490,'MERRY CHRISTMAS FROM MARCHLAND',Object.assign({'font-size':20,'letter-spacing':5,fill:'#ffe08a'},CIN));
   P.tag=el('g',{opacity:0},U);
   el('rect',{x:70,y:470,width:520,height:120,rx:10,fill:'#000',opacity:.5,filter:'url(#ob10)'},P.tag);
   el('text',Object.assign({x:90,y:528,'font-size':54,'letter-spacing':8,fill:'#ffe9b0',style:'filter:drop-shadow(0 2px 8px #000)'},CIN),P.tag).textContent='KING BOHRER';

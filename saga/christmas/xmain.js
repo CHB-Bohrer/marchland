@@ -13,7 +13,6 @@ const LINES=[
  [46.2,'j','Darling… why don’t <i>you</i> look like that?','j1',1.98],
  [48.8,'c','Bah. Humbug.','c1',1.39],
  [51.5,'k','A gift, for every subject in the realm.','k2',2.66],
- [59.8,'k','Even Mario.','k3',1.18],
  [62.8,'k','Merry Christmas, Marchland.','k4',2.1],
  [65.8,'k','May your marches be long, and your harvests be double.','k5',3.52],
  [72.0,'h','Merry Christmas to all!','h7',2.0]];
@@ -61,7 +60,7 @@ function courtFrame(t){
   if(kOn){const [x,y,s]=kingWalk(t);P.king.pose(x,y,s);
     let e='smug',lx=0,ly=0;if(t>=33.4&&t<35){e='smug';lx=8;ly=-8}else if(t>=35)e='charm';
     act(P.king,t,'k',e,lx,ly,Math.sin(t*1.3)*2,0)}
-  const awe=t>=25.5;P.vil.forEach((v,i)=>{act(v,t,null,awe?(t>=T_STAR?'laugh':'fear'):(i===2?'laugh':'smug'),awe?(i===1?8:-8):0,awe?-2:0,Math.sin(t*1.1+i)*2,i+1)});
+  const awe=t>=25.5;P.vil.forEach((v,i)=>{act(v,t,null,awe?(t>=T_STAR?'laugh':'fear'):'smug',awe?(i===1?8:-8):0,awe?-2:0,Math.sin(t*1.1+i)*2,i+1)});
   const lit=t>=T_STAR;P.star.setAttribute('fill',lit?'#fff0a0':(t>20.2&&t<20.9&&Math.sin(t*40)>0?'#a89a70':'#7a7058'));
   P.starGlow.setAttribute('opacity',lit?(.8+.2*Math.sin(t*4)).toFixed(2):0);
   P.treeLights.forEach((l,i)=>{const on=t>=T_STAR+.2+i*.022;l.e.setAttribute('fill',on?l.c:'#2a6a34')});
@@ -89,23 +88,25 @@ function giftsFrame(t){
   P.gifts.forEach((o,i)=>{const u=seg(t,o.at,o.at+.5);if(u<=0){o.g.style.display='none';return}o.g.style.display='';
     const e=1-Math.pow(1-u,2),x=lerp(190,o.x,e),y=lerp(300,o.y,e)-Math.sin(u*Math.PI)*160,r=(1-u)*360;
     o.g.setAttribute('transform',`translate(${x} ${y}) rotate(${r}) scale(${lerp(.4,1,e)})`)});
-  const b=seg(t,T_67,T_67+.4);P.box67.style.display=t>=T_67?'':'none';
-  if(t>=T_67){const sq=1+.15*Math.exp(-(t-T_67-.4)*7)*Math.cos((t-T_67-.4)*28)*(b>=1?1:0);P.box67.setAttribute('transform',`translate(640 ${lerp(-200,262,b*b)}) scale(${2-sq} ${sq})`)}
-  act(P.kingG,t,'k',t>=60.9?'laugh':'charm',t>=59.3?-8:-6,0,Math.sin(t*1.1)*2,2);
+  const b=0;
+  if(false){const sq=1+.15*Math.exp(-(t-T_67-.4)*7)*Math.cos((t-T_67-.4)*28)*(b>=1?1:0);P.box67.setAttribute('transform',`translate(640 ${lerp(-200,262,b*b)}) scale(${2-sq} ${sq})`)}
+  act(P.kingG,t,'k','charm',-6,0,Math.sin(t*1.1)*2,2);
 }
 function feastFrame(t){
   P.fGuests.forEach((c,i)=>act(c,t,null,'laugh',i<2?6:-6,-2,Math.sin(t*3+i)*3,i));
   act(P.kingF,t,'k',t>=69.3?'laugh':'charm',0,0,Math.sin(t*1.2)*2,5);
   const up=ease(seg(t,T_CHEER-.3,T_CHEER+.3));
-  P.goblets.forEach(o=>{const raise=o.k===2?Math.max(up,.6+.4*ease(seg(t,62.6,63.2))):up;o.g.setAttribute('transform',`translate(${o.x+(o.k===2?120:0)} ${o.y-raise*70+Math.sin(t*5+o.k)*3*up}) rotate(${Math.sin(t*4+o.k)*6*up})`)});
+  P.goblets.forEach(o=>{const c=t-T_CHEER,hop=c>0&&c<.7?Math.sin(c/.7*Math.PI)*14:0;o.g.setAttribute('transform',`translate(${o.x} ${o.y-hop}) rotate(${hop?Math.sin(c*20+o.k)*5:0})`)});
 }
 function cardFrame(t){
   P.cardT.setAttribute('opacity',seg(t,71.3,72.3).toFixed(2));P.cardT.setAttribute('transform',`translate(640 260) scale(${lerp(1.15,1,ease(seg(t,71.3,72.6)))}) translate(-640 -260)`);
   P.cardF.setAttribute('opacity',seg(t,73.6,74.4).toFixed(2));P.medal.setAttribute('opacity',seg(t,74.6,75.3).toFixed(2));
+  const out=1-seg(t,75.9,76.5);P.cardT.setAttribute('opacity',(seg(t,71.3,72.3)*out).toFixed(2));P.cardF.setAttribute('opacity',(seg(t,73.6,74.4)*out).toFixed(2));P.medal.setAttribute('opacity',(seg(t,74.6,75.3)*out).toFixed(2));
   P.cRays.setAttribute('transform',`rotate(${t*3} 640 330)`);P.kingM.blink(blinkAt(t,2));
 }
 function uiFrame(t){
-  P.title.setAttribute('opacity',(seg(t,5.0,5.8)*(1-seg(t,8.8,9.5))).toFixed(2));
+  P.title.setAttribute('opacity',(seg(t,4.6,5.6)*(1-seg(t,8.8,9.6))).toFixed(2));
+  P.credits.setAttribute('opacity',(seg(t,76.4,77.2)*(1-seg(t,78.6,79.6))).toFixed(2));
   const tg=seg(t,27.4,28.0)*(1-seg(t,30.8,31.3));P.tag.setAttribute('opacity',tg.toFixed(2));P.tag.setAttribute('transform',`translate(${(1-ease(seg(t,27.4,28.2)))*-40} 0)`);
 }
 
@@ -141,10 +142,11 @@ function drawFx(t,scene){
     if(t>=T_SLAB+.4&&t<T_SLAB+1.6){const a=1-(t-T_SLAB-.4)/1.2;for(let i=0;i<12;i++)puff(960+hash(i,1,61)*300,560+hash(i,2,61)*120-(1-a)*60,40+60*(1-a),.5*a,'240,246,255')}
     snow(t,120,.8)}
   if(scene==='gifts'){P.gifts.forEach((o,i)=>{if(t>=o.at+.5&&t<o.at+1.1){const u=(t-o.at-.5)/.6;twinkle(o.x,o.y-30,30*Math.sin(u*Math.PI),.9)}});
-    if(t>=T_67+.4&&t<T_67+1.2){const u=(t-T_67-.4)/.8;for(let i=0;i<8;i++)twinkle(640+Math.cos(i*.785)*u*160,212+Math.sin(i*.785)*u*120,16*(1-u),1-u)}}
+    if(false){const u=(t-T_67-.4)/.8;for(let i=0;i<8;i++)twinkle(640+Math.cos(i*.785)*u*160,212+Math.sin(i*.785)*u*120,16*(1-u),1-u)}}
   if(scene==='feast'){
     P.fWin.forEach(([x,y,w,h],wi)=>{fx.save();fx.beginPath();fx.moveTo(x+3,y+h-3);fx.lineTo(x+3,y+w/2);fx.quadraticCurveTo(x+w/2,y-w*.2,x+w-3,y+w/2);fx.lineTo(x+w-3,y+h-3);fx.closePath();fx.clip();fireworks(t,62,79,[x,y,w,h],9,wi+1);fx.restore()});
-    P.fCandles.forEach(([x,y],i)=>candle(x,y,t,i,1.2))}
+    P.fCandles.forEach(([x,y],i)=>candle(x,y,t,i,1.2));
+    const c=t-T_CHEER-.3;if(c>0&&c<.6)P.goblets.forEach(o=>twinkle(o.x,o.y-50,26*Math.sin(c/.6*Math.PI),.95))}
   if(scene==='card'){fxScreen();fireworks(t,71.2,80,[80,40,1120,420],16,9);snow(t,130,.8)}
 }
 function heart(x,y,s,a){fx.fillStyle=`rgba(255,90,130,${a})`;fx.beginPath();fx.moveTo(x,y+s);fx.bezierCurveTo(x-s*1.6,y,x-s*.8,y-s*1.2,x,y-s*.4);fx.bezierCurveTo(x+s*.8,y-s*1.2,x+s*1.6,y,x,y+s);fx.fill()}
@@ -156,7 +158,7 @@ function frame(t){
   CUR=t;
   let f=0;if(t<.6)f=1-seg(t,0,.6);
   CUTS.forEach(c=>{if(t>=c-.3&&t<c)f=seg(t,c-.3,c);else if(t>=c&&t<c+.4)f=1-seg(t,c,c+.4)});
-  if(t>=78.2)f=seg(t,78.2,79.8);
+  if(t>=78.8)f=seg(t,78.8,79.9);
   $('fade').setAttribute('opacity',f.toFixed(3));
   const flash=t>=T_STAR&&t<T_STAR+.5?(1-seg(t,T_STAR,T_STAR+.5))*.75:0;$('flash').setAttribute('opacity',flash.toFixed(3));
   const [S,k]=shotAt(t),ke=ease(k);
@@ -199,7 +201,6 @@ function scheduleAll(ctx,out,t0,clips,live){
   nb(T(T_CRACK),5000,.8,.25,.5,'highpass');nb(T(T_CRACK+.09),3500,1,.4,.25,'highpass');nb(T(T_JAW+.45),800,1,.15,.4,'lowpass');thump(T(T_JAW+.45),.3);
   nb(T(T_SLAB),600,1,.45,.25,'bandpass');thump(T(T_SLAB+.42),1);nb(T(T_SLAB+.42),400,.7,.6,.5,'lowpass');
   for(let i=0;i<30;i++){if(54.3+i*.36>59)break;tone(T(54.8+i*.36),1568*Math.pow(2,(i%5)/12),0,.3,.06)}
-  thump(T(T_67+.4),.8);ting(T(T_67+.42),.8);
   applause(T(T_CHEER),3,1.1);
   for(let k=0;k<9;k++)[1,2,3].forEach(w=>{const at=62+17*hash(k,w,31)+.35;if(at<70.8)pop(T(at),.35)});
   for(let k=0;k<16;k++){const at=71.2+8.8*hash(k,9,31)+.35;if(at<79.5)pop(T(at),.5)}
