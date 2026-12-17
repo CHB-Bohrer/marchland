@@ -2432,6 +2432,31 @@ function settlePietro(){
   }).catch(function(){}).then(function(){ pietroing=false; });
   return true;
 }
+/* ── King Bohrer's Christmas gift (17 Dec) ──  10 marches once to every player who still holds land, given with the
+   Christmas film (saga/christmas/). Paid once (fixes/xmas1, claimed with a conditional write), with a gods' chat line. */
+var XMAS_GIFT=10, xmasing=false;
+function settleXmasGift(){
+  if(!online||xmasing||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.xmas1)) return false;
+  if(!Object.keys(G.cells).length||!Object.keys(G.players).length) return false;
+  var has={};for(var k in G.cells){ var c=G.cells[k]; if(c&&c.o&&G.players[c.o]) has[c.o]=1; }
+  var pids=Object.keys(has); if(!pids.length) return false;
+  var now=Date.now(), base='/marchland/'+gameCode, rec0={n:XMAS_GIFT,pids:pids.length,t:now};
+  xmasing=true;
+  dbPutIf(base+'/fixes/xmas1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.xmas1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.xmas1=rec0;
+    var patch={}; G.grants=G.grants||{};
+    pids.forEach(function(pid){ var gid=q36(now)+'-'+pid, rec={pid:pid,n:XMAS_GIFT,why:'King Bohrer’s Christmas gift',by:'gods',t:now}; G.grants[gid]=rec; patch['grants/'+gid]=rec; });
+    plagueChat('A CHRISTMAS GIFT FROM KING BOHRER. Every lord and lady still holding land in Marchland receives '+XMAS_GIFT+' marches. Merry Christmas, Marchland! (Watch the king’s greeting under the 🎬 Saga button.)',now,'xmas1');
+    var others=pids.filter(function(pid){ return pid!==ME; });
+    if(has[ME]){ me().squares=(me().squares||0)+XMAS_GIFT; render(); pushMe(); }
+    return Promise.all(others.map(function(pid){ return dbGet(base+'/players/'+pid+'/squares').then(function(cur){
+      var next=(cur||0)+XMAS_GIFT; patch['players/'+pid+'/squares']=next; G.players[pid].squares=next; }); }))
+      .then(function(){ patch['rev']=now; myRev=now; return dbPatch(base,patch).then(ok,fail); }).catch(fail);
+  }).catch(function(){}).then(function(){ xmasing=false; });
+  return true;
+}
 /* ── GG's bug bounty (3 Dec) ──  GG reported the square menu's options overlapping each other on a phone: the options
    were flex items in a column with a capped height, so they were squeezed shorter than their text (fixed: .sc-opt never
    shrinks). Paid once by pid (fixes/gg1), announced by a gods' chat line plus the 'dec3-gg' scroll. */
@@ -10841,6 +10866,7 @@ function render(){
     settleChatter();
     settleMonkeyBounty();
     settleGGBounty();
+    settleXmasGift();
     settleDec6Bounties();
     settleIronGift();
     settleIronGift2();
