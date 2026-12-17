@@ -65,8 +65,9 @@ function buildMap(owned,world){            // owned: [[q,r,isCastle]]
   const DB='https://marchland-352fc-default-rtdb.firebaseio.com/marchland/OCT26/';
   const get=p=>fetch(DB+p+'.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
   Promise.all([get('cells'),get('players'),get('meta/world')]).then(([cells,players,w])=>{
-    if(players){const nm=Object.values(players).map(p=>p&&p.name).filter(n=>n&&!/bohrer/i.test(n));if(nm.length>=4)setGiftNames(nm)}
-    if(!cells)return;const owned=[];for(const key in cells){const c=cells[key];if(!c||!c.o)continue;const p=key.split('_');owned.push([+p[0],+p[1],c.k==='castle'])}
+    if(!cells)return;
+    if(players){const has={};for(const k in cells){const c=cells[k];if(c&&c.o)has[c.o]=1}   // only players still on the board: the knocked-out get no gift
+      const nm=Object.keys(players).filter(id=>has[id]).map(id=>players[id]&&players[id].name).filter(n=>n&&!/bohrer/i.test(n));if(nm.length>=4)setGiftNames(nm)}const owned=[];for(const key in cells){const c=cells[key];if(!c||!c.o)continue;const p=key.split('_');owned.push([+p[0],+p[1],c.k==='castle'])}
     if(owned.length<50)return;const rf=w&&w.rifts?(Array.isArray(w.rifts)?w.rifts:Object.keys(w.rifts).sort().map(k=>w.rifts[k])):[];
     const go=()=>{if(typeof CUR!=='undefined'&&CUR<10.5&&playing){setTimeout(go,1000);return}try{buildMap(owned,{rifts:rf})}catch(e){}};go()}).catch(()=>{});
 })();
@@ -176,14 +177,14 @@ function url0(id){const d=document.querySelector('defs');if(!document.getElement
 })();
 
 /* ================= A GIFT FOR EVERY SUBJECT ================= */
-let GIFT_NAMES=['Lady JT','Sir Charlton','Pietro','Elisa','Davide','Jack','GG','Fogo','Pudding','The Whole Fojo','Anna','Lina','Count Unidos'];
+let GIFT_NAMES=['Pietro','Pudding','The Keybler Elf','Sir Charlton','Ant','Emmett','Elisa','Stoofy','cutsort','Jenn','JT','GG','Davide','Kit','Monkey','Theo','The Whole Fojo','Young','Shay','Cuwucca','Lina','Count Unidos','Anna','franch','Honorable Carl','Soul Crusher'];   // everyone still holding land on 17 Dec 2026; the game's live board replaces it
 const GIFT_COLS=[['#c01830','#f0d070'],['#2a5ac0','#f4f0e0'],['#1a8a4a','#f0d070'],['#7a2a8a','#f0d070'],['#e8c050','#c01830'],['#e07020','#f4f0e0']];
 function setGiftNames(nm){nm=nm.filter(n=>!/^mario/i.test(n)).sort((a,b)=>a.localeCompare(b));GIFT_NAMES=nm;buildGifts()}
 function buildGifts(){
   const G=P.giftG;while(G.firstChild)G.removeChild(G.firstChild);
-  let names=GIFT_NAMES.slice();const max=18;if(names.length>max){names=names.slice(0,max-1);names.push('…and all of Marchland')}
-  const n=names.length,rows=n<=10?2:3,cols=Math.ceil(n/rows),W=Math.min(150,700/cols),RY=rows===2?[470,600]:[385,485,585];
-  P.gifts=names.map((nm,i)=>{const row=Math.floor(i/cols),ci=i%cols,rowN=Math.min(cols,n-row*cols),x=640-(rowN-1)*W/2+ci*W,y=RY[row];
+  let names=GIFT_NAMES.filter(n=>!/^mario/i.test(n)).sort((a,b)=>a.localeCompare(b));const max=32;if(names.length>max){names=names.slice(0,max-1);names.push('…and all of Marchland')}
+  const n=names.length,rows=n<=10?2:(n<=18?3:4),cols=Math.ceil(n/rows),W=Math.min(150,(rows===4?740:700)/cols),RY=rows===2?[470,600]:(rows===3?[385,485,585]:[385,465,545,625]),CX=rows===4?690:640;
+  P.gifts=names.map((nm,i)=>{const row=Math.floor(i/cols),ci=i%cols,rowN=Math.min(cols,n-row*cols),x=CX-(rowN-1)*W/2+ci*W,y=RY[row];
     const g=el('g',{style:'display:none'},G),[c,r]=GIFT_COLS[i%GIFT_COLS.length],s=Math.min(50,W*.42);
     gift(g,0,0,s,c,r);
     const tg=el('g',{transform:`translate(0 ${-s-6}) rotate(${(hash(i,1,12)-.5)*10})`},g);
@@ -208,7 +209,7 @@ function buildGifts(){
   [-90,60].forEach(x=>el('path',{d:`M${x},70 L${x},110`,stroke:'#c89a3a','stroke-width':7},sl));
   P.giftG=el('g',{},G);buildGifts();
   // the king, by the sleigh
-  P.kingG=character(G,KINGB_O);P.kingG.pose(1100,300,.78);
+  P.kingG=character(G,KINGB_O);P.kingG.pose(1165,300,.78);
   // Mario's present: a box in the shape of a 67
   P.box67=el('g',{style:'display:none'},G);
   T(P.box67,0,0,'67',Object.assign({'font-size':150,fill:'#2a5ac0',stroke:LINE,'stroke-width':5},CIN));
