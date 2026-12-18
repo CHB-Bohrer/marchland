@@ -694,6 +694,8 @@ html.phone .pdock .rail > button.hide{ display:none !important; }
 html.phone.pmap .cellmenu{ position:fixed; left:8px !important; right:8px; top:auto !important; bottom:calc(var(--pdock) + var(--cbh) + 8px); width:auto; max-width:none; transform:none !important; max-height:min(58dvh, calc(100dvh - var(--phud) - var(--pdock) - var(--cbh) - 28px)); overflow-y:auto; z-index:65; }
 html.phone.pmap .cellmenu.unfurl{ animation:slideup .24s ease-out both; } html.phone.pmap .cellmenu.unfurl::after{ animation:none; }
 html.phone.pmap .cellmenu .sc-opt{ min-height:48px; }
+html.phone.pmap .cellmenu{ overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+html.phone.pmap .cellmenu .sc-items{ max-height:none; overflow:visible; overscroll-behavior:auto; }   /* one scroller on the phone: a list scrolling inside a scrolling sheet left its last rows (Send a priest here) out of reach, the swipe just bounced */
 html.phone.pmap .caravan.onmap{ position:fixed; top:auto; max-height:calc(100dvh - var(--phud) - var(--pdock) - var(--cbh) - 24px) !important; bottom:calc(var(--pdock) + var(--cbh) + 8px); z-index:66; }
 html.phone.pmap .sc-pop.sheet{ bottom:calc(10px + var(--pdock) + var(--cbh)); }
 html.phone.pmap .why{ bottom:calc(var(--pdock) + var(--cbh) + 10px); }
@@ -7479,7 +7481,9 @@ function renderCellMenu(){
   menuSig=sig;
   var items=box.querySelector('.sc-items'), fi=[].slice.call(items.querySelectorAll('.sc-opt')).indexOf(document.activeElement);
   box.querySelector('.sc-title').innerHTML=title;
+  var st1=box.scrollTop, st2=items.scrollTop;                                    // a refresh keeps the list where it was scrolled to
   items.innerHTML=acts.map(function(a,i){ return optHtml(a,i,'menuitem',false); }).join('');
+  box.scrollTop=st1; items.scrollTop=st2;
   if(fi>=0){ var all=items.querySelectorAll('.sc-opt'); if(all.length) all[Math.min(fi,all.length-1)].focus({preventScroll:true}); }   // a refresh keeps the keyboard where it was
 }
 function openCellMenu(target){
@@ -7487,6 +7491,7 @@ function openCellMenu(target){
   menuAt=target; menuSig=''; menuPos=''; menuChk=Date.now();
   renderCellMenu(); if(!menuAt) return;
   var box=document.getElementById('cellmenu');
+  box.scrollTop=0; box.querySelector('.sc-items').scrollTop=0;                  // a newly opened menu starts at its top
   box.classList.remove('hide'); unfurl(box);
   placeCellMenu();
   var first=box.querySelector('.sc-opt:not(.off)')||box.querySelector('.sc-opt');
