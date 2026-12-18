@@ -30,7 +30,7 @@ const SHOTS=[ // [start, scene, cx0,cy0,z0, cx1,cy1,z1]  (the map has its own ca
  [57,'card',640,360,1.0,640,360,1.05]];
 const CUTS=[12,15,34.2,43.2,49.6,57];
 const T_SLAM=20.25,T_BOLT=25.7,T_X=[27.45,28.75,30.05,31.85],T_UNROLL=34.4,T_STAMP=[35.65,36.05,36.45,36.85],T_ALL=37.3,T_NOTHING=46.6,T_LAUGH=47.5;
-const cam=$('cam'),FX=$('fx'),fx=FX.getContext('2d');
+const GR=$('grade'),cam=$('cam'),FX=$('fx'),fx=FX.getContext('2d');
 let CAM={cx:640,cy:360,z:1};
 function setCam(cx,cy,z){CAM={cx,cy,z};cam.setAttribute('transform',`translate(640,360) scale(${z}) translate(${-cx},${-cy})`)}
 function shotAt(t){let s=SHOTS[0],e=LEN;for(let i=0;i<SHOTS.length;i++)if(t>=SHOTS[i][0]){s=SHOTS[i];e=SHOTS[i+1]?SHOTS[i+1][0]:LEN}return [s,seg(t,s[0],e)]}
@@ -47,7 +47,7 @@ const boltK=t=>{let k=0;[T_BOLT,T_NOTHING].forEach(b=>{const d=t-b;if(d>=0&&d<.7
 function mapFrame(t){}
 function towerFrame(t){
   const win=t>=49;
-  let e='grump',lx=4,ly=6;if(win){e=t<51||t>54.4?'sneer':'wicked';lx=7;ly=7}
+  let e='grump',lx=4,ly=6;if(win){e=t<51||t>54.4?'evil':'wicked';lx=7;ly=7}
   act(P.pW,t,win?'p':null,e,lx,ly,win?4+Math.sin(t*1.3)*2:Math.sin(t)*2,1);
   P.winGlow.setAttribute('opacity',(.16+.06*Math.sin(t*2.3)).toFixed(3));
   P.twWin.forEach((w,i)=>w.setAttribute('opacity',(.75+.25*Math.sin(t*2+i*1.9)).toFixed(2)));
@@ -57,9 +57,11 @@ function lairFrame(t){
   let e='grump',lx=0,ly=7,tl=Math.sin(t*1.1)*2;
   if(t>=16.3&&t<19.9){e='disgust';ly=4}
   if(t>=19.9&&t<23.6){e='grump';ly=2;lx=-2}
-  if(t>=23.6){e=t<25.2?'sneer':'wicked';ly=-2;lx=-3;tl=-4+Math.sin(t*1.5)*2}
-  if(t>=26.8){e='wicked';lx=10;ly=-4}
+  if(t>=23.6){e=t<25.2?'sneer':'evil';ly=-2;lx=-3;tl=-4+Math.sin(t*1.5)*2}
+  if(t>=26.8){e='evil';lx=10;ly=-4}
   act(P.pL,t,'p',e,lx,ly,tl,0);
+  P.pL.showHands(t<19.4||t>=23.4);P.pL.fingers(t>=23.6?(Math.sin(t*9)>0?3:0):0);
+  P.underL.setAttribute('opacity',(.85+.15*Math.sin(t*13)*Math.sin(t*7)).toFixed(2));
   // the fist comes up and slams
   const fu=seg(t,19.5,T_SLAM-.1),fd=seg(t,T_SLAM-.1,T_SLAM);P.fist.style.display=t>=19.5&&t<23.4?'':'none';
   const fy=lerp(760,500,ease(fu))+fd*70,sq=t>=T_SLAM?1+.18*Math.exp(-(t-T_SLAM)*9):1;P.fist.setAttribute('transform',`translate(700 ${t>=T_SLAM?570:fy}) scale(${sq} ${2-sq})`);
@@ -76,11 +78,13 @@ function listFrame(t){
   let cur=0;for(let i=0;i<st.length;i++)if(t>=st[i]-.15)cur=i;const q=P.stamps[cur]||{x:560,y:200};
   const qd=t-st[cur]+.15,lift=qd>0&&qd<.3?Math.sin(qd/.3*Math.PI)*30:0;
   P.quill.setAttribute('transform',`translate(${q.x+70} ${q.y-10-lift}) rotate(-10)`);P.quill.style.display=t>=35.4&&t<39.9?'':'none';
-  const wide=t>=39.9;act(P.pList,t,'p',wide?(t>=40.2&&t<42.2?'wicked':'cackle'):'sneer',wide?-12:-14,wide?-2:4,Math.sin(t*1.4)*3,2);
+  const wide=t>=39.9;act(P.pList,t,'p',wide?(t>=40.2&&t<42.2?'evil':'cackle'):'sneer',wide?-12:-14,wide?-2:4,Math.sin(t*1.4)*3,2);
 }
 function stampTimes(){const n=P.stamps.length,o=[];for(let i=0;i<n;i++)o.push(i<4?T_STAMP[i]:T_ALL+(i-4)*Math.min(.11,2.3/Math.max(1,n-4)));return o}
 function closeFrame(t){
-  let e='wicked';if(t>=T_NOTHING-.3)e='cackle';
+  let e=t<45.2?'wicked':'evil';if(t>=T_NOTHING-.3)e='cackle';
+  P.pC.fingers(t<T_NOTHING?(Math.sin(t*8)>0?3:0):0);P.pC.showHands(t<T_NOTHING);
+  for(let i=0;i<5;i++)P['fog'+i].setAttribute('transform',`translate(${Math.sin(t*.3+i)*60} 0)`);
   const sh=t>=T_LAUGH&&t<T_LAUGH+1.5?Math.sin(t*26)*4:0;
   act(P.pC,t,'p',e,0,t>=T_NOTHING?-3:0,Math.sin(t*1.4)*2.5+sh,1);
   P.clRays.setAttribute('transform',`rotate(${t*-6} 640 300)`);P.clRays.setAttribute('opacity',(t>=T_NOTHING?.16:.08).toString());
@@ -111,14 +115,14 @@ function drawFx(t,scene){
   if(scene==='map'){const L=P.map.lights,st=Math.max(1,Math.ceil(L.length/700));for(let i=0;i<L.length;i+=st){const l=L[i],a=.55+.45*Math.sin(t*3+l.ph);puff(l.x,l.y,5,a*.9,l.c)}snow(t,140,.8)}
   if(scene==='tower'){P.twLights.forEach(([x,y,c],i)=>puff(x,y,10,.6+.3*Math.sin(t*4+i),c));
     P.twWin.forEach((w,i)=>{});snow(t,170,.85,40)}
-  if(scene==='lair'){candle(P.lCandle[0],P.lCandle[1],t,0,1.3);puff(P.lCandle[0],P.lCandle[1],260,.12,'255,160,70');
+  if(scene==='lair'){candle(P.lCandle[0],P.lCandle[1],t,0,1.3);for(let i=0;i<40;i++){const x=600+((hash(i,1,63)*900+t*(6+hash(i,2,63)*10))%900)-450+400*0,y=120+((hash(i,3,63)*460-t*(3+hash(i,4,63)*5))%460+460)%460,a=.25+.25*Math.sin(t*2+i);puff(x+180,y,2.2,a,'255,220,170')}puff(P.lCandle[0],P.lCandle[1],260,.12,'255,160,70');
     const b=boltK(t);if(b>0){fxScreen();fx.fillStyle=`rgba(200,220,255,${b*.25})`;fx.fillRect(0,0,1280,720)}
     if(t>=T_SLAM&&t<T_SLAM+.5){fxCam();const u=(t-T_SLAM)/.5;for(let i=0;i<10;i++)puff(700+(hash(i,1,61)-.5)*260*u,575-hash(i,2,61)*40*u,20+30*u,.35*(1-u),'200,180,150')}
     T_X.forEach(x0=>{if(t>=x0&&t<x0+.5){fxCam();const u=(t-x0)/.5;for(let i=0;i<6;i++)puff(760+120+hash(i,1,62)*280,120+70+T_X.indexOf(x0)*76+(hash(i,2,62)-.5)*30,10+20*u,.3*(1-u),'240,240,230')}})}
   if(scene==='list'){candle(300,620,t,1,1.1);candle(840,640,t,2,1.1);
     const st=stampTimes();st.forEach((s,i)=>{if(t>=s&&t<s+.3){const q=P.stamps[i],u=(t-s)/.3;for(let k=0;k<6;k++)twinkle(q.x+Math.cos(k*1.05)*u*60,q.y+Math.sin(k*1.05)*u*30,8*(1-u),1-u,'255,90,90')}})}
   if(scene==='close'){for(let i=0;i<30;i++){const ph=hash(i,1,51)*6.28,a=Math.max(0,Math.sin(t*2.6+ph));twinkle(640+(hash(i,2,51)-.5)*1000,300+(hash(i,3,51)-.5)*600,(8+12*hash(i,4,51))*a,.8*a,'190,235,255')}
-    const gl=t>=T_NOTHING?1:.5;[-1,1].forEach(k=>puff(640+k*22*1.25,300+4*1.25,26+10*gl,.35*gl,'120,220,255'));
+    const gl=t>=T_NOTHING?0:.5;if(gl)[-1,1].forEach(k=>puff(640+k*22*1.25,300+4*1.25,26+10*gl,.35*gl,'120,220,255'));
     snow(t,120,.7,90)}
   if(scene==='card'){fxScreen();snow(t,160,.8,30)}
 }
@@ -138,7 +142,9 @@ function frame(t){
   if(S[1]==='map'){const c=mapCam(t);setCam(c[0],c[1],c[2])}
   else{let jx=0,jy=0;if((t>T_SLAM&&t<T_SLAM+.35)||(t>T_NOTHING&&t<T_NOTHING+.4)){jx=Math.sin(t*41)*6;jy=Math.cos(t*37)*6}
     let cy0=S[3],cy1=S[6];if(S[1]==='list'){const H=P.listH;if(S[0]<39)cy1=Math.max(240,H-260);else{cy0=cy1=H/2+60}}
-    setCam(lerp(S[2],S[5],ke)+jx,lerp(cy0,cy1,ke)+jy,lerp(S[4],S[7],ke))}
+    const z=lerp(S[4],S[7],ke),hx=(Math.sin(t*.61)*3+Math.sin(t*1.37)*1.5)/z,hy=(Math.cos(t*.53)*2.5+Math.sin(t*1.11)*1.2)/z;   // a breath of handheld camera
+    setCam(lerp(S[2],S[5],ke)+jx+hx,lerp(cy0,cy1,ke)+jy+hy,z)}
+  const gc={map:'cold',tower:'cold',lair:'lair',list:'warm',close:'cold',card:'card'}[S[1]];if(GR.className!==gc)GR.className=gc;
   FRAMES[S[1]](t);uiFrame(t);drawFx(t,S[1]);
   const L=lineAt(t);let sub='';if(L)sub=`<b class="${L[1]}">${WHO[L[1]].toUpperCase()}</b>${L[2]}`;
   if(sub!==lastSub){$('sub').innerHTML=sub;$('sub').style.opacity=sub?1:0;lastSub=sub}
@@ -146,23 +152,15 @@ function frame(t){
 
 /* ---------- sound: the score and the voices and every effect, scheduled on one clock (so it can also be rendered offline) ---------- */
 const AN={};let LIVE=[],loading=null;const CLIPS={};
-const ALL_CLIPS=LINES.map(L=>L[3]).concat(['music']);
+const ALL_CLIPS=LINES.map(L=>L[3]).concat(['music','amb','stamp']);
 function loadClips(ctx,store){return Promise.all(ALL_CLIPS.map(id=>fetch('vo/'+id+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).then(buf=>{store[id]=buf}).catch(()=>{})))}
 function noiseBuf(ctx){const n=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return n}
 function scheduleAll(ctx,out,t0,clips,live){
+  const lim=ctx.createDynamicsCompressor();lim.threshold.value=-9;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.25;lim.connect(out);out=lim;
   const NZ=noiseBuf(ctx),src=[];
   const nb=(at,freq,q,dur,vol,type)=>{const s=ctx.createBufferSource();s.buffer=NZ;s.loop=true;const f=ctx.createBiquadFilter();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=q;const g=ctx.createGain();g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+dur*.2);g.gain.linearRampToValueAtTime(0,at+dur);s.connect(f);f.connect(g);g.connect(out);s.start(at,Math.random());s.stop(at+dur+.05);src.push(s)};
   const tone=(at,f0,f1,dur,vol,type)=>{const o=ctx.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f0,at);if(f1)o.frequency.exponentialRampToValueAtTime(f1,at+dur);const g=ctx.createGain();g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.0008,at+dur);o.connect(g);g.connect(out);o.start(at);o.stop(at+dur+.02);src.push(o)};
-  const thump=(at,v)=>tone(at,70,32,.35,v);
-  const thunder=(at,v)=>{nb(at,3000,.5,.25,v*.6,'highpass');nb(at,180,.6,3.2,v,'lowpass');nb(at+.3,90,.8,2.6,v*.8,'lowpass');thump(at,v*.8)};
-  const caw=(at,v)=>{[0,.32].forEach(d=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(900,at+d);o.frequency.exponentialRampToValueAtTime(520,at+d+.22);const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1400;f.Q.value=3;const g=ctx.createGain();g.gain.setValueAtTime(0,at+d);g.gain.linearRampToValueAtTime(v,at+d+.03);g.gain.exponentialRampToValueAtTime(.001,at+d+.24);o.connect(f);f.connect(g);g.connect(out);o.start(at+d);o.stop(at+d+.26);src.push(o)})};
-  const chalk=(at,dur,v)=>{for(let i=0;i<Math.round(dur/.05);i++)nb(at+i*.05,5200+Math.random()*2000,6,.05,v*(.6+.4*Math.random()),'bandpass')};
-  const stamp=(at,v)=>{thump(at,v);nb(at,700,1,.08,v*.5,'lowpass')};
-  const clatter=(at,v)=>{for(let i=0;i<14;i++){const a=at+.05+Math.random()*.6;tone(a,1200+Math.random()*1800,0,.08,v*.12,'triangle');nb(a,3000,4,.03,v*.15)}};
   const T=x=>t0+x;
-  // a cold wind under everything
-  const wg=ctx.createGain();wg.gain.value=1;wg.connect(out);
-  for(let i=0;i<14;i++)nb(T(i*4.8),300+Math.random()*250,.7,6,i>=3&&i<7?.05:.09,'bandpass');
   // the score, ducked under the voices
   const mg=ctx.createGain();mg.connect(out);const g=mg.gain,HI=.75,LO=.3;g.setValueAtTime(HI,t0);
   LINES.forEach((L,i)=>{const a=T(L[0]-.25),b=T(L[0]+L[4]+.15),pv=LINES[i-1],nx=LINES[i+1];
@@ -171,14 +169,10 @@ function scheduleAll(ctx,out,t0,clips,live){
   if(clips.music){const s=ctx.createBufferSource();s.buffer=clips.music;s.connect(mg);s.start(T(0));src.push(s)}
   LINES.forEach(L=>{const buf=clips[L[3]];if(!buf)return;const vg=ctx.createGain();vg.gain.value=1.3;vg.connect(out);const s=ctx.createBufferSource();s.buffer=buf;s.connect(vg);s.start(T(L[0]));src.push(s);
     if(live){const who=L[1];if(!AN[who]){const a=ctx.createAnalyser();a.fftSize=1024;AN[who]={node:a,buf:new Float32Array(1024)}}s.connect(AN[who].node)}});
-  // effects
-  caw(T(12.6),.12);caw(T(13.9),.09);
-  thump(T(T_SLAM),1.1);nb(T(T_SLAM),300,.7,.4,.5,'lowpass');clatter(T(T_SLAM),1);
-  thunder(T(T_BOLT),.65);
-  T_X.forEach(x=>chalk(T(x),.35,.25));
-  nb(T(T_UNROLL),900,.6,1.1,.18,'bandpass');
-  const n=P.stamps.length;for(let i=0;i<n;i++)stamp(T(i<4?T_STAMP[i]:T_ALL+(i-4)*Math.min(.11,2.3/Math.max(1,n-4))),i<4?.62:.38);
-  thunder(T(T_NOTHING),.7);
+  // the sound design (wind, bells, crows, the slam, thunder, chalk, the scroll), mixed in one track; the stamps follow the list
+  const play=(buf,at,gv)=>{if(!buf)return;const g=ctx.createGain();g.gain.value=gv;g.connect(out);const s=ctx.createBufferSource();s.buffer=buf;s.connect(g);s.start(at);src.push(s)};
+  play(clips.amb,T(0),1.0);
+  const n=P.stamps.length;for(let i=0;i<n;i++)play(clips.stamp,T(i<4?T_STAMP[i]:T_ALL+(i-4)*Math.min(.11,2.3/Math.max(1,n-4))),i<4?.55:.32);
   return src;
 }
 function startSound(){

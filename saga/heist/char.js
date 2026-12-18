@@ -9,9 +9,10 @@ const EX={
  sick:{b:'M-40,-19 Q-26,-23 -9,-27',l:10,m:'M-8,54 Q0,51 8,54'},
  cough:{b:'M-40,-29 Q-24,-25 -9,-15',l:16,m:'M-10,46 Q0,67 10,46 Q0,42 -10,46Z',mf:'#2a0c0c'},
  wicked:{b:'M-40,-31 Q-24,-28 -9,-15',br:'M-40,-32 Q-25,-29 -9,-17',l:8,m:'M-15,47 Q0,62 15,45 Q0,52 -15,47Z',mf:'#3b0f0f'},
- cackle:{b:'M-40,-32 Q-24,-29 -9,-17',l:12,m:'M-15,44 Q0,72 15,44 Q0,50 -15,44Z',mf:'#3b0f0f'},
+ cackle:{b:'M-40,-32 Q-24,-29 -9,-17',l:13,m:'M-15,44 Q0,72 15,44 Q0,50 -15,44Z',mf:'#3b0f0f'},
  charm:{b:'M-40,-25 Q-26,-31 -9,-26',br:'M-40,-36 Q-26,-42 -9,-31',l:5,m:'M-14,48 Q2,60 15,45 Q2,52 -14,48Z',mf:'#fff'},
- grump:{b:'M-42,-34 Q-24,-28 -7,-14',br:'M-42,-35 Q-24,-29 -7,-16',l:9,m:'M-15,57 Q0,45 15,57'},
+ grump:{b:'M-42,-34 Q-24,-28 -7,-14',br:'M-42,-35 Q-24,-29 -7,-16',l:11,m:'M-15,57 Q0,45 15,57'},
+ evil:{b:'M-44,-38 Q-26,-32 -6,-13',br:'M-44,-39 Q-26,-33 -6,-15',l:12,m:'M-30,38 Q-4,76 30,34 Q2,52 -30,38Z',mf:'#f2ecd8'},
  sneer:{b:'M-42,-36 Q-24,-30 -7,-15',br:'M-42,-26 Q-24,-34 -7,-27',l:8,m:'M-14,53 Q-2,50 6,50 Q12,49 16,42'},
  terror:{b:'M-40,-20 Q-26,-32 -9,-40',l:-6,m:'M-9,46 Q0,68 9,46 Q0,42 -9,46Z',mf:'#2a0808'}
 };
@@ -281,6 +282,19 @@ function character(parent,o){
     H('M-84,74 Q-100,-74 0,-126 Q100,-74 84,74 L66,74 Q76,-64 0,-100 Q-76,-64 -66,74Z',o.cloth);
     S('M-66,64 Q-74,-56 0,-96 Q74,-56 66,64',o.clothSh,6,.9);S('M-50,-70 Q-20,-110 30,-104',o.trim,3,.4);
   }
+  let teeth=null,hands=null;
+  if(st==='grump'){
+    teeth=el('g',{opacity:0},head);
+    [-20,-12,-4,4,12,20].forEach(x=>el('path',{d:`M${x},${44+Math.abs(x)*-.2+ (x*x)*.0} L${x*.96},${52+ (1-(x*x)/900)*10}`,stroke:LINE,'stroke-width':1.4,opacity:.7},teeth));
+    el('path',{d:'M-30,38 Q0,48 30,34',stroke:LINE,'stroke-width':1.4,fill:'none',opacity:.6},teeth);
+    [-1,1].forEach(k=>el('path',{d:`M${k*31},37 Q${k*36},30 ${k*38},26`,stroke:LINE,'stroke-width':2,fill:'none','stroke-linecap':'round'},teeth));
+    if(o.hands){hands=[];[-1,1].forEach(k=>{const hg=el('g',{},body);
+      el('path',Object.assign({d:`M${k*96},330 Q${k*78},270 ${k*42},236 L${k*70},330Z`,fill:o.cloak},L),hg);
+      el('path',Object.assign({d:`M${k*44},250 Q${k*30},214 ${k*6},176 Q${k*2},168 ${k*4},160 Q${k*12},156 ${k*16},166 Q${k*30},196 ${k*48},236Z`,fill:o.skin},L,{'stroke-width':2.4}),hg);
+      [0,1,2,3].forEach(i=>el('path',{d:`M${k*(40-i*2)},${236-i*4} Q${k*(24-i*3)},${210-i*8} ${k*(6+i*1.5)},${172+i*9}`,stroke:LINE,'stroke-width':1.3,fill:'none',opacity:.55},hg));
+      el('path',{d:`M${k*46},244 Q${k*40},232 ${k*30},226`,stroke:o.skinSh,'stroke-width':3,fill:'none'},hg);
+      hands.push({g:hg,k})})}
+  }
   /* hand (for covering mouth) */
   const hand=el('g',{opacity:0},head);
   el('path',Object.assign({d:'M-26,44 Q-30,0 -24,-14 Q-22,-30 -14,-28 L-12,-34 Q-8,-44 -2,-38 L0,-40 Q6,-46 11,-38 L13,-34 Q20,-36 22,-24 Q30,-4 24,44Z',fill:o.skin},L,{'stroke-width':2.5}),hand);
@@ -297,11 +311,14 @@ function character(parent,o){
         e.ir.setAttribute('transform',`translate(${e.k<0?this.lookX:-this.lookX} ${this.lookY})`)});
       brows[0].setAttribute('d',E.b);brows[1].setAttribute('d',E.br||E.b);
       if(this.talkK>.12&&this.cur!=='cough'){const k=this.talkK;mouth.setAttribute('d',`M-9,50 Q0,${50+k*13} 9,50 Q0,${47-k*2} -9,50Z`);mouth.setAttribute('fill','#4a1414')}
-      else{mouth.setAttribute('d',E.m);mouth.setAttribute('fill',E.mf||'none')}},
+      else{mouth.setAttribute('d',E.m);mouth.setAttribute('fill',E.mf||'none')}
+      if(teeth)teeth.setAttribute('opacity',this.cur==='evil'&&this.talkK<=.12?1:0)},
     set(e){this.cur=e;this.apply()},
     look(x,y){this.lookX=x/0.92;this.lookY=(y||0)/0.92;this.apply()},
     talk(k){this.talkK=k;this.apply()},
     blink(b){if(b!==this.blinkOn){this.blinkOn=b;this.apply()}},
+    fingers(a){if(hands)hands.forEach(h=>h.g.setAttribute('transform',`rotate(${-h.k*a} ${h.k*60} 300)`))},
+    showHands(v){if(hands)hands.forEach(h=>h.g.style.display=v?'':'none')},
     hand(k){hand.setAttribute('opacity',k>0?1:0);hand.setAttribute('transform',`translate(${4-k*2} ${62+(1-k)*170})`)},
     pose(x,y,s){g.setAttribute('transform',`translate(${x},${y}) scale(${s})`)},
     tilt(r,dy){const t=`translate(0 ${dy||0}) rotate(${r} 0 70)`;head.setAttribute('transform',t);back.setAttribute('transform',t)},

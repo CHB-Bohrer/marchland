@@ -1,5 +1,6 @@
 /* ================= The Great Yule Heist: the sets ================= */
-const GRUMP_O={w:47,sw:104,skin:'#dcc8bc',skinSh:'#9c8494',hair:'#2a2634',hairSh:'#14121c',hairHi:'#d8ecfa',eye:'#3aa8e0',eyeHi:'#e4fcff',cloth:'#1e1c26',clothSh:'#0e0c14',trim:'#8a1020',cloak:'#22202c',lining:'#8a1424',style:'grump',shade:1,brow:'#0c0a10',glow:true};
+const GRUMP_O={w:45,sw:104,skin:'#dcc8bc',skinSh:'#9c8494',hair:'#2a2634',hairSh:'#14121c',hairHi:'#d8ecfa',eye:'#3aa8e0',eyeHi:'#e4fcff',cloth:'#1e1c26',clothSh:'#0e0c14',trim:'#8a1020',cloak:'#22202c',lining:'#8a1424',style:'grump',shade:1,brow:'#0c0a10',glow:true};
+const GRUMP_H=Object.assign({},GRUMP_O,{hands:true});
 function hexPts(cx,cy,r){let s='';for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);s+=(cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)+' '}return s}
 function hash(a,b,c){const x=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return x-Math.floor(x)}
 const T=(p,x,y,txt,a)=>{const t=el('text',Object.assign({x,y,'text-anchor':'middle'},a||{}),p);t.textContent=txt;return t};
@@ -145,7 +146,10 @@ function buildMap(owned,world){            // owned: [[q,r,isCastle]]
     const x=el('path',{d:`M110,${y-20} L400,${y+20} M110,${y+20} L400,${y-20}`,stroke:'#e83a3a','stroke-width':7,'stroke-linecap':'round',fill:'none','stroke-dasharray':400,'stroke-dashoffset':400},B);P.planX.push(x)});
   T(B,210,392,'— from EVERYONE —',Object.assign({'font-size':20,'letter-spacing':2,fill:'#f0b0a0'},COR));
   // Pietro, hunched behind the table
-  P.pL=character(C,GRUMP_O);P.pL.pose(560,300,.8);
+  P.pL=character(C,GRUMP_H);P.pL.pose(560,300,.8);
+  // candlelight from below on his face, a cold rim from the window
+  P.underL=el('ellipse',{cx:600,cy:420,rx:260,ry:240,fill:grad('uLit',[[0,'#ffb060',.55],[.5,'#ff8a30',.18],[1,'#ff7a1a',0]],false),style:'mix-blend-mode:screen'},C);
+  el('ellipse',{cx:300,cy:300,rx:300,ry:360,fill:grad('rimL',[[0,'#6ab8ff',.22],[1,'#3a6aff',0]],false),style:'mix-blend-mode:screen'},C);
   // the war table: a map of Marchland, little keeps, a candle
   el('path',{d:'M-200,560 L1480,560 L1480,900 L-200,900Z',fill:'#3a2414',stroke:LINE,'stroke-width':4},C);
   el('path',{d:'M-200,560 L1480,560 L1480,584 L-200,584Z',fill:'#5a3a20'},C);
@@ -197,7 +201,9 @@ buildList();
   const K=$('close');
   el('rect',{x:-400,y:-400,width:2080,height:1520,fill:grad('clBg',[[0,'#1a3a5a'],[.6,'#0a1428'],[1,'#02040a']],false,{cx:'.5',cy:'.45',r:'.7'})},K);
   P.clRays=sunburst(K,640,300,'#6ad0ff','#000');P.clRays.setAttribute('opacity',.08);
-  P.pC=character(K,GRUMP_O);P.pC.pose(640,300,1.25);
+  for(let i=0;i<5;i++)P['fog'+i]=el('ellipse',{cx:200+i*240,cy:620,rx:320,ry:90,fill:'#9ac8e8',opacity:.12,filter:'url(#b24)'},K);
+  P.pC=character(K,GRUMP_H);P.pC.pose(640,300,1.25);
+  el('ellipse',{cx:640,cy:520,rx:420,ry:360,fill:grad('uLitC',[[0,'#7ad0ff',.32],[.6,'#3a8aff',.08],[1,'#3a8aff',0]],false),style:'mix-blend-mode:screen'},K);
 })();
 
 /* ================= THE CARD ================= */

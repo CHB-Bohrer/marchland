@@ -10,6 +10,11 @@ html,body{margin:0;height:100%;background:#040506;overflow:hidden}
 #stage{width:min(100vw,177.78vh);height:min(56.25vw,100vh);position:relative;background:#000;overflow:hidden;container-type:inline-size}
 #stage svg,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fx{pointer-events:none}
+#grade{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.75}
+#grade.lair{background:radial-gradient(ellipse at 46% 56%,#ffe0b0 0%,#a898a8 50%,#191730 100%)}
+#grade.cold{background:radial-gradient(ellipse at 50% 45%,#f0f8ff 0%,#8090b8 60%,#121630 100%)}
+#grade.warm{background:radial-gradient(ellipse at 50% 50%,#fff0d0 0%,#b09888 60%,#22161a 100%)}
+#grade.card{background:radial-gradient(ellipse at 50% 45%,#fff 0%,#b0b0c8 60%,#1a1426 100%)}
 #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(40,70,110,.85),rgba(6,6,16,.97));color:#d8eefa;cursor:pointer;text-align:center;z-index:5;font-family:'Cinzel',serif}
 #start h1{font-size:4.6cqw;letter-spacing:.14em;margin:0 0 .2em;font-weight:800;text-shadow:0 0 30px rgba(90,200,255,.55)}
 #start h2{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:2.8cqw;color:#f0c8c8;margin:0 0 1.4em;font-weight:600}
@@ -49,6 +54,7 @@ html,body{margin:0;height:100%;background:#040506;overflow:hidden}
 </g>
 </svg>
 <canvas id="fx" width="1920" height="1080"></canvas>
+<div id="grade"></div>
 <svg id="over" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" style="pointer-events:none">
 <defs>
 <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .7  0 0 0 0 .66  0 0 0 0 .55  0 0 0 .12 0"/></filter>
