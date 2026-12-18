@@ -267,7 +267,7 @@ function character(parent,o){
     S(`M-8,${cy+4} Q0,${cy+8} 8,${cy+4}`,o.hairHi,2,.6);
     el('path',{d:`M${-w*.62},${cy-24} L${-w*.38},${cy-6}`,stroke:o.skinSh,'stroke-width':2.5,fill:'none',opacity:.7},head);
     el('path',{d:`M${w*.62},${cy-24} L${w*.38},${cy-6}`,stroke:o.skinSh,'stroke-width':2.5,fill:'none',opacity:.7},head);
-    const cr=el('g',{transform:'translate(0 -96)'},head);
+    const cr=el('g',{transform:'translate(0 -96)',style:o.nocrown?'display:none':''},head);
     el('path',Object.assign({d:'M-46,8 L-50,-30 L-30,-12 L-16,-44 L0,-16 L16,-44 L30,-12 L50,-30 L46,8 Q0,18 -46,8Z',fill:'#e8c050'},L,{'stroke-width':2.6}),cr);
     el('path',{d:'M-46,8 Q0,18 46,8 L45,-2 Q0,8 -45,-2Z',fill:'#b88a28'},cr);
     [[-50,-30],[-16,-44],[16,-44],[50,-30]].forEach(([x,y])=>el('circle',Object.assign({cx:x,cy:y,r:5,fill:'#fff2b0'},L,{'stroke-width':1.5}),cr));

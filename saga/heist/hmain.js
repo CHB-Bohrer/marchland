@@ -1,7 +1,7 @@
-const LEN=67;
+const LEN=79;
 let playing=false,lastSub='',CUR=0;
 /* ---------- the script: [start, who, line, clip, length] ---------- */
-const WHO={h:'The Herald',p:'Pietro'};
+const WHO={h:'The Herald',p:'Pietro',k:'King Bohrer'};
 const LINES=[
  [4.8,'h','Christmas in Marchland. The barns are full. The hearths are warm.','h1',4.14],
  [9.8,'h','And every subject sleeps soundly. Every subject… but one.','h2',4.45],
@@ -12,10 +12,12 @@ const LINES=[
  [31.6,'p','Every last march, from every last purse.','p5',2.37],
  [35.6,'p','Naughty. Naughty. Naughty. Naughty.','p6',1.6],
  [40.2,'p','Oh, <i>all</i> of you. Every single one.','p7',1.9],
- [43.8,'p','And on Christmas morning, Marchland wakes up with… <i>nothing!</i>','p8',3.46],
- [47.5,'p','Ha! Ha ha ha ha ha!','p9',1.45],
- [51.2,'p','Sleep well, Marchland. Enjoy it while it lasts.','p10',2.91],
- [58.4,'h','Lock up your barns, Marchland.','h3',2.65]];
+ [44.8,'p','Shh… First stop: King Bohrer.','p11',2.46],
+ [51.7,'k','Mmm… so handsome…','k1',2.19],
+ [55.8,'p','And on Christmas morning, Marchland wakes up with… <i>nothing!</i>','p8',3.46],
+ [59.5,'p','Ha! Ha ha ha ha ha!','p9',1.45],
+ [63.2,'p','Sleep well, Marchland. Enjoy it while it lasts.','p10',2.91],
+ [70.4,'h','Lock up your barns, Marchland.','h3',2.65]];
 const SHOTS=[ // [start, scene, cx0,cy0,z0, cx1,cy1,z1]  (the map has its own camera)
  [0,'map'],
  [12,'tower',420,90,.8,40,-30,1.5],
@@ -25,11 +27,14 @@ const SHOTS=[ // [start, scene, cx0,cy0,z0, cx1,cy1,z1]  (the map has its own ca
  [26.8,'lair',970,320,1.55,970,330,1.66],
  [34.2,'list',560,240,1.45,560,0,1.45],
  [39.9,'list',700,0,.8,700,0,.76],
- [43.2,'close',640,330,1.0,640,306,1.16],
- [49.6,'tower',2,-36,4.2,430,100,.8],
- [57,'card',640,360,1.0,640,360,1.05]];
-const CUTS=[12,15,34.2,43.2,49.6,57];
-const T_SLAM=20.25,T_BOLT=25.7,T_X=[27.45,28.75,30.05,31.85],T_UNROLL=34.4,T_STAMP=[35.65,36.05,36.45,36.85],T_ALL=37.3,T_NOTHING=46.6,T_LAUGH=47.5;
+ [43.2,'steal',700,380,1.0,720,370,1.08],
+ [51.6,'steal',770,300,2.2,770,296,2.3],
+ [53.2,'steal',720,380,1.08,760,380,1.0],
+ [55.2,'close',640,330,1.0,640,306,1.16],
+ [61.6,'tower',2,-36,4.2,430,100,.8],
+ [69,'card',640,360,1.0,640,360,1.05]];
+const CUTS=[12,15,34.2,43.2,55.2,61.6,69];
+const T_SLAM=20.25,T_BOLT=25.7,T_X=[27.45,28.75,30.05,31.85],T_UNROLL=34.4,T_STAMP=[35.65,36.05,36.45,36.85],T_ALL=37.3,T_NOTHING=58.6,T_LAUGH=59.5,T_LOOT=[47.6,48.3,49.0,49.7,50.4,51.0,51.3];
 const GR=$('grade'),cam=$('cam'),FX=$('fx'),fx=FX.getContext('2d');
 let CAM={cx:640,cy:360,z:1};
 function setCam(cx,cy,z){CAM={cx,cy,z};cam.setAttribute('transform',`translate(640,360) scale(${z}) translate(${-cx},${-cy})`)}
@@ -46,8 +51,8 @@ const boltK=t=>{let k=0;[T_BOLT,T_NOTHING].forEach(b=>{const d=t-b;if(d>=0&&d<.7
 /* ---------- the sets, frame by frame ---------- */
 function mapFrame(t){}
 function towerFrame(t){
-  const win=t>=49;
-  let e='grump',lx=4,ly=6;if(win){e=t<51||t>54.4?'evil':'wicked';lx=7;ly=7}
+  const win=t>=61;
+  let e='grump',lx=4,ly=6;if(win){e=t<63||t>66.4?'evil':'wicked';lx=7;ly=7}
   act(P.pW,t,win?'p':null,e,lx,ly,win?4+Math.sin(t*1.3)*2:Math.sin(t)*2,1);
   P.winGlow.setAttribute('opacity',(.16+.06*Math.sin(t*2.3)).toFixed(3));
   P.twWin.forEach((w,i)=>w.setAttribute('opacity',(.75+.25*Math.sin(t*2+i*1.9)).toFixed(2)));
@@ -80,8 +85,24 @@ function listFrame(t){
   const wide=t>=39.9;act(P.pList,t,'p',wide?(t>=40.2&&t<42.2?'evil':'cackle'):'sneer',wide?-12:-14,wide?-2:4,Math.sin(t*1.4)*3,2);
 }
 function stampTimes(){const n=P.stamps.length,o=[];for(let i=0;i<n;i++)o.push(i<4?T_STAMP[i]:T_ALL+(i-4)*Math.min(.11,2.3/Math.max(1,n-4)));return o}
+function stealFrame(t){
+  // His Majesty sleeps, snoring, until a dream of himself
+  const talk=t>=51.7&&t<53.9;act(P.kingS,t,talk?'k':null,talk?'charm':'smug',0,0,-8+Math.sin(t*.8)*3,4);if(!talk)P.kingS.blink(true);else P.kingS.blink(false);
+  if(talk)P.kingS.blink(true);
+  P.zzz.forEach((z,i)=>{const ph=((t*.55+i/3)%1),on=!talk;z.setAttribute('opacity',on?(Math.sin(ph*Math.PI)*.9).toFixed(2):0);z.setAttribute('x',(840+ph*80+Math.sin(ph*6)*10).toFixed(1));z.setAttribute('y',(250-ph*150).toFixed(1))});
+  // the thief tiptoes in, bags the loot, freezes, and tiptoes out
+  let x;if(t<45.6)x=lerp(-260,260,ease(seg(t,43.6,45.6)));else if(t<53.4)x=260;else x=lerp(260,1500,ease(seg(t,53.4,55.2)));
+  const moving=(t>43.6&&t<45.6)||t>53.4,bob=moving?Math.abs(Math.sin(t*9))*-16:0;
+  P.thief.setAttribute('transform',`translate(${x} ${372+bob})`);P.pS.pose(0,0,.62);
+  const nIn=T_LOOT.filter(a=>t>=a+.45).length,bulge=1+nIn*.08;
+  P.sack.setAttribute('transform',`translate(-92 204) scale(${bulge} ${1+nIn*.06})`);
+  let e='sneer',lx=8,ly=0;if(t>=44.8&&t<47.3)e='evil';if(t>=47.3&&t<51.6){e='evil';lx=10}if(t>=51.6&&t<53.1){e='fear';lx=12;ly=-2}if(t>=53.1)e='evil';
+  act(P.pS,t,'p',e,lx,ly,(moving?Math.sin(t*9)*4:0),2);
+  P.loot.forEach((o,i)=>{const a=T_LOOT[i],u=seg(t,a,a+.45);if(t>=a+.45){o.g.style.display='none';return}o.g.style.display='';
+    const sx=x-92,sy=372+204-110,e2=ease(u),X=lerp(o.x,sx,e2),Y=lerp(o.y,sy,e2)-Math.sin(u*Math.PI)*180;o.g.setAttribute('transform',`translate(${X} ${Y}) rotate(${u*540}) scale(${o.s*(1-u*.6)})`)});
+}
 function closeFrame(t){
-  let e=t<45.2?'wicked':'evil';if(t>=T_NOTHING-.3)e='cackle';
+  let e=t<57.2?'wicked':'evil';if(t>=T_NOTHING-.3)e='cackle';
   P.pC.fingers(t<T_NOTHING?(Math.sin(t*8)>0?3:0):0);P.pC.showHands(t<T_NOTHING);
   for(let i=0;i<5;i++)P['fog'+i].setAttribute('transform',`translate(${Math.sin(t*.3+i)*60} 0)`);
   const sh=t>=T_LAUGH&&t<T_LAUGH+1.5?Math.sin(t*26)*4:0;
@@ -89,14 +110,14 @@ function closeFrame(t){
   P.clRays.setAttribute('transform',`rotate(${t*-6} 640 300)`);P.clRays.setAttribute('opacity',(t>=T_NOTHING?.16:.08).toString());
 }
 function cardFrame(t){
-  const out=1-seg(t,62,62.5);
-  P.cardT.setAttribute('opacity',(seg(t,57.6,58.4)*out).toFixed(2));P.cardT.setAttribute('transform',`translate(640 260) scale(${lerp(1.15,1,ease(seg(t,57.6,58.8)))}) translate(-640 -260)`);
-  P.cardF.setAttribute('opacity',(seg(t,60.2,61)*out).toFixed(2));P.medal.setAttribute('opacity',(seg(t,61,61.6)*out).toFixed(2));
+  const out=1-seg(t,74,74.5);
+  P.cardT.setAttribute('opacity',(seg(t,69.6,70.4)*out).toFixed(2));P.cardT.setAttribute('transform',`translate(640 260) scale(${lerp(1.15,1,ease(seg(t,69.6,70.8)))}) translate(-640 -260)`);
+  P.cardF.setAttribute('opacity',(seg(t,72.2,73)*out).toFixed(2));P.medal.setAttribute('opacity',(seg(t,73,73.6)*out).toFixed(2));
   P.cRays.setAttribute('transform',`rotate(${t*3} 640 330)`);P.pM.blink(blinkAt(t,2));
 }
 function uiFrame(t){
   P.title.setAttribute('opacity',(seg(t,.8,1.8)*(1-seg(t,3.9,4.6))).toFixed(2));
-  P.credits.setAttribute('opacity',(seg(t,62.6,63.3)*(1-seg(t,65.6,66.3))).toFixed(2));
+  P.credits.setAttribute('opacity',(seg(t,74.6,75.3)*(1-seg(t,77.6,78.3))).toFixed(2));
   const tg=seg(t,16.0,16.6)*(1-seg(t,19.4,19.9));P.tag.setAttribute('opacity',tg.toFixed(2));P.tag.setAttribute('transform',`translate(${(1-ease(seg(t,16.0,16.8)))*-40} 0)`);
 }
 
@@ -122,17 +143,21 @@ function drawFx(t,scene){
     const st=stampTimes();st.forEach((s,i)=>{if(t>=s&&t<s+.3){const q=P.stamps[i],u=(t-s)/.3;for(let k=0;k<6;k++)twinkle(q.x+Math.cos(k*1.05)*u*60,q.y+Math.sin(k*1.05)*u*30,8*(1-u),1-u,'255,90,90')}})}
   if(scene==='close'){for(let i=0;i<30;i++){const ph=hash(i,1,51)*6.28,a=Math.max(0,Math.sin(t*2.6+ph));twinkle(640+(hash(i,2,51)-.5)*1000,300+(hash(i,3,51)-.5)*600,(8+12*hash(i,4,51))*a,.8*a,'190,235,255')}
     snow(t,120,.7,90)}
+  if(scene==='steal'){
+    const x=t<45.6?lerp(-260,260,ease(seg(t,43.6,45.6))):(t<53.4?260:lerp(260,1500,ease(seg(t,53.4,55.2))));
+    T_LOOT.forEach(a=>{if(t>=a+.4&&t<a+.9){const u=(t-a-.4)/.5;for(let k=0;k<6;k++)twinkle(x-92+Math.cos(k*1.05)*u*70,466+Math.sin(k*1.05)*u*40,10*(1-u),1-u)}});
+    for(let i=0;i<20;i++){const yy=((hash(i,1,85)*500+t*14)%500)+80;puff(140+hash(i,2,85)*260+ (yy-80)*.4,yy,2,.25,'200,215,255')}}
   if(scene==='card'){fxScreen();snow(t,160,.8,30)}
 }
 
 /* ---------- frame ---------- */
-const SCENES=['map','tower','lair','list','close','card'];
-const FRAMES={map:mapFrame,tower:towerFrame,lair:lairFrame,list:listFrame,close:closeFrame,card:cardFrame};
+const SCENES=['map','tower','lair','list','steal','close','card'];
+const FRAMES={steal:stealFrame,map:mapFrame,tower:towerFrame,lair:lairFrame,list:listFrame,close:closeFrame,card:cardFrame};
 function frame(t){
   CUR=t;
   let f=0;if(t<.6)f=1-seg(t,0,.6);
   CUTS.forEach(c=>{if(t>=c-.3&&t<c)f=seg(t,c-.3,c);else if(t>=c&&t<c+.4)f=1-seg(t,c,c+.4)});
-  if(t>=66)f=seg(t,66,66.9);
+  if(t>=78)f=seg(t,78,78.9);
   $('fade').setAttribute('opacity',f.toFixed(3));
   const b=boltK(t);$('flash').setAttribute('opacity',(b*.7).toFixed(3));
   const [S,k]=shotAt(t),ke=ease(k);
@@ -142,7 +167,7 @@ function frame(t){
     let cy0=S[3],cy1=S[6];if(S[1]==='list'){const H=P.listH;if(S[0]<39)cy1=Math.max(240,H-260);else{cy0=cy1=H/2+60}}
     const z=lerp(S[4],S[7],ke),hx=(Math.sin(t*.61)*3+Math.sin(t*1.37)*1.5)/z,hy=(Math.cos(t*.53)*2.5+Math.sin(t*1.11)*1.2)/z;   // a breath of handheld camera
     setCam(lerp(S[2],S[5],ke)+jx+hx,lerp(cy0,cy1,ke)+jy+hy,z)}
-  const gc={map:'cold',tower:'cold',lair:'lair',list:'warm',close:'cold',card:'card'}[S[1]];if(GR.className!==gc)GR.className=gc;
+  const gc={steal:'cold',map:'cold',tower:'cold',lair:'lair',list:'warm',close:'cold',card:'card'}[S[1]];if(GR.className!==gc)GR.className=gc;
   FRAMES[S[1]](t);uiFrame(t);drawFx(t,S[1]);
   const L=lineAt(t);let sub='';if(L)sub=`<b class="${L[1]}">${WHO[L[1]].toUpperCase()}</b>${L[2]}`;
   if(sub!==lastSub){$('sub').innerHTML=sub;$('sub').style.opacity=sub?1:0;lastSub=sub}

@@ -241,3 +241,57 @@ buildList();
   el('rect',{x:90,y:540,width:490,height:3,fill:'#c81e2e'},P.tag);
   el('text',Object.assign({x:92,y:574,'font-size':28,fill:'#cfe4f4',style:'filter:drop-shadow(0 2px 6px #000)'},COR),P.tag).textContent='the Grouch of Marchland, sworn enemy of Christmas';
 })();
+
+/* ================= THE KING'S BEDCHAMBER: His Majesty asleep, and a thief in the night ================= */
+const KINGS_O={w:50,sw:118,skin:'#f0c4a4',skinSh:'#c48a6a',hair:'#4a2e1a',hairSh:'#2c1a0e',hairHi:'#8a5a34',eye:'#2a6ac0',eyeHi:'#a8d8ff',cloth:'#f0ece0',clothSh:'#c8c0b0',trim:'#f4efe6',style:'king',shade:1,brow:'#2c1a0e',nocrown:true};
+function crownArt(p,x,y,s){const g=el('g',{transform:`translate(${x},${y}) scale(${s})`},p);
+  el('path',{d:'M-46,8 L-50,-30 L-30,-12 L-16,-44 L0,-16 L16,-44 L30,-12 L50,-30 L46,8 Q0,18 -46,8Z',fill:'#e8c050',stroke:LINE,'stroke-width':2.6},g);
+  el('path',{d:'M-46,8 Q0,18 46,8 L45,-2 Q0,8 -45,-2Z',fill:'#b88a28'},g);
+  [[-28,0,'#c01830'],[0,4,'#2a5ac0'],[28,0,'#1a9a4a']].forEach(([a,b,c])=>el('ellipse',{cx:a,cy:b,rx:6,ry:5,fill:c,stroke:LINE,'stroke-width':1.5},g));return g}
+(function(){
+  const C=$('steal');
+  el('rect',{x:-600,y:-600,width:2480,height:1920,fill:'#1a1a30'},C);
+  for(let r=0;r<16;r++)for(let k=0;k<18;k++){const x=-200+k*96+(r%2)*48,y=-100+r*48;el('rect',{x,y,width:92,height:44,rx:4,fill:mixHex('#2a2a48','#22223a',hash(r,k,84)),stroke:'#12121e','stroke-width':3},C)}
+  // moonlight through a tall window
+  el('path',{d:'M60,420 L60,150 Q140,60 220,150 L220,420Z',fill:'#0e1630',stroke:'#0a0a14','stroke-width':10},C);
+  el('path',{d:'M70,410 L70,155 Q140,76 210,155 L210,410Z',fill:grad('bwSky',[[0,'#10204a'],[1,'#3a5088']],true,{x1:0,y1:0,x2:0,y2:1})},C);
+  el('circle',{cx:118,cy:150,r:20,fill:'#f4f6ff'},C);el('path',{d:'M140,70 L140,420 M70,280 L210,280',stroke:'#0a0a14','stroke-width':7},C);
+  el('path',{d:'M220,420 L520,720 L-100,720 L60,420Z',fill:'#bcd0ff',opacity:.08},C);
+  el('path',{d:'M20,120 Q60,260 30,440 L-20,440 L-20,110Z',fill:'#6a1a2a',stroke:LINE,'stroke-width':3},C);
+  // the floor
+  el('rect',{x:-600,y:560,width:2480,height:800,fill:'#3a2a20'},C);for(let i=0;i<20;i++)el('path',{d:`M${-300+i*110},560 L${-500+i*150},900`,stroke:'#2a1c14','stroke-width':3},C);
+  el('ellipse',{cx:760,cy:640,rx:420,ry:60,fill:'#7a1a2a',opacity:.8},C);
+  // the royal bed
+  const B=el('g',{},C);
+  el('rect',{x:500,y:120,width:18,height:470,fill:'#5a3418',stroke:LINE,'stroke-width':3},B);el('rect',{x:1022,y:120,width:18,height:470,fill:'#5a3418',stroke:LINE,'stroke-width':3},B);
+  el('path',{d:'M490,120 L1050,120 L1050,150 L490,150Z',fill:'#a01828',stroke:LINE,'stroke-width':3},B);
+  for(let i=0;i<14;i++)el('path',{d:`M${490+i*40},150 q20,26 40,0`,fill:'#e0b84a',stroke:LINE,'stroke-width':1.5},B);
+  el('path',{d:'M540,420 L540,250 Q770,180 1000,250 L1000,420Z',fill:'#6a3a1c',stroke:LINE,'stroke-width':4},B);
+  T(B,770,268,'B',Object.assign({'font-size':54,fill:'#e0b84a',stroke:LINE,'stroke-width':1.5},CIN));
+  el('ellipse',{cx:770,cy:410,rx:170,ry:50,fill:'#f4f0e6',stroke:LINE,'stroke-width':3},B);
+  P.kingS=character(B,KINGS_O);P.kingS.pose(770,330,.62);
+  P.zzz=[0,1,2].map(i=>T(C,0,0,'z',Object.assign({'font-size':34+i*10,fill:'#e8eeff',opacity:0},CIN)));
+  // the blanket, pulled up to his chin
+  el('path',{d:'M520,440 Q770,400 1020,440 L1040,590 L500,590Z',fill:'#a01828',stroke:LINE,'stroke-width':4},C);
+  el('path',{d:'M520,440 Q770,400 1020,440 L1022,470 Q770,430 518,470Z',fill:'#f4efe6',stroke:LINE,'stroke-width':3},C);
+  for(let i=0;i<5;i++)el('path',{d:`M${600+i*100},480 Q${590+i*100},540 ${605+i*100},585`,stroke:'#6a0e18','stroke-width':3,fill:'none'},C);
+  // the loot, each with a home to be snatched from
+  P.loot=[];
+  const ns=el('g',{transform:'translate(410,560)'},C);el('rect',{x:-50,y:-90,width:100,height:90,fill:'#5a3418',stroke:LINE,'stroke-width':3},ns);el('rect',{x:-56,y:-98,width:112,height:12,fill:'#7a4a24',stroke:LINE,'stroke-width':3},ns);
+  P.loot.push({g:crownArt(C,0,0,.9),x:410,y:478,s:.9});
+  const tb=el('g',{transform:'translate(1110,560)'},C);el('rect',{x:-90,y:-80,width:180,height:80,fill:'#5a3418',stroke:LINE,'stroke-width':3},tb);el('rect',{x:-98,y:-88,width:196,height:12,fill:'#7a4a24',stroke:LINE,'stroke-width':3},tb);
+  const gob=(x)=>{const g=el('g',{},C);el('path',{d:'M-14,-40 L14,-40 Q14,-14 0,-10 Q-14,-14 -14,-40Z M-3,-10 L-3,0 L-12,4 L12,4 L3,0 L3,-10Z',fill:'#e8c050',stroke:LINE,'stroke-width':2.5},g);return g};
+  P.loot.push({g:gob(),x:1070,y:468,s:1});P.loot.push({g:gob(),x:1150,y:468,s:1});
+  const ch=el('g',{},C);el('rect',{x:-50,y:-40,width:100,height:40,fill:'#7a4a24',stroke:LINE,'stroke-width':3},ch);el('path',{d:'M-50,-40 Q0,-70 50,-40Z',fill:'#8a5a2c',stroke:LINE,'stroke-width':3},ch);
+  for(let i=0;i<9;i++)el('circle',{cx:-36+i*9,cy:-44-(i%3)*5,r:7,fill:'#f0d060',stroke:LINE,'stroke-width':1.5},ch);el('rect',{x:-50,y:-26,width:100,height:6,fill:'#e0b84a'},ch);
+  P.loot.push({g:ch,x:1180,y:660,s:1});
+  const tr=el('g',{transform:'translate(1310,600) scale(.62)'},C);[[0,0,150,100],[0,-80,120,90],[0,-150,84,80]].forEach(([x,y,w,h])=>el('path',{d:`M${-w/2},${y} L${w/2},${y} L0,${y-h}Z`,fill:'#1f5a2a',stroke:LINE,'stroke-width':3},tr));
+  [['#2a5ac0','#f4f0e0',1262,616],['#1a8a4a','#f0d070',1300,668],['#c01830','#f0d070',1240,690]].forEach(([c,r,x,y])=>{const g=el('g',{},C);el('rect',{x:-26,y:-46,width:52,height:46,fill:c,stroke:LINE,'stroke-width':2.5},g);el('rect',{x:-5,y:-46,width:10,height:46,fill:r},g);el('path',{d:'M0,-46 Q-18,-64 -6,-66 Q0,-60 0,-46 Q0,-60 6,-66 Q18,-64 0,-46Z',fill:r,stroke:LINE,'stroke-width':1.5},g);P.loot.push({g,x,y,s:1})});
+  // the thief, on tiptoe, with his sack
+  P.thief=el('g',{},C);
+  P.sack=el('g',{},P.thief);
+  P.sackBody=el('path',{d:'M-60,0 Q-90,-70 -40,-110 L40,-110 Q90,-70 60,0Z',fill:'#a8885a',stroke:LINE,'stroke-width':4},P.sack);
+  el('path',{d:'M-30,-110 Q0,-124 30,-110 L24,-128 Q0,-140 -24,-128Z',fill:'#8a6a40',stroke:LINE,'stroke-width':3},P.sack);
+  el('path',{d:'M-40,-40 l14,4 M20,-70 l12,-6',stroke:LINE,'stroke-width':2,opacity:.5},P.sack);
+  P.pS=character(P.thief,GRUMP_O);
+})();
