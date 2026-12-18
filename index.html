@@ -1035,8 +1035,8 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 <div id="sagenote" class="rulesnote hide" role="dialog" aria-modal="true" aria-labelledby="sagenote-h">
   <div class="rulesnote-card">
     <p class="rulesnote-eyebrow">A new Saga film &middot; sound on</p>
-    <h2 id="sagenote-h">A Very Handsome Christmas</h2>
-    <p>Christmas has come to Marchland, and <b>King Bohrer</b> has a greeting for every one of his subjects. There is a gift with your name on it.</p>
+    <h2 id="sagenote-h">The Great Yule Heist</h2>
+    <p>Christmas has come to Marchland, and <b>Pietro</b> has a plan. Every log, every stone, every sack of grain, every last march. And your name is on his list.</p>
     <button type="button" class="rulesnote-go" id="sagenote-watch">Watch it</button>
     <button type="button" class="rulesnote-go rulesnote-alt" id="sagenote-go">Not now</button>
   </div>
@@ -13670,7 +13670,7 @@ function showNotice(){
   return true;
 }
 /* The Marchland Saga cartoon: announced once per player, after the rules notice (if they still owe one). */
-var SAGA_ID='saga6', SAGA_FROM=0;   // the Christmas film pops up for every player once, right away
+var SAGA_ID='saga7', SAGA_FROM=0;   // The Great Yule Heist pops up for every player once, right away
 function sagaSeen(){
   var pl=me();
   if(pl && pl.notes && pl.notes[SAGA_ID]) return true;
@@ -13697,7 +13697,7 @@ function showSaga(){
   document.addEventListener('keydown',sagaKey,true);
   document.getElementById('sagenote-go').onclick=closeSaga;
   var w=document.getElementById('sagenote-watch');
-  w.onclick=function(){ try{ window.open('saga/christmas/','_blank','noopener'); }catch(e){} closeSaga(); };
+  w.onclick=function(){ try{ window.open('saga/heist/','_blank','noopener'); }catch(e){} closeSaga(); };
   try{ w.focus(); }catch(e){}
   return true;
 }
