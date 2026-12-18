@@ -2459,6 +2459,29 @@ function settleXmasGift(){
   }).catch(function(){}).then(function(){ xmasing=false; });
   return true;
 }
+/* ── Young's bug bounty (18 Dec) ──  Young (Young Kim) reported that on a phone she could not reach "Send a priest here":
+   the square menu's list scrolled inside a second scrolling sheet, so its last rows stayed hidden and the swipe bounced
+   (fixed: one scroller on the phone). Paid once by pid (fixes/young1), announced by a gods' chat line plus the 'dec18-young' scroll. */
+var YOUNG_PID='pohocw3', YOUNG_BOUNTY=10, younging=false;
+function settleYoungBounty(){
+  if(!online||younging||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.young1)||!G.players[YOUNG_PID]) return false;
+  var pid=YOUNG_PID, now=Date.now(), base='/marchland/'+gameCode, rec0={pid:pid,n:YOUNG_BOUNTY,t:now};
+  younging=true;
+  dbPutIf(base+'/fixes/young1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.young1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.young1=rec0;
+    var gid=q36(now)+'-'+pid, rec={pid:pid,n:YOUNG_BOUNTY,why:'bug bounty: Send a priest here out of reach on phones',by:'gods',t:now}, patch={};
+    G.grants=G.grants||{}; G.grants[gid]=rec; patch['grants/'+gid]=rec;
+    plagueChat('A bug is slain! Young found that on a phone the square menu would not scroll down far enough to reach "Send a priest here". The gods have fixed it and pay Young '+YOUNG_BOUNTY+' marches for the finding of it. Well done, Young!',now,'young1');
+    var done=function(){ patch['rev']=now; myRev=now; return dbPatch(base,patch).then(ok,fail); };
+    if(pid===ME){ me().squares=(me().squares||0)+YOUNG_BOUNTY; render(); pushMe(); done(); }
+    else dbGet(base+'/players/'+pid+'/squares').then(function(cur){
+      var next=(cur||0)+YOUNG_BOUNTY; patch['players/'+pid+'/squares']=next; G.players[pid].squares=next; return done();
+    }).catch(fail);
+  }).catch(function(){}).then(function(){ younging=false; });
+  return true;
+}
 /* ── GG's bug bounty (3 Dec) ──  GG reported the square menu's options overlapping each other on a phone: the options
    were flex items in a column with a capped height, so they were squeezed shorter than their text (fixed: .sc-opt never
    shrinks). Paid once by pid (fixes/gg1), announced by a gods' chat line plus the 'dec3-gg' scroll. */
@@ -11057,6 +11080,7 @@ function render(){
     settleChatter();
     settleMonkeyBounty();
     settleGGBounty();
+    settleYoungBounty();
     settleXmasGift();
     settleDec6Bounties();
     settleIronGift();
@@ -13343,6 +13367,10 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec18-young', eyebrow:'A bug is slain', title:'Congratulations, Young!',
+   html:'<p>A sharp-eyed player named <b>Young</b> noticed that on a <b>phone</b>, the menu you get by tapping a square would not scroll down far enough. The last options, like <b>Send a priest here</b>, bounced back out of reach and could not be tapped.</p>'
+     +'<p><b>That is fixed.</b> The whole menu now scrolls as one list, so every option can be reached.</p>'
+     +'<p>For finding it, Young has been paid <b>'+YOUNG_BOUNTY+' marches</b>. Well hunted! Spotted something else that looks wrong? Say so, and the gods may be generous.</p>', go:'Well done, Young'},
   {id:'dec17-gift', eyebrow:'A Christmas gift', title:'&#127873; A gift from Bohrer and the gods', when:function(){ return !!gift() && Date.now()<GIFT_END; },
    html:'<p><b>Bohrer and the gods have a Christmas gift for every lord and lady of Marchland.</b></p>'
      +'<p><b>Double harvests.</b> Until Christmas Day is over, every field, forest, quarry and mine gives <b>twice</b> what it did. Grain, timber, stone and iron all come in double.</p>'
