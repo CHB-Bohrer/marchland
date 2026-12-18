@@ -1,4 +1,4 @@
-/* Anime-style, cel-shaded bust characters (the Saga's own; this copy adds 'grump': Pietro the Frostheart, a Christmas villain of the Saga's own design). Head centre (0,0); body down to y=320. */
+/* Anime-style, cel-shaded bust characters (the Saga's own; this copy adds 'grump': Pietro the Grouch, a Christmas villain of the Saga's own design). Head centre (0,0); body down to y=320. */
 const EX={
  neutral:{b:'M-40,-22 Q-26,-30 -9,-25',l:3,m:'M-9,52 Q0,54 9,51'},
  smug:{b:'M-40,-23 Q-26,-30 -9,-25',br:'M-40,-29 Q-26,-35 -9,-28',l:6,m:'M-11,51 Q3,56 13,47'},
@@ -12,7 +12,7 @@ const EX={
  cackle:{b:'M-40,-32 Q-24,-29 -9,-17',l:13,m:'M-15,44 Q0,72 15,44 Q0,50 -15,44Z',mf:'#3b0f0f'},
  charm:{b:'M-40,-25 Q-26,-31 -9,-26',br:'M-40,-36 Q-26,-42 -9,-31',l:5,m:'M-14,48 Q2,60 15,45 Q2,52 -14,48Z',mf:'#fff'},
  grump:{b:'M-42,-34 Q-24,-28 -7,-14',br:'M-42,-35 Q-24,-29 -7,-16',l:11,m:'M-15,57 Q0,45 15,57'},
- evil:{b:'M-44,-38 Q-26,-32 -6,-13',br:'M-44,-39 Q-26,-33 -6,-15',l:12,m:'M-30,38 Q-4,76 30,34 Q2,52 -30,38Z',mf:'#f2ecd8'},
+ evil:{b:'M-42,-34 Q-24,-30 -8,-18',br:'M-42,-40 Q-24,-44 -8,-30',l:8,m:'M-22,46 Q4,66 26,38 Q6,52 -22,46Z',mf:'#f2ecd8'},
  sneer:{b:'M-42,-36 Q-24,-30 -7,-15',br:'M-42,-26 Q-24,-34 -7,-27',l:8,m:'M-14,53 Q-2,50 6,50 Q12,49 16,42'},
  terror:{b:'M-40,-20 Q-26,-32 -9,-40',l:-6,m:'M-9,46 Q0,68 9,46 Q0,42 -9,46Z',mf:'#2a0808'}
 };
@@ -45,10 +45,11 @@ function character(parent,o){
     el('path',Object.assign({d:'M-60,-40 Q-84,30 -70,110 Q-50,96 -44,60 L44,60 Q50,96 70,110 Q84,30 60,-40 Q48,-110 0,-110 Q-48,-110 -60,-40Z',fill:o.hairSh},L),back);
   }else if(st==='king'){              // swept back, full at the crown
     el('path',Object.assign({d:'M-54,-30 Q-64,-4 -52,12 L52,12 Q64,-4 54,-30 Q50,-112 0,-114 Q-50,-112 -54,-30Z',fill:o.hairSh},L),back);
-  }else if(st==='grump'){             // a tall, jagged collar standing up behind his head, crimson inside
-    el('path',Object.assign({d:'M-150,170 L-128,-30 L-100,40 L-92,-70 L-62,20 L-40,10 L40,10 L62,20 L92,-70 L100,40 L128,-30 L150,170Z',fill:o.cloak},L),back);
-    el('path',{d:'M-132,160 L-122,0 L-98,60 L-88,-40 L-62,36 L62,36 L88,-40 L98,60 L122,0 L132,160Z',fill:o.lining},back);
-    el('path',{d:'M-110,150 L-96,70 M-80,150 L-80,20 M110,150 L96,70 M80,150 L80,20',stroke:'#000','stroke-width':3,opacity:.3,fill:'none'},back);
+  }else if(st==='grump'){             // the long, droopy tail of his nightcap hangs down behind him
+    el('path',Object.assign({d:'M30,-110 Q120,-120 140,-40 Q156,40 128,120 Q116,96 110,40 Q100,-30 40,-70Z',fill:o.cap},L),back);
+    [0,1,2,3].forEach(i=>el('path',{d:`M${60+i*22},${-108+i*16} Q${96+i*12},${-70+i*30} ${110+i*6},${-20+i*34}`,stroke:o.capSt,'stroke-width':9,fill:'none',opacity:.9},back));
+    const pp=el('g',{transform:'translate(124,128)'},back);for(let i=0;i<14;i++){const a=i/14*6.283;el('path',{d:`M0,0 L${Math.cos(a)*22},${Math.sin(a)*22}`,stroke:i%2?'#f0e8d8':'#c8c0b0','stroke-width':5,'stroke-linecap':'round'},pp)}
+    el('circle',Object.assign({r:13,fill:'#ece4d2'},L,{'stroke-width':2}),pp);
   }else if(st==='hood'){
     el('path',Object.assign({d:'M-80,70 Q-96,-70 0,-122 Q96,-70 80,70Z',fill:o.clothSh},L),back);
   }
@@ -124,15 +125,22 @@ function character(parent,o){
     el('path',{d:'M-78,120 Q0,214 78,120',stroke:'#e8c050','stroke-width':7,fill:'none'},body);
     for(let i=0;i<9;i++){const u=i/8,x=-78+u*156,y=120+Math.sin(u*Math.PI)*70;el('circle',Object.assign({cx:x,cy:y,r:6,fill:'#f0d070'},L,{'stroke-width':1.5}),body)}
     el('circle',Object.assign({cx:0,cy:196,r:17,fill:'#e8c050'},L,{'stroke-width':2.5}),body);el('circle',{cx:0,cy:196,r:8,fill:'#2a5ac0',stroke:LINE,'stroke-width':1.5},body);el('circle',{cx:-3,cy:193,r:2.5,fill:'#fff',opacity:.8},body);
-  }else if(st==='grump'){             // a black doublet, a crimson-lined cloak clasped with an icicle brooch, a ring of stolen keys
-    [-1,1].forEach(k=>el('path',Object.assign({d:`M${k*26},96 Q${k*110},100 ${k*128},170 L${k*136},330 L${k*64},330 Q${k*70},190 ${k*40},120Z`,fill:o.cloak},L),body));
-    [-1,1].forEach(k=>el('path',{d:`M${k*40},120 Q${k*70},190 ${k*64},330 L${k*80},330 Q${k*84},200 ${k*52},118Z`,fill:o.lining},body));
-    for(let i=0;i<7;i++)el('path',{d:`M${-60+i*20},${150+(i%2)*10} q4,30 -2,60`,stroke:'#000','stroke-width':2,opacity:.25,fill:'none'},sh);
-    [-1,1].forEach(k=>{el('path',Object.assign({d:`M${k*34},118 L${k*22},146 L${k*10},120Z`,fill:'#bfe6ff'},L,{'stroke-width':2}),body)});
-    el('path',Object.assign({d:'M-10,112 L0,150 L10,112 L0,120Z',fill:'#dff4ff'},L,{'stroke-width':2}),body);
-    el('rect',Object.assign({x:-110,y:262,width:220,height:16,fill:'#2a1a12'},L,{'stroke-width':2}),body);
-    el('circle',{cx:56,cy:292,r:15,fill:'none',stroke:'#8a8a94','stroke-width':4},body);
-    [[44,300,-30],[56,306,0],[68,300,30]].forEach(([x,y,r])=>el('path',Object.assign({d:`M${x},${y} l0,22 l5,0 l0,-5 l-3,0 l0,-4 l3,0`,fill:'none',stroke:'#b8a060','stroke-width':3,transform:`rotate(${r} ${x} ${y})`}),body));
+  }else if(st==='grump'){             // a shabby, patched overcoat with odd buttons and a long, moth-eaten stripy scarf
+    [-1,1].forEach(k=>el('path',Object.assign({d:`M${k*24},98 Q${k*102},104 ${k*120},170 L${k*126},330 L${k*8},330 L${k*14},140Z`,fill:o.cloak},L),body));
+    el('path',{d:'M14,140 L8,330 L40,330 Q30,220 34,140Z',fill:'#000',opacity:.18},body);
+    el('rect',Object.assign({x:-96,y:226,width:36,height:30,fill:o.patch,transform:'rotate(-8 -78 240)'},L,{'stroke-width':2}),body);
+    el('path',{d:'M-92,230 l4,-4 M-84,232 l4,-4 M-74,233 l4,-4 M-66,234 l4,-4',stroke:LINE,'stroke-width':1.5},body);
+    el('rect',Object.assign({x:62,y:270,width:30,height:26,fill:'#8a6a4a',transform:'rotate(10 77 283)'},L,{'stroke-width':2}),body);
+    [[-6,190,'#b08a3a'],[-10,236,'#6a7a8a'],[-8,286,'#a04a3a']].forEach(([x,y,c])=>{el('circle',Object.assign({cx:x,cy:y,r:7,fill:c},L,{'stroke-width':2}),body);el('circle',{cx:x-2,cy:y-1,r:1.3,fill:LINE},body);el('circle',{cx:x+2,cy:y+1,r:1.3,fill:LINE},body)});
+    for(let i=0;i<5;i++)el('path',{d:`M${-100+i*8},${150+i*36} l6,10`,stroke:'#000','stroke-width':1.5,opacity:.3},body);
+    // the scarf: wound twice round his neck, one end hanging down, fringed and holed
+    el('path',Object.assign({d:'M-60,96 Q0,140 60,96 L64,124 Q0,170 -64,124Z',fill:o.scarf},L),body);
+    el('path',Object.assign({d:'M-54,116 Q0,156 56,114 L58,136 Q0,180 -58,138Z',fill:o.scarf},L),body);
+    [-40,-14,14,40].forEach(x=>el('path',{d:`M${x},${110+Math.abs(x)*-.1} L${x+4},${150-Math.abs(x)*.3}`,stroke:o.scarfSt,'stroke-width':7,opacity:.9},body));
+    el('path',Object.assign({d:'M24,140 Q40,200 30,268 L60,272 Q66,200 50,136Z',fill:o.scarf},L),body);
+    [176,206,236].forEach(y=>el('path',{d:`M${30+(y-140)*.0},${y} L${58},${y+2}`,stroke:o.scarfSt,'stroke-width':8},body));
+    for(let i=0;i<6;i++)el('path',{d:`M${31+i*5},270 l-1,14`,stroke:o.scarf,'stroke-width':3,'stroke-linecap':'round'},body);
+    el('circle',{cx:44,cy:222,r:4,fill:o.cloak},body);
   }else if(st==='hood'){
     el('path',Object.assign({d:'M-46,86 Q0,130 46,86 L54,110 Q0,160 -54,110Z',fill:o.trim},L,{'stroke-width':2.2}),body);
     el('path',{d:'M-30,104 L-26,150 M10,118 L14,170 M36,104 L40,140',stroke:LINE,'stroke-width':1.5,opacity:.4},body);
@@ -151,7 +159,7 @@ function character(parent,o){
   if(st==='hood')el('ellipse',{cx:0,cy:-62,rx:w+20,ry:40,fill:'#0b0f08',opacity:.55,filter:'url(#b10)'},fs);
   if(F&&!o.sick)[-1,1].forEach(k=>el('ellipse',{cx:k*27,cy:30,rx:10,ry:5,fill:'#e0786a',opacity:.28},fs));
   if(st==='pietro')el('path',{d:`M${-w+4},20 Q${-w*.6},60 0,${cy+2} Q${w*.6},60 ${w-4},20 L${w-6},34 Q${w*.5},66 0,${cy-6} Q${-w*.5},66 ${-w+6},34Z`,fill:o.hairSh,opacity:.22},fs);
-  if(st==='grump'){[-1,1].forEach(k=>{el('path',{d:`M${k*10},16 Q${k*24},24 ${k*36},15`,stroke:'#4a3450','stroke-width':4,fill:'none',opacity:.45,'stroke-linecap':'round'},fs);
+  if(st==='grump'){[-1,1].forEach(k=>{el('path',{d:`M${k*10},16 Q${k*24},24 ${k*36},15`,stroke:o.skinSh,'stroke-width':4,fill:'none',opacity:.5,'stroke-linecap':'round'},fs);
       el('path',{d:`M${k*w*.72},20 Q${k*w*.6},44 ${k*w*.42},58`,stroke:o.skinSh,'stroke-width':3,fill:'none',opacity:.8},fs)});
     el('path',{d:'M-4,-20 L-2,-6 M4,-20 L2,-6',stroke:o.skinSh,'stroke-width':2.5,opacity:.9},fs)}
   if(o.sick){[-1,1].forEach(k=>el('path',{d:`M${k*12},21 Q${k*24},27 ${k*34},20`,stroke:'#3d2a3e','stroke-width':5,fill:'none',opacity:.4,'stroke-linecap':'round',filter:'url(#b4)'},fs));
@@ -266,17 +274,16 @@ function character(parent,o){
     [[-28,0,'#c01830'],[0,4,'#2a5ac0'],[28,0,'#1a9a4a']].forEach(([x,y,c])=>el('ellipse',Object.assign({cx:x,cy:y,rx:6,ry:5,fill:c},L,{'stroke-width':1.5}),cr));
     el('path',{d:'M-36,-6 Q-30,-14 -24,-6',stroke:'#fff8d0','stroke-width':2,fill:'none',opacity:.8},cr);
   }else if(st==='grump'){
-    H('M-54,-30 L-60,10 L-50,4 L-47,-28Z',o.hairSh,2);H('M54,-30 L60,10 L50,4 L47,-28Z',o.hairSh,2);
-    H('M-62,-14 Q-74,-86 -30,-104 Q4,-120 40,-102 Q74,-84 62,-12 L56,-36 L50,-20 Q46,-46 38,-52 L40,-80 L24,-50 L18,-90 L4,-48 L-10,-88 L-18,-46 L-34,-80 L-38,-44 L-56,-66 L-54,-30Z');
-    S('M-34,-92 Q-6,-106 26,-98',o.hairHi,5,.85);S('M-10,-88 L-4,-58 M18,-90 L14,-58 M-34,-80 L-30,-56',o.hairHi,2.5,.7);
-    for(let i=0;i<38;i++){const a=hashC(i,4)*Math.PI*.8+Math.PI*.1,r=w*.5+hashC(i,5)*12;el('circle',{cx:Math.cos(a)*r*.9,cy:34+Math.sin(a)*r*.62,r:1.1,fill:'#2a2430',opacity:.55},head)}
-    el('path',Object.assign({d:'M2,-4 Q8,14 18,30 Q10,36 -2,34 Q6,26 2,-4Z',fill:o.skin},L,{'stroke-width':2.2}),head);
-    el('path',{d:'M14,30 Q8,33 2,33',stroke:o.skinSh,'stroke-width':2.5,fill:'none'},head);
-    const cr=el('g',{transform:'translate(0 -86) rotate(-8)'},head);
-    el('path',Object.assign({d:'M-50,6 Q0,-8 50,6 L48,-4 Q0,-18 -48,-4Z',fill:'#2a2a34'},L,{'stroke-width':2.4}),cr);
-    [[-40,-6],[-14,-12],[14,-12],[40,-6]].forEach(([x,y],i)=>el('path',Object.assign({d:`M${x-6},${y} L${x},${y-26-(i%2)*8} L${x+6},${y}Z`,fill:'#cfeaff'},L,{'stroke-width':1.8}),cr));
-    el('path',Object.assign({d:'M22,-12 Q34,-30 48,-24 Q40,-20 44,-10 Q34,-16 22,-12Z',fill:'#4a5a3a'},L,{'stroke-width':1.8}),cr);
-    [[28,-14],[34,-10],[30,-6]].forEach(([x,y])=>el('circle',{cx:x,cy:y,r:3.4,fill:'#5a2028',stroke:LINE,'stroke-width':1.2},cr));
+    [[-1,0],[1,1]].forEach(([k,j])=>{H(`M${k*48},-44 L${k*70},-34 L${k*58},-24 L${k*72},-10 L${k*56},-6 L${k*64},10 L${k*50},4 L${k*46},-30Z`,j?o.hair:o.hairSh,2)});
+    for(let i=0;i<38;i++){const a=hashC(i,4)*Math.PI*.8+Math.PI*.1,r=w*.5+hashC(i,5)*12;el('circle',{cx:Math.cos(a)*r*.9,cy:34+Math.sin(a)*r*.62,r:1.1,fill:'#3a2a20',opacity:.55},head)}
+    el('path',Object.assign({d:'M-14,14 Q-20,34 -6,38 Q4,44 14,38 Q24,30 14,12 Q0,4 -14,14Z',fill:o.nose},L,{'stroke-width':2.2}),head);
+    el('ellipse',{cx:-4,cy:20,rx:5,ry:3.5,fill:'#fff',opacity:.45},head);
+    el('path',{d:'M-14,-18 Q0,-10 14,-18',stroke:o.brow,'stroke-width':7,fill:'none','stroke-linecap':'round'},head);   // one bushy brow, end to end
+    // the nightcap, slumped over to one side
+    H('M-66,-30 Q-70,-100 -10,-118 Q50,-128 76,-84 Q90,-60 70,-30 Q60,-56 30,-66 Q0,-70 -30,-62 Q-56,-54 -66,-30Z',o.cap,3);
+    [0,1,2].forEach(i=>S(`M${-56+i*40},${-50-i*8} Q${-40+i*40},${-90-i*6} ${-20+i*40},${-112+i*2}`,o.capSt,10,.9));
+    H('M-72,-36 Q0,-74 74,-34 L76,-18 Q0,-58 -74,-20Z',o.capBand,2.5);
+    for(let i=0;i<9;i++)S(`M${-64+i*16},${-30-Math.sin((i+.5)/9*Math.PI)*24} l2,8`,'#000',1.5,.25);
   }else if(st==='hood'){
     S('M-42,-56 Q-50,-14 -46,30 M-34,-64 Q-42,-30 -40,0 M42,-56 Q50,-14 46,32',o.hair,3,.9);
     H('M-84,74 Q-100,-74 0,-126 Q100,-74 84,74 L66,74 Q76,-64 0,-100 Q-76,-64 -66,74Z',o.cloth);
@@ -285,14 +292,14 @@ function character(parent,o){
   let teeth=null,hands=null;
   if(st==='grump'){
     teeth=el('g',{opacity:0},head);
-    [-20,-12,-4,4,12,20].forEach(x=>el('path',{d:`M${x},${44+Math.abs(x)*-.2+ (x*x)*.0} L${x*.96},${52+ (1-(x*x)/900)*10}`,stroke:LINE,'stroke-width':1.4,opacity:.7},teeth));
-    el('path',{d:'M-30,38 Q0,48 30,34',stroke:LINE,'stroke-width':1.4,fill:'none',opacity:.6},teeth);
-    [-1,1].forEach(k=>el('path',{d:`M${k*31},37 Q${k*36},30 ${k*38},26`,stroke:LINE,'stroke-width':2,fill:'none','stroke-linecap':'round'},teeth));
+    [-12,-2,8,17].forEach(x=>el('path',{d:`M${x},${47-x*.25} L${x},${55-x*.2}`,stroke:LINE,'stroke-width':1.3,opacity:.6},teeth));
+    
+    el('path',{d:'M26,38 Q32,32 32,26',stroke:LINE,'stroke-width':2,fill:'none','stroke-linecap':'round'},teeth);
     if(o.hands){hands=[];[-1,1].forEach(k=>{const hg=el('g',{},body);
       el('path',Object.assign({d:`M${k*96},330 Q${k*78},270 ${k*42},236 L${k*70},330Z`,fill:o.cloak},L),hg);
       el('path',Object.assign({d:`M${k*44},250 Q${k*30},214 ${k*6},176 Q${k*2},168 ${k*4},160 Q${k*12},156 ${k*16},166 Q${k*30},196 ${k*48},236Z`,fill:o.skin},L,{'stroke-width':2.4}),hg);
       [0,1,2,3].forEach(i=>el('path',{d:`M${k*(40-i*2)},${236-i*4} Q${k*(24-i*3)},${210-i*8} ${k*(6+i*1.5)},${172+i*9}`,stroke:LINE,'stroke-width':1.3,fill:'none',opacity:.55},hg));
-      el('path',{d:`M${k*46},244 Q${k*40},232 ${k*30},226`,stroke:o.skinSh,'stroke-width':3,fill:'none'},hg);
+      el('path',Object.assign({d:`M${k*48},238 Q${k*34},212 ${k*22},196 L${k*10},202 Q${k*24},224 ${k*40},252Z`,fill:o.glove},L,{'stroke-width':2}),hg);
       hands.push({g:hg,k})})}
   }
   /* hand (for covering mouth) */

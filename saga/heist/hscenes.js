@@ -1,5 +1,5 @@
 /* ================= The Great Yule Heist: the sets ================= */
-const GRUMP_O={w:45,sw:104,skin:'#dcc8bc',skinSh:'#9c8494',hair:'#2a2634',hairSh:'#14121c',hairHi:'#d8ecfa',eye:'#3aa8e0',eyeHi:'#e4fcff',cloth:'#1e1c26',clothSh:'#0e0c14',trim:'#8a1020',cloak:'#22202c',lining:'#8a1424',style:'grump',shade:1,brow:'#0c0a10',glow:true};
+const GRUMP_O={w:46,sw:106,skin:'#e8b894',skinSh:'#b8846a',hair:'#3a2414',hairSh:'#22140a',hairHi:'#6a4a2a',eye:'#5a3a1a',eyeHi:'#b08850',cloth:'#4a3a2a',clothSh:'#2e2418',trim:'#8a7a5a',cloak:'#6a5438',patch:'#8a8a5a',scarf:'#c89a3a',scarfSt:'#7a4a3a',cap:'#7a7a8a',capSt:'#a4a4b2',capBand:'#e8e0cc',nose:'#e89a80',glove:'#5a6a7a',style:'grump',shade:1,brow:'#22140a'};
 const GRUMP_H=Object.assign({},GRUMP_O,{hands:true});
 function hexPts(cx,cy,r){let s='';for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);s+=(cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)+' '}return s}
 function hash(a,b,c){const x=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return x-Math.floor(x)}
@@ -147,9 +147,7 @@ function buildMap(owned,world){            // owned: [[q,r,isCastle]]
   T(B,210,392,'— from EVERYONE —',Object.assign({'font-size':20,'letter-spacing':2,fill:'#f0b0a0'},COR));
   // Pietro, hunched behind the table
   P.pL=character(C,GRUMP_H);P.pL.pose(560,300,.8);
-  // candlelight from below on his face, a cold rim from the window
-  P.underL=el('ellipse',{cx:600,cy:420,rx:260,ry:240,fill:grad('uLit',[[0,'#ffb060',.55],[.5,'#ff8a30',.18],[1,'#ff7a1a',0]],false),style:'mix-blend-mode:screen'},C);
-  el('ellipse',{cx:300,cy:300,rx:300,ry:360,fill:grad('rimL',[[0,'#6ab8ff',.22],[1,'#3a6aff',0]],false),style:'mix-blend-mode:screen'},C);
+
   // the war table: a map of Marchland, little keeps, a candle
   el('path',{d:'M-200,560 L1480,560 L1480,900 L-200,900Z',fill:'#3a2414',stroke:LINE,'stroke-width':4},C);
   el('path',{d:'M-200,560 L1480,560 L1480,584 L-200,584Z',fill:'#5a3a20'},C);
@@ -203,7 +201,6 @@ buildList();
   P.clRays=sunburst(K,640,300,'#6ad0ff','#000');P.clRays.setAttribute('opacity',.08);
   for(let i=0;i<5;i++)P['fog'+i]=el('ellipse',{cx:200+i*240,cy:620,rx:320,ry:90,fill:'#9ac8e8',opacity:.12,filter:'url(#b24)'},K);
   P.pC=character(K,GRUMP_H);P.pC.pose(640,300,1.25);
-  el('ellipse',{cx:640,cy:520,rx:420,ry:360,fill:grad('uLitC',[[0,'#7ad0ff',.32],[.6,'#3a8aff',.08],[1,'#3a8aff',0]],false),style:'mix-blend-mode:screen'},K);
 })();
 
 /* ================= THE CARD ================= */
@@ -235,12 +232,12 @@ buildList();
   el('rect',{x:470,y:468,width:340,height:1.5,fill:'#7ab0d0'},P.title);
   P.credits=el('g',{opacity:0},U);
   el('rect',{x:0,y:200,width:1280,height:330,fill:grad('cBand',[[0,'#000',0],[.25,'#040816',.78],[.75,'#040816',.78],[1,'#000',0]],true,{x1:0,y1:0,x2:0,y2:1})},P.credits);
-  [['STARRING','Pietro as the Frostheart'],['AND','every last one of you, as the Naughty List'],['MUSIC','Carol of the Bells  ·  God Rest Ye Merry, Gentlemen']].forEach(([a,b],i)=>{
+  [['STARRING','Pietro as the Grouch'],['AND','every last one of you, as the Naughty List'],['MUSIC','Carol of the Bells  ·  God Rest Ye Merry, Gentlemen']].forEach(([a,b],i)=>{
     T(P.credits,640,250+i*70,a,Object.assign({'font-size':15,'letter-spacing':8,fill:'#7ab0d0'},CIN));T(P.credits,640,280+i*70,b,Object.assign({'font-size':27,fill:'#eef4fa',style:'filter:drop-shadow(0 2px 4px #000)'},COR))});
   T(P.credits,640,490,'A MARCHLAND SAGA',Object.assign({'font-size':20,'letter-spacing':6,fill:'#bfe6ff'},CIN));
   P.tag=el('g',{opacity:0},U);
   el('rect',{x:70,y:470,width:540,height:120,rx:10,fill:'#000',opacity:.5,filter:'url(#ob10)'},P.tag);
   el('text',Object.assign({x:90,y:528,'font-size':54,'letter-spacing':8,fill:'#e4f4ff',style:'filter:drop-shadow(0 2px 8px #000)'},CIN),P.tag).textContent='PIETRO';
   el('rect',{x:90,y:540,width:490,height:3,fill:'#c81e2e'},P.tag);
-  el('text',Object.assign({x:92,y:574,'font-size':28,fill:'#cfe4f4',style:'filter:drop-shadow(0 2px 6px #000)'},COR),P.tag).textContent='the Frostheart, sworn enemy of Christmas';
+  el('text',Object.assign({x:92,y:574,'font-size':28,fill:'#cfe4f4',style:'filter:drop-shadow(0 2px 6px #000)'},COR),P.tag).textContent='the Grouch of Marchland, sworn enemy of Christmas';
 })();

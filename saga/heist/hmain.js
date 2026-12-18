@@ -61,7 +61,6 @@ function lairFrame(t){
   if(t>=26.8){e='evil';lx=10;ly=-4}
   act(P.pL,t,'p',e,lx,ly,tl,0);
   P.pL.showHands(t<19.4||t>=23.4);P.pL.fingers(t>=23.6?(Math.sin(t*9)>0?3:0):0);
-  P.underL.setAttribute('opacity',(.85+.15*Math.sin(t*13)*Math.sin(t*7)).toFixed(2));
   // the fist comes up and slams
   const fu=seg(t,19.5,T_SLAM-.1),fd=seg(t,T_SLAM-.1,T_SLAM);P.fist.style.display=t>=19.5&&t<23.4?'':'none';
   const fy=lerp(760,500,ease(fu))+fd*70,sq=t>=T_SLAM?1+.18*Math.exp(-(t-T_SLAM)*9):1;P.fist.setAttribute('transform',`translate(700 ${t>=T_SLAM?570:fy}) scale(${sq} ${2-sq})`);
@@ -122,7 +121,6 @@ function drawFx(t,scene){
   if(scene==='list'){candle(300,620,t,1,1.1);candle(840,640,t,2,1.1);
     const st=stampTimes();st.forEach((s,i)=>{if(t>=s&&t<s+.3){const q=P.stamps[i],u=(t-s)/.3;for(let k=0;k<6;k++)twinkle(q.x+Math.cos(k*1.05)*u*60,q.y+Math.sin(k*1.05)*u*30,8*(1-u),1-u,'255,90,90')}})}
   if(scene==='close'){for(let i=0;i<30;i++){const ph=hash(i,1,51)*6.28,a=Math.max(0,Math.sin(t*2.6+ph));twinkle(640+(hash(i,2,51)-.5)*1000,300+(hash(i,3,51)-.5)*600,(8+12*hash(i,4,51))*a,.8*a,'190,235,255')}
-    const gl=t>=T_NOTHING?0:.5;if(gl)[-1,1].forEach(k=>puff(640+k*22*1.25,300+4*1.25,26+10*gl,.35*gl,'120,220,255'));
     snow(t,120,.7,90)}
   if(scene==='card'){fxScreen();snow(t,160,.8,30)}
 }
