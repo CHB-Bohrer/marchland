@@ -11527,7 +11527,7 @@ var HINTS={
   upgrade:'Click one of your towers or castles to upgrade it — a tower gains health and reach; a castle gains reach and more men locked inside.',
   troop:'Click one of your castles to muster a soldier. He joins the band standing at that castle, which is why a castle near the front matters.',
   break:'Click a bridge with one of your bands standing beside it. Breaking it costs '+BREAK_COST+' marches (and soldiers, if someone else holds it and defends it). The river is left bare until someone builds a new bridge, which takes a day.',
-  move:'Click one of your bands, then any cell of yours to march it there. The way has to run over your own unbroken ground. It costs no marches; the band walks 1 hour a square along live roads and 3 hours a square off them, and guards nothing while it is on the march. Once it stands still, a band guards the cells around it: an attacker has to win a duel against each of its soldiers. To change a walking band\'s course, click it on the map, then click a new destination.'
+  move:'Click one of your bands, then any cell of yours to march it there. The way has to run over your own unbroken ground. It costs no marches; the band walks 1 hour a square along live roads and 3 hours a square off them (a finished bridge counts as road, so with a road on both banks a band crosses a river at road speed), and guards nothing while it is on the march. Once it stands still, a band guards the cells around it: an attacker has to win a duel against each of its soldiers. To change a walking band\'s course, click it on the map, then click a new destination.'
 };
 var NAMES={bridge:'start a bridge',wall:'build a wall',tower:'raise a tower',castle:'found a castle',troop:'muster a soldier',move:'move soldiers',break:'break a bridge'};
 function whyLocked(m){
@@ -15138,6 +15138,27 @@ document.getElementById('chat-form').addEventListener('submit',function(e){ e.pr
 document.addEventListener('keydown',function(e){ if(e.key==='Escape' && chat.open) chatToggle(false); });
 document.addEventListener('visibilitychange',function(){ if(!document.hidden && chat.on) chatPoll(false); });
 window.addEventListener('resize',function(){ if(chat.on) chatMeasure(); });
+/* the on-screen keyboard (19 Dec, Pudding): on a phone in Computer view the keyboard slid up over the docked chat bar, so you
+   could not see what you typed. Phones shrink only the visible part of the page for the keyboard (the visual viewport), and a
+   bar fixed to the bottom stays at the bottom of the whole page, under the keyboard. While the chat box has the keyboard, lift
+   the bar by however much of the page the keyboard hides, and keep the open history short enough to fit above it. */
+(function(){
+  var vv=window.visualViewport, bar=document.getElementById('chatbar'), inp=document.getElementById('chat-in'), feed=document.getElementById('chat-feed');
+  if(!vv||!bar||!inp) return;
+  var raf=0;
+  function lift(){
+    raf=0;
+    var typing=document.activeElement===inp, kb=typing?Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)):0;
+    if(kb<40) kb=0;                                     // a wobble of the address bar is not a keyboard
+    bar.style.transform=kb?'translateY('+(-kb)+'px)':'';
+    feed.style.maxHeight=kb?Math.max(90,Math.min(420,Math.round(vv.height*0.46)))+'px':'';
+    bar.classList.toggle('kb-up',!!kb);
+  }
+  function soon(){ if(!raf) raf=requestAnimationFrame(lift); }
+  vv.addEventListener('resize',soon); vv.addEventListener('scroll',soon);
+  inp.addEventListener('focus',function(){ soon(); setTimeout(soon,350); setTimeout(soon,800); });
+  inp.addEventListener('blur',function(){ setTimeout(soon,50); });
+})();
 
 /* ═══ boot ═════════════════════════════════════════════════════════════ */
 readTokens();
