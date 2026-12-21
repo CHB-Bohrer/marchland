@@ -4334,6 +4334,8 @@ var REMOVE2_ID='rm2', REMOVE2_PIDS=['ptjtn87','p1gcfthp','ppu2pmd'];
 var REMOVE3_ID='rm3', REMOVE3_PIDS=['p1gcfthp'];
 /* and again: Chris asked for Heehee (Mark Henry), Dr.Fursova, Ryan and Minion to be removed */
 var REMOVE4_ID='rm4', REMOVE4_PIDS=['p1djwp45','p1t88y47','pigalvn','p2hmvo3'];
+/* 21 Dec 2026: Chris asked for Honorable Carl (SC Copier) to be deleted as a cheating account */
+var REMOVE5_ID='rm5', REMOVE5_PIDS=['pp37vrv'];
 function settleRemovals(){
   if(!G||!G.players||dirty||ELIM||!boardFresh()) return false;
   if(!Object.keys(G.cells).length||!Object.keys(G.players).length) return false;
@@ -4342,7 +4344,8 @@ function settleRemovals(){
     var n=((G.players[pid]||{}).name||'').toLowerCase().replace(/[^a-z]/g,'');
     return (REMOVE_NAMES.indexOf(n)>=0 && !(G.removed&&G.removed[pid+REMOVE_ID])) || (REMOVE2_PIDS.indexOf(pid)>=0 && !(G.removed&&G.removed[pid+REMOVE2_ID]))
       || (REMOVE3_PIDS.indexOf(pid)>=0 && !(G.removed&&G.removed[pid+REMOVE3_ID]))
-      || (REMOVE4_PIDS.indexOf(pid)>=0 && !(G.removed&&G.removed[pid+REMOVE4_ID]));
+      || (REMOVE4_PIDS.indexOf(pid)>=0 && !(G.removed&&G.removed[pid+REMOVE4_ID]))
+      || (REMOVE5_PIDS.indexOf(pid)>=0 && !(G.removed&&G.removed[pid+REMOVE5_ID]));
   });
   if(!ids.length) return false;
   G.fallen=G.fallen||{}; G.removed=G.removed||{};
@@ -4357,7 +4360,7 @@ function settleRemovals(){
     });
     patch['players/'+pid]=null; patch['fallen/'+pid]=now; G.fallen[pid]=now;
     Object.keys(G.treks||{}).forEach(function(id){ var t=G.treks[id]; if(t && t.o===pid){ delete G.treks[id]; patch['treks/'+id]=null; } });
-    var rid=REMOVE4_PIDS.indexOf(pid)>=0?REMOVE4_ID:(REMOVE3_PIDS.indexOf(pid)>=0&&G.removed[pid+REMOVE2_ID])?REMOVE3_ID:(REMOVE2_PIDS.indexOf(pid)>=0?REMOVE2_ID:REMOVE_ID);
+    var rid=REMOVE5_PIDS.indexOf(pid)>=0?REMOVE5_ID:REMOVE4_PIDS.indexOf(pid)>=0?REMOVE4_ID:(REMOVE3_PIDS.indexOf(pid)>=0&&G.removed[pid+REMOVE2_ID])?REMOVE3_ID:(REMOVE2_PIDS.indexOf(pid)>=0?REMOVE2_ID:REMOVE_ID);
     patch['pending/'+pid]=null; if(G.pending) delete G.pending[pid];     // their old join request goes too, so no screen can let them back in
     patch['removed/'+pid+rid]=now; G.removed[pid+rid]=now;   // (a later newcomer with the same name is not touched)
     if(pid===ME) mineOut=true; else delete G.players[pid];
