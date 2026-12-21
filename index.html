@@ -898,6 +898,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
           <button id="home" aria-label="Centre on your keep" title="Centre on your keep">◎</button>
           <button id="nextband" class="hide" aria-label="Next band of soldiers" title="Jump to your next band of soldiers">&#128737;&#xFE0E;</button>
           <button id="rival" aria-label="Find another player" title="Find another player">⚑</button>
+          <button id="trebduel" aria-label="Trebuchet Duel, an aiming game" title="Trebuchet Duel: an aiming game">&#127919;</button>
           <button id="calm" aria-label="Animations" title="Animations on/off">&#9654;</button>
           <button id="namesbtn" aria-label="List of players" title="List of players: tap one to go to their castle">&#9776;</button>
           <button id="dipbtn" aria-label="Diplomacy board: allies, neutrals and enemies" title="Diplomacy board: mark players as allies, neutral or enemies">&#9876;</button>
@@ -6335,7 +6336,8 @@ function attackNow(q,r,band0,shown){
    with your bands over your own ground (or alone), at the same pace. Each one can throw a stone
    once every 4 hours at an enemy wall, tower or castle within 3 squares: 1 stone a shot, exactly 2
    damage, never a miss (a wall course takes two hits to fall; partial damage is kept in wd). It
-   never targets soldiers, bands, caravans, roads or bridges. On a square it is the last defender
+   never targets soldiers, bands, caravans, roads or bridges; an enemy trebuchet is fought in a duel
+   (see duelAsk). On a square it is the last defender
    in the line and loses 90 per cent of duels, and taking its square destroys it. A square keeps
    the count in tb and, in tr, the moment each one can next fire; shots unused do not stack. */
 var TREB_COST={timber:240,iron:160,stone:120}, TREB_GRAIN=2, TREB_SHOT=1, TREB_DMG=2, TREB_RANGE=3, TREB_RELOAD=4*36e5;
@@ -6367,7 +6369,7 @@ function buildTreb0(q,r){
   render(); pushCell(q,r); pushMe();
   say('<b>Trebuchet built.</b> It can throw a stone at an enemy wall, tower or castle up to '+TREB_RANGE+' squares away, once every 4 hours, for '+TREB_SHOT+' stone a shot. It eats '+TREB_GRAIN+' grain a tick. Tap this square and choose <b>Fire</b>.');
 }
-/* what a trebuchet on (q,r) could aim at: enemy walls, towers and standing castles within range */
+/* what a trebuchet on (q,r) could aim at: enemy walls, towers, standing castles and trebuchets within range */
 function fireTargets(q,r){
   var out=[];
   for(var k in G.cells){
@@ -6377,6 +6379,7 @@ function fireTargets(q,r){
     var nm=esc(nameOf(c.o));
     if(c.k===TOWER) out.push({q:tq,r:tr,what:'tower',d:d,label:nm+'&rsquo;s tower'+(c.l>1?' '+ROMAN[c.l]:''),cost:d+' away &middot; health '+towerH(c)+' of '+towerMax(c.l)});
     if(c.k===CASTLE && !isRuin(c)) out.push({q:tq,r:tr,what:'castle',d:d,label:nm+'&rsquo;s castle',cost:d+' away &middot; health '+castleH(c)+' of '+CASTLE_MAX_H});
+    if(c.tb>0) out.push({q:tq,r:tr,what:'treb',d:d,label:nm+'&rsquo;s trebuchet'+(c.tb>1?'s ('+c.tb+')':''),cost:d+' away &middot; a duel: you aim it yourself'});
     if((c.w||0)>0) out.push({q:tq,r:tr,what:'wall',d:d,label:nm+'&rsquo;s wall ('+ROMAN[c.w]+(c.wd?', cracked':'')+')',cost:d+' away'});
   }
   return out.sort(function(a,b){ return a.d-b.d || (a.label<b.label?-1:1); });
@@ -6387,13 +6390,14 @@ function fireMenu(q,r){
   var ready=trebReady(c);
   if(!ready) return nope('No trebuchet here is ready &mdash; the next can throw in <b>'+hoursLeft(trebNext(c))+'</b>. Each throws once every 4 hours.');
   var list=fireTargets(q,r);
-  if(!list.length) return nope('Nothing to aim at: no enemy wall, tower or castle stands within '+TREB_RANGE+' squares of this one. Move the trebuchet closer with your soldiers.');
+  if(!list.length) return nope('Nothing to aim at: no enemy wall, tower, castle or trebuchet stands within '+TREB_RANGE+' squares of this one. Move the trebuchet closer with your soldiers.');
   var why=(pl.res.stone||0)<TREB_SHOT?'Needs '+TREB_SHOT+' stone (you have '+Math.floor(pl.res.stone||0)+')':'';
   scrollDialog({eyebrow:'Trebuchet &middot; '+ready+' ready', title:'Choose a target',
-    html:'<p>A stone does exactly '+TREB_DMG+' damage and never misses. A wall course falls after two hits. Each shot costs '+TREB_SHOT+' stone.</p>',
+    html:'<p>A stone does exactly '+TREB_DMG+' damage and never misses. A wall course falls after two hits. Each shot costs '+TREB_SHOT+' stone. An enemy <b>trebuchet</b> throws back, so that is a duel you aim yourself.</p>',
     list:list.map(function(t){ return {label:t.label,cost:t.cost,why:why,value:t}; }), cancel:null,
     buttons:[{label:'Not now',value:null}]}).then(function(res){
     var t=res.value; if(!t || !t.what) return;
+    if(t.what==='treb'){ duelAsk(q,r,t); return; }
     // several ready on this square: they may all be loosed at once at the same target (or only some of them)
     var max=Math.min(ready,Math.floor((pl.res.stone||0)/TREB_SHOT));
     if(max<2){ fireNow(q,r,t.q,t.r,t.what,1); return; }
@@ -6456,6 +6460,68 @@ function fireNow(q,r,tq,tr,what,n){
     });
   }).catch(function(e){ render(); nope(e&&e.msg?e.msg:'<span class="bad">Could not reach the board</span> &mdash; nothing was thrown.'); })
     .then(function(){ firing=false; });
+}
+/* ── trebuchet against trebuchet: a duel, fought in the aiming game (duel/index.html) laid over the map ──
+   It costs one stone and one ready trebuchet's throw, both spent as it opens. The enemy's engine is worked by its own
+   crew (the game plays it), so its owner need not be there. Whoever loses has one trebuchet destroyed; leaving is losing. */
+var duelOpen=null;
+function duelAsk(q,r,t){
+  scrollDialog({eyebrow:'Trebuchet duel', title:'Challenge '+esc(nameOf(cellOf(t.q,t.r).o).split(' (')[0])+'&rsquo;s trebuchet?',
+    html:'<p>Their crew throws back. You take turns, and <b>you aim every stone yourself</b>. The first engine to take three points of damage comes down.</p><p>It costs '+TREB_SHOT+' stone and this trebuchet&rsquo;s throw. <b>The loser&rsquo;s trebuchet is destroyed</b>, and leaving early counts as losing.</p>',
+    cancel:null, buttons:[{label:'Not now',value:null},{label:'Begin the duel',value:'go',primary:true}]}).then(function(res){ if(res.value==='go') duelBegin(q,r,t); });
+}
+function duelBegin(q,r,t){
+  if(firing||duelOpen) return;
+  var pl=me(), foe=null; firing=true;
+  Promise.all([cellFresh(q,r),cellFresh(t.q,t.r)]).then(function(f){
+    var mine=f[0].c, tc=f[1].c, now=Date.now();
+    if(!mine||mine.o!==ME||!trebReady(mine)) throw {msg:'No trebuchet on that square is ready.'};
+    if(!tc||!tc.o||tc.o===ME||!(tc.tb>0)) throw {msg:'Their trebuchet has gone.'};
+    if((pl.res.stone||0)<TREB_SHOT) throw {msg:'A duel costs '+TREB_SHOT+' stone. '+shortBy({stone:TREB_SHOT})};
+    foe=tc.o; mine=JSON.parse(JSON.stringify(mine)); var trs=arr(mine.tr).slice(0,mine.tb); while(trs.length<mine.tb) trs.push(0);
+    for(var i=0;i<trs.length;i++) if(!(trs[i]>now)){ trs[i]=now+TREB_RELOAD; break; }
+    var slot=trs[i]; mine.tr=trs; mine.q=q; mine.r=r; var k=key(q,r), old=G.cells[k]; writeCell(q,r,mine);
+    return cellPutIf(q,r,G.cells[k]||null,f[0].tag).then(function(ok){
+      if(!ok){ if(old) G.cells[k]=old; else delete G.cells[k]; throw {msg:'That square changed as you took aim. Try once more.'}; }
+      pl.res.stone-=TREB_SHOT; render(); pushMe();
+      duelShow({q:q,r:r,tq:t.q,tr:t.r,d:t.d,foe:foe,slot:slot});
+    });
+  }).catch(function(e){ render(); nope(e&&e.msg?e.msg:'<span class="bad">Could not reach the board</span> &mdash; no duel was begun.'); }).then(function(){ firing=false; });
+}
+function duelFrame(src,title){                          // the aiming game over the whole screen
+  var f=document.createElement('iframe'); f.src=src; f.title=title; f.allow='autoplay';
+  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#2a2416';
+  document.body.appendChild(f); f.addEventListener('load',function(){ try{ f.contentWindow.focus(); }catch(e){} }); return f;
+}
+function duelShow(d){
+  d.id=Math.random().toString(36).slice(2); var E=encodeURIComponent;
+  d.frame=duelFrame('duel/?m=siege&id='+d.id+'&d='+d.d+'&me='+E(nameOf(ME).split(' (')[0])+'&foe='+E(nameOf(d.foe).split(' (')[0])+'&mc='+E(colorFor(ME))+'&fc='+E(colorFor(d.foe)),'Trebuchet duel');
+  duelOpen=d;
+}
+window.addEventListener('message',function(e){
+  var d=duelOpen, m=e.data; if(!d||!m||e.source!==d.frame.contentWindow) return;
+  if(m.type==='marchland-duel' && d.foe && m.id===d.id && !d.settled){ d.settled=true; duelSettle(d,!!m.win); }
+  if(m.type==='marchland-duel-close'){ if(d.foe && !d.settled){ d.settled=true; duelSettle(d,false); } if(d.frame.parentNode) d.frame.parentNode.removeChild(d.frame); duelOpen=null; draw(); }
+});
+/* the loser's square gives up one trebuchet; tried again if the square changes underneath, or the board cannot be reached */
+function duelSettle(d,won,n){
+  n=n||0; var q=won?d.tq:d.q, r=won?d.tr:d.r, owner=won?d.foe:ME, k=key(q,r), before=null, had=false;
+  cellFresh(q,r).then(function(f){
+    var c=f.c?JSON.parse(JSON.stringify(f.c)):null;
+    if(!c||c.o!==owner||!(c.tb>0)) return 'gone';        // taken, moved or torn down while the stones flew
+    var trs=arr(c.tr).slice(0,c.tb); while(trs.length<c.tb) trs.push(0);
+    var at=won?0:trs.indexOf(d.slot); trs.splice(at<0?0:at,1); c.tb-=1; c.tr=trs; if(!c.tb){ delete c.tb; delete c.tr; }
+    before=G.cells[k]; had=true; c.q=q; c.r=r; writeCell(q,r,c);
+    return cellPutIf(q,r,G.cells[k]||null,f.tag).then(function(ok){ if(!ok) throw {again:1}; return 'done'; });
+  }).then(function(res){
+    if(res==='gone'){ render(); say(won?'<b>You won the duel</b>, but their trebuchet had already left that square.':'<b>You lost the duel</b>, but your trebuchet had already left that square.'); return; }
+    logMove('tduel',d.tq,d.tr,[d.q,d.r],d.foe,0,{v:2,won:won?1:0,label:won?'Destroyed':'Missed'}); render();
+    say(won?'<b>You won the duel.</b> <span class="good">One of '+esc(nameOf(d.foe))+'&rsquo;s trebuchets is destroyed.</span>':'<b>You lost the duel.</b> <span class="bad">Your trebuchet is destroyed.</span>');
+  }).catch(function(){
+    if(had){ if(before) G.cells[k]=before; else delete G.cells[k]; }
+    if(n<4){ setTimeout(function(){ duelSettle(d,won,n+1); },700*(n+1)); return; }
+    render(); nope('<span class="bad">Could not reach the board</span> &mdash; the duel&rsquo;s result was not recorded.');
+  });
 }
 /* dismantling one gives back half of what it cost */
 function dismantleTreb(q,r){
@@ -7443,7 +7509,7 @@ function cellActions(q,r){
     if(c.tb>0){
       var rdy=trebReady(c), tgt=fireTargets(q,r).length;
       A('Fire'+(rdy?' ('+rdy+' ready)':''),TREB_SHOT+' stone &middot; '+TREB_DMG+' damage &middot; range '+TREB_RANGE,function(){ fireMenu(q,r); },
-        !rdy?'Next ready in '+hoursLeft(trebNext(c)):(!tgt?'No enemy wall, tower or castle within '+TREB_RANGE+' squares':lackText({stone:TREB_SHOT})));
+        !rdy?'Next ready in '+hoursLeft(trebNext(c)):(!tgt?'No enemy wall, tower, castle or trebuchet within '+TREB_RANGE+' squares':lackText({stone:TREB_SHOT})));
       A('Dismantle a trebuchet',refundLine(halfOf(TREB_COST)),function(){ dismantleTreb(q,r); });
     }
     if(wet){
@@ -9531,6 +9597,7 @@ function chronBuild(since,snap0){
       else { s.held++; s.theirLoss+=(e.loss||0); }
       n++;
     } else if(e.k==='fire'){ s.shots++; if(/collaps|fall|falls|destroy/i.test(e.out||'')) s.fell++; if(!first) first={q:e.q,r:e.r,t:e.t}; n++; }
+    else if(e.k==='tduel'){ if(e.won) s.trebs=(s.trebs||0)+1; else s.trebHeld=(s.trebHeld||0)+1; if(!first) first={q:e.q,r:e.r,t:e.t}; n++; }
     else if(e.k==='brk'){ s.bridges++; n++; }
     else if(e.k==='spoils' && e.sp){ GOODS.forEach(function(g){ if(e.sp[g]) s.sp[g]=(s.sp[g]||0)+e.sp[g]; }); }
   });
@@ -9541,6 +9608,8 @@ function chronBuild(since,snap0){
     var sp=GOODS.filter(function(g){ return s.sp[g]; }).map(function(g){ return s.sp[g]+' '+g; }); if(sp.length) bits.push('carried off '+sp.join(', '));
     if(s.held) bits.push('was <span class="good">beaten back '+s.held+' time'+(s.held>1?'s':'')+'</span>'+(s.theirLoss?', losing '+s.theirLoss+' soldier'+(s.theirLoss>1?'s':''):''));
     if(s.shots) bits.push('loosed '+s.shots+' trebuchet shot'+(s.shots>1?'s':'')+' at your walls and towers'+(s.fell?' ('+s.fell+' brought something down)':''));
+    if(s.trebs) bits.push('<span class="bad">destroyed '+s.trebs+' of your trebuchets</span> in a duel');
+    if(s.trebHeld) bits.push('<span class="good">lost '+s.trebHeld+' duel'+(s.trebHeld>1?'s':'')+'</span> against your trebuchets');
     if(s.bridges) bits.push('broke '+s.bridges+' of your bridges');
     if(bits.length) L.push('<li><b>'+GN(p)+'</b> '+bits.join('; ')+'.</li>');
   });
@@ -9807,9 +9876,9 @@ function animTick(){
 }
 /* event kinds: m march · b battle · br bridge · w wall · tw tower · cs castle · up upgrade · ms muster
    (claims are not logged twice: the claim log already has them, and replays read it) */
-var ANIM_KIND={brk:'move',m:'march',b:'battle',br:'build',w:'wall',tw:'raise',cs:'raise',up:'upgrade',ms:'muster',claim:'claim',dm:'raze',duel:'battle',fire:'shot',collapse:'raze',spoils:'loot',tbk:'build',road:'build',roadbreak:'battle',crusade:'loot',crusadejoin:'loot',crusadepay:'loot',crusadestrike:'battle',crusadeend:'loot',burn:'burn'};
+var ANIM_KIND={tduel:'shot',brk:'move',m:'march',b:'battle',br:'build',w:'wall',tw:'raise',cs:'raise',up:'upgrade',ms:'muster',claim:'claim',dm:'raze',duel:'battle',fire:'shot',collapse:'raze',spoils:'loot',tbk:'build',road:'build',roadbreak:'battle',crusade:'loot',crusadejoin:'loot',crusadepay:'loot',crusadestrike:'battle',crusadeend:'loot',burn:'burn'};
 /* replays play only kinds this version knows; anything older (the October guillotine, for one) is skipped quietly */
-var REPLAY_KINDS={m:1,b:1,br:1,w:1,tw:1,cs:1,up:1,ms:1,mv:1,brk:1,cv:1,claim:1,dm:1,duel:1,fire:1,collapse:1,spoils:1,tbk:1,road:1,roadbreak:1,crusade:1,crusadejoin:1,crusadepay:1,crusadestrike:1,crusadeend:1,burn:1};
+var REPLAY_KINDS={tduel:1,m:1,b:1,br:1,w:1,tw:1,cs:1,up:1,ms:1,mv:1,brk:1,cv:1,claim:1,dm:1,duel:1,fire:1,collapse:1,spoils:1,tbk:1,road:1,roadbreak:1,crusade:1,crusadejoin:1,crusadepay:1,crusadestrike:1,crusadeend:1,burn:1};
 function replayable(e){ return !!(e && REPLAY_KINDS[e.k] && !e.ex && !e.bt && !e.gs); }
 function veilFor(ev){                                // how the cell looked just before this move
   switch(ev.k){
@@ -9892,6 +9961,7 @@ function describe(e){
   if(e.k==='crusadestrike') return 'A crusade strike led by '+who+(e.won?(e.prev===ME?' <span class="bad">took your square</span>':' took a square from '+esc(nameOf(e.prev))):' was beaten back')+(e.loss?' (lost '+e.loss+')':'')+'.';
   if(e.k==='roadbreak') return e.won?(e.prev===ME?who+' <span class="bad">broke one of your roads</span>':who+' broke a road of '+esc(nameOf(e.prev)))+(e.loss?' (lost '+e.loss+')':'')+'.':who+' tried to break a road of '+(e.prev===ME?'yours':esc(nameOf(e.prev)))+' and was beaten back.';
   if(e.k==='fire') return (e.prev===ME?who+' <span class="bad">hit your '+(e.tg||'works')+' with a trebuchet</span>':who+' hit a '+(e.tg||'target')+' of '+esc(nameOf(e.prev))+' with a trebuchet')+(e.out?' &mdash; '+esc(e.out):'')+'.';
+  if(e.k==='tduel') return e.won ? (e.prev===ME?who+' <span class="bad">destroyed one of your trebuchets</span> in a duel':who+' destroyed a trebuchet of '+esc(nameOf(e.prev))+' in a duel')+'.' : (e.prev===ME?who+' challenged your trebuchet to a duel and <span class="good">lost</span>':who+' challenged a trebuchet of '+esc(nameOf(e.prev))+' to a duel and lost')+'.';
   if(e.k==='collapse') return e.prev===ME?'<span class="bad">One of your towers collapsed.</span>':'A tower of '+esc(nameOf(e.prev))+' collapsed.';
   if(e.k==='spoils') return e.prev===ME?who+' <span class="bad">carried off '+goodsText(e.sp||{})+' of yours</span>.':who+' carried off '+goodsText(e.sp||{})+' from '+esc(nameOf(e.prev))+'.';
   if(e.k==='duel'){
@@ -13240,7 +13310,7 @@ function crusadeTutorial(i){
   });
 }
 
-/* ── a little tutorial on trebuchets: five scrolls, each with a drawing (uses the crusade tutorial's drawing helpers) ── */
+/* ── a little tutorial on trebuchets: six scrolls, each with a drawing (uses the crusade tutorial's drawing helpers) ── */
 function trebDraw(x,y,k){   // a trebuchet: frame, throwing arm, counterweight and sling
   return '<g stroke="#3a2f18" stroke-width="2" fill="none" stroke-linecap="round"><path d="M'+(x-18*k)+' '+y+' L'+x+' '+(y-26*k)+' L'+(x+18*k)+' '+y+'"/><path d="M'+(x-22*k)+' '+(y-14*k)+' L'+(x+30*k)+' '+(y-38*k)+'"/></g>'
     +'<rect x="'+(x-30*k)+'" y="'+(y-10*k)+'" width="'+(10*k)+'" height="'+(12*k)+'" fill="#6d5e40" stroke="#3a2f18"/><circle cx="'+(x+34*k)+'" cy="'+(y-40*k)+'" r="'+(4*k)+'" fill="#8a8a8a" stroke="#3a2f18"/>';
@@ -13255,11 +13325,14 @@ var TB_STEPS=[
        +crHex(200,36,16,'#d9c2c2')+'<rect x="193" y="26" width="14" height="14" fill="#8a6a6a"/>'+crTxt(200,64,'castle',10)
        +crHex(236,86,16,'#d9c2c2')+'<rect x="230" y="70" width="12" height="20" fill="#7a5a5a"/>'+crTxt(236,114,'tower',10)
        +'<rect x="150" y="82" width="22" height="8" fill="#a07a4a" stroke="#3a2f18"/>'+crTxt(161,104,'wall',10)); },
-   html:'<p>A trebuchet reaches <b>'+TREB_RANGE+' squares</b>. It aims only at an enemy <b>wall, tower or standing castle</b>. It never targets soldiers, bands, caravans, roads or bridges.</p><p>Tap the square and choose <b>Fire</b>. If nothing is in range, move the trebuchet closer with your soldiers.</p>'},
+   html:'<p>A trebuchet reaches <b>'+TREB_RANGE+' squares</b>. It aims only at an enemy <b>wall, tower, standing castle or trebuchet</b>. It never targets soldiers, bands, caravans, roads or bridges.</p><p>Tap the square and choose <b>Fire</b>. If nothing is in range, move the trebuchet closer with your soldiers.</p>'},
   {title:'Fire', pic:function(){
      return crSvg(trebDraw(50,88,1)+'<path d="M84 50 Q150 -10 214 56" stroke="#3a2f18" stroke-width="2" stroke-dasharray="5 4" fill="none"/><circle cx="214" cy="58" r="5" fill="#8a8a8a" stroke="#3a2f18"/>'
        +crHex(236,78,22,'#d9c2c2','#8E1B1B',2)+crTxt(236,82,'-'+TREB_DMG,13)); },
    html:'<p>Each shot costs <b>'+TREB_SHOT+' stone</b> and does <b>'+TREB_DMG+' damage</b>. It <b>never misses</b>.</p><p>A tower or castle loses '+TREB_DMG+' health a shot. A wall course takes two hits to fall, and partial damage is kept.</p>'},
+  {title:'Trebuchet against trebuchet', pic:function(){
+     return crSvg(trebDraw(46,92,0.9)+'<g transform="translate(280 0) scale(-1 1)">'+trebDraw(46,92,0.9)+'</g><path d="M80 52 Q140 -14 206 60" stroke="#8E1B1B" stroke-width="2" stroke-dasharray="5 4" fill="none"/>'+crTxt(140,112,'you aim this one yourself',11)); },
+   html:'<p>An enemy trebuchet in range <b>throws back</b>. Choose it as your target and a duel begins: set the counterweight, hold to swing the arm, and let go to throw. Mind the hill and the wind.</p><p>The loser&rsquo;s trebuchet is <b>destroyed</b>. Practise any time with the &#127919; button by the map; practice costs nothing.</p>'},
   {title:'Reloading', pic:function(){
      return crSvg('<circle cx="140" cy="60" r="40" fill="#efe3c0" stroke="#3a2f18" stroke-width="2"/><path d="M140 60 V30 M140 60 L162 72" stroke="#3a2f18" stroke-width="3" stroke-linecap="round"/>'+crTxt(140,112,'once every 4 hours',12)); },
    html:'<p>Each trebuchet throws <b>once every 4 hours</b>. Unused shots do not stack, so fire when it is ready.</p><p>Several trebuchets at one castle fire separately. The menu says how many are ready and when the next one will be.</p>'},
@@ -14691,6 +14764,7 @@ function drawCoach(now){
 }
 document.getElementById('coach-go').addEventListener('click',function(){ coachShow(false); });
 document.getElementById('trebhelp').addEventListener('click',function(){ trebTutorial(0); });
+document.getElementById('trebduel').addEventListener('click',function(){ if(!duelOpen) duelOpen={frame:duelFrame('duel/','Trebuchet Duel')}; });
 document.getElementById('helpme').addEventListener('click',function(){
   coach.hidden=false; try{ localStorage.removeItem('marchland.tips'); }catch(e){}
   coachShow(false);
@@ -15210,6 +15284,7 @@ function phoneMeasure(){
   if(de.style.getPropertyValue('--pdock')!==dk+'px') de.style.setProperty('--pdock',dk+'px');
   phoneBars={top:top, bottom:dk+(parseFloat(de.style.getPropertyValue('--cbh'))||0)};
 }
+MAPCTL_LBL.trebduel='Trebuchet Duel';
 function phoneTip(){                                   // shown once on this device, the first time the phone map opens
   try{ if(localStorage.getItem('marchland.phonetip')==='1') return; }catch(e){ return; }
   if(document.getElementById('ptip')) return;
