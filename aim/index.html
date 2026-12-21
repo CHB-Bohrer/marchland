@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Trebuchet Duel · Marchland</title>
-<meta name="description" content="Two trebuchets, one hill, and the wind. Set the weight, swing the arm, and let go at the right moment.">
+<title>Take the Shot · Marchland</title>
+<meta name="description" content="One trebuchet, one target, and the wind. Set the weight, swing the arm, and let go at the right moment.">
 <meta name="theme-color" content="#3a2f18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,8 +22,9 @@ button:focus-visible,input:focus-visible{ outline:3px solid #f7d774; outline-off
 .side{ justify-self:start; min-width:min(120px,100%); }
 .side.r{ justify-self:end; text-align:right; }
 .side b{ display:block; font:400 20px/1.15 var(--fell); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.pips{ display:inline-flex; gap:5px; margin-top:5px; }
-.pips i{ width:20px; height:9px; border-radius:2px; background:var(--c); border:1px solid rgba(0,0,0,.35); transition:background .4s; }
+.side .sub{ display:block; font-size:13px; color:var(--ink2); }
+.pips{ display:inline-flex; gap:4px; margin-top:3px; }
+.pips i{ width:14px; height:9px; border-radius:2px; background:var(--c); border:1px solid rgba(0,0,0,.35); transition:background .4s; }
 .pips i.off{ background:transparent; border-color:var(--rule); }
 .side.turn{ box-shadow:0 0 0 2px #f7d774,0 2px 10px rgba(20,14,0,.4); }
 #wind{ background:var(--paper); border:1px solid var(--rule); border-radius:3px; padding:6px 12px; text-align:center; min-width:104px; box-shadow:0 2px 8px rgba(20,14,0,.35); }
@@ -65,7 +66,7 @@ input[type=range]::-moz-range-thumb{ width:26px; height:30px; border-radius:3px;
 .btn.go{ background:var(--red); border-color:var(--red); color:#fff3d6; }
 @media (max-width:640px){
   #ctl{ grid-template-columns:1fr; gap:10px; }
-  #hud{ gap:6px; padding-left:8px; padding-right:8px; } .side{ padding:5px 8px 7px; } .side b{ font-size:16px; } .pips i{ width:15px; }
+  #hud{ gap:6px; padding-left:8px; padding-right:8px; } .side{ padding:5px 8px 7px; } .side b{ font-size:16px; } .pips i{ width:10px; }
   #wind{ min-width:84px; padding:5px 8px; } #wind strong{ font-size:18px; }
   .card{ padding:18px; } .card h1{ font-size:32px; }
 }
@@ -73,14 +74,14 @@ input[type=range]::-moz-range-thumb{ width:26px; height:30px; border-radius:3px;
 </style>
 </head>
 <body>
-<canvas id="cv" aria-label="The duelling field"></canvas>
+<canvas id="cv" aria-label="The field"></canvas>
 <div id="hud" class="hide">
-  <div class="side" id="s0"><b></b><div class="pips"><i></i><i></i><i></i></div></div>
+  <div class="side" id="s0"><b></b><span class="sub">Stones</span><div class="pips"></div></div>
   <div id="wind"><span>Wind</span><strong id="wn"></strong><svg id="wa" width="64" height="14" viewBox="0 0 64 14" aria-hidden="true"><path d="M4 7H56M48 2l9 5-9 5" fill="none" stroke="#33280f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="side r" id="s1"><b></b><div class="pips"><i></i><i></i><i></i></div></div>
+  <div class="side r" id="s1"><b></b><span class="sub"></span><div class="pips"></div></div>
 </div>
 <canvas id="mini" class="hide" aria-hidden="true"></canvas>
-<div id="tools" class="hide"><button id="quit" aria-label="Leave the duel" title="Leave the duel">&times;</button><button id="mute" aria-label="Sound" title="Sound on or off"></button></div>
+<div id="tools" class="hide"><button id="quit" aria-label="Leave the field" title="Leave the field">&times;</button><button id="mute" aria-label="Sound" title="Sound on or off"></button></div>
 <div id="call" role="status" aria-live="polite"><b></b><span></span></div>
 <div id="ctl" class="wait hide">
   <div class="wt"><label for="wt"><span>Counterweight</span><output id="wo">50</output></label>
@@ -91,22 +92,23 @@ input[type=range]::-moz-range-thumb{ width:26px; height:30px; border-radius:3px;
 <script>
 (function(){
 "use strict";
-/* ═══ Trebuchet Duel ═════════════════════════════════════════════════════
-   An aiming game. Two trebuchets face each other over a hill and throw in turn; three points of health each.
+/* ═══ Take the Shot ══════════════════════════════════════════════════════
+   An aiming game: your trebuchet throws at an enemy trebuchet or an army across the hill. Nothing throws back.
    A throw has two parts: the counterweight (how fast the stone leaves) and the release (hold to swing the arm, let go
    to loose the stone; the angle it flies at is the arm's angle at that moment). Wind pushes the stone all the way.
-   Played three ways: the ladder of five foes, two players on one screen, or as a duel opened by the map (?m=siege),
-   which hears the result through postMessage. Distances are in paces (world units), y is up. */
+   Played two ways: five practice fields, or one real stone thrown from the map (?m=siege), which hears the result
+   through postMessage. Distances are in paces (world units), y is up. */
 var $=function(id){ return document.getElementById(id); }, Q=new URLSearchParams(location.search), SIEGE=Q.get('m')==='siege';
 var cv=$('cv'), g=cv.getContext('2d'), mini=$('mini'), mg=mini.getContext('2d'), W=0, H=0, DPR=1, UI=0;
 var REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-var GR=12, PIV=14, ARM=15, SHORT=5, WINDK=0.095, FLY=1.7, HP=3, DIRECT=7, NEAR=13, REST=215;
-var FOES=[
-  {n:"The Miller's Son",  d:'Flat country, light air. He has never done this before.', D:[150,180], ridge:[4,8],   lift:[0,0],   wind:3,  shift:2,  s0:34, k:.80, fl:15, rate:92,  sky:'day',   col:'#8f6f1c'},
-  {n:'The Toll Guard',    d:'A hill stands between you, and a steady breeze.',         D:[165,205], ridge:[20,30], lift:[0,4],   wind:8,  shift:4,  s0:28, k:.74, fl:11, rate:104, sky:'dawn',  col:'#3e5e86'},
-  {n:'The Ford Captain',  d:'She holds the high ground, and the wind turns.',          D:[180,225], ridge:[14,26], lift:[18,28], wind:12, shift:8,  s0:25, k:.68, fl:9, rate:116, sky:'dusk',  col:'#1c6b57'},
-  {n:'The Siege Master',  d:'A steep ridge, hard gusts, and he learns fast.',          D:[195,240], ridge:[42,54], lift:[-6,14], wind:16, shift:12, s0:22, k:.62, fl:7.5, rate:130, sky:'grey',  col:'#6a3d7c'},
-  {n:'The Black Engineer',d:'A storm at night. The wind is never the same twice.',     D:[215,262], ridge:[36,56], lift:[-8,24], wind:20, shift:18, s0:19, k:.58, fl:6.5, rate:144, sky:'storm', col:'#2b2b33'}
+var GR=12, PIV=14, ARM=15, SHORT=5, WINDK=0.095, FLY=1.7, DIRECT=7, NEAR=13, REST=215;
+/* the practice fields. army: how many soldiers stand there (0: a trebuchet); stones: how many you are given */
+var FIELDS=[
+  {n:'The Mill Meadow',  t:'Enemy trebuchet', army:0, stones:5, d:'A trebuchet on flat ground, in light air.',     D:[150,180], ridge:[4,8],   lift:[0,0],   wind:3,  shift:2,  rate:92,  sky:'day',   col:'#8f6f1c'},
+  {n:'The Toll Road',    t:'Enemy army',      army:5, stones:6, d:'An army of five behind a hill, and a steady breeze.', D:[165,205], ridge:[20,30], lift:[0,4],   wind:8,  shift:4,  rate:104, sky:'dawn',  col:'#3e5e86'},
+  {n:'The Ford Heights', t:'Enemy trebuchet', army:0, stones:4, d:'A trebuchet on high ground, and the wind turns.', D:[180,225], ridge:[14,26], lift:[18,28], wind:12, shift:8,  rate:116, sky:'dusk',  col:'#1c6b57'},
+  {n:'The Siege Ridge',  t:'Enemy army',      army:7, stones:6, d:'An army of seven past a steep ridge, in hard gusts.', D:[195,240], ridge:[42,54], lift:[-6,14], wind:16, shift:12, rate:130, sky:'grey',  col:'#6a3d7c'},
+  {n:'The Black Storm',  t:'Enemy trebuchet', army:0, stones:3, d:'Three stones, at night, in a storm.',               D:[215,262], ridge:[36,56], lift:[-8,24], wind:20, shift:18, rate:144, sky:'storm', col:'#2b2b33'}
 ];
 var SKY={
   day:  {top:'#5d9fc4',mid:'#a9d0d8',low:'#f0e6c4',sun:[.72,.2,'#fff6d2'],far:'#8fb0b4',mid2:'#7a9f7f',near:'#5f8a4a',g1:'#7ba552',g2:'#3f6330',soil:'#6b5233',cl:'255,255,250',light:1},
@@ -118,16 +120,15 @@ var SKY={
 /* ── small helpers ── */
 function rng(s){ return function(){ s|=0; s=s+0x6D2B79F5|0; var t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function rnd(a,b){ return a+Math.random()*(b-a); }
-function gauss(){ return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random()); }
 function clamp(x,a,b){ return x<a?a:x>b?b:x; }
 function ease(x){ x=clamp(x,0,1); return x*x*(3-2*x); }
 function noise(x,s){ var i=Math.floor(x), f=x-i, h=function(n){ var v=Math.sin(n*127.1+s*311.7)*43758.5453; return v-Math.floor(v); }; f=f*f*(3-2*f); return h(i)*(1-f)+h(i+1)*f; }
-function store(k,v){ try{ if(v===undefined) return localStorage.getItem('marchland.duel.'+k); localStorage.setItem('marchland.duel.'+k,v); }catch(e){ return null; } }
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem('marchland.aim.'+k); localStorage.setItem('marchland.aim.'+k,v); }catch(e){ return null; } }
 
 /* ═══ the field ═══ */
-var F=null;                         // the field and the duel on it
-function makeField(L){
-  var seed=Math.floor(Math.random()*1e6), D=rnd(L.D[0],L.D[1]), rh=rnd(L.ridge[0],L.ridge[1]), rx=D*rnd(.4,.6), rw=D*rnd(.12,.17), lift=rnd(L.lift[0],L.lift[1]);
+var F=null;                         // the field and what stands on it
+function makeField(L,seed){                 // the same seed always makes the same ground (the wind is never the same)
+  seed=seed||1+Math.floor(Math.random()*1e6); var R=rng(seed), rnd2=function(a,b){ return a+R()*(b-a); }, D=rnd2(L.D[0],L.D[1]), rh=rnd2(L.ridge[0],L.ridge[1]), rx=D*rnd2(.4,.6), rw=D*rnd2(.12,.17), lift=rnd2(L.lift[0],L.lift[1]);
   var raw=function(x){
     var u=clamp((x-20)/(D-40),0,1), base=lift*ease(u);
     var a=(x-rx)/rw, bump=rh*Math.exp(-a*a);
@@ -147,23 +148,12 @@ var DT=1/120;
 function step(b){                   // one step of flight; returns what it met, if anything
   b.vx+=F.wind*WINDK*DT; b.vy-=GR*DT; b.x+=b.vx*DT; b.y+=b.vy*DT; b.t+=DT;
   var o=1-b.s, tx=posOf(o), ty=gy(tx);
-  if(Math.abs(b.x-tx)<DIRECT && b.y<ty+17 && b.y>ty-1) return 'direct';
+  if(Math.abs(b.x-tx)<DIRECT && b.y<ty+(F.L.army?4.5:17) && b.y>ty-1) return 'direct';
   if(b.y<=gy(b.x)) return 'ground';
   if(b.x<F.X0+8||b.x>F.D+152) return 'gone';
   return null;
 }
 function sim(s,w,ang){ var b=launch(s,w,ang), r=null, n=0; while(!r&&n++<4000) r=step(b); return {x:b.x,y:b.y,r:r}; }
-/* the foe's gunner: works out the throw that lands on the spot it means to hit, going higher when the hill is in the way */
-function solve(s,aim){
-  var d=s?-1:1, best=null;
-  for(var ang=46;ang<=74;ang+=4){
-    var lo=10,hi=100; for(var i=0;i<16;i++){ var m=(lo+hi)/2, q=sim(s,m,ang); if((aim-q.x)*d>0) lo=m; else hi=m; }
-    var e=Math.abs(sim(s,lo,ang).x-aim); if(!best||e<best.e) best={w:lo,ang:ang,e:e}; if(e<4) break;
-  }
-  return best;
-}
-function foeThrow(s){ var P=F.p[s], L=F.L; P.sig=P.sig==null?L.s0:Math.max(L.fl,P.sig*L.k); return solve(s,posOf(1-s)+gauss()*P.sig); }
-
 /* ═══ sound: all made here, nothing to load ═══ */
 var AC=null, OUT=null, NB=null, windG=null, MUTE=store('mute')==='1';
 function audio(){
@@ -186,111 +176,120 @@ var SFX={
   thunder:function(){ burst(0,2.2,'lowpass',300,50,.5); }
 };
 
-/* ═══ the duel ═══ */
-var ST='menu', stT=0, now0=0, T=0, ball=null, trail=[], parts=[], shake=0, slow=1, flash=0, cam={x:90,y:40,w:260}, acc=0, holdT=0, cheer=[0,0], bolt=8, pending=[];
+/* ═══ the shot ═══ */
+var ST='menu', T=0, now0=0, ball=null, trail=[], parts=[], shake=0, slow=1, flash=0, cam={x:90,y:40,w:260}, acc=0, holdT=0, cheer=0, bolt=8, pending=[];
 var ME_COL=(Q.get('mc')||'').slice(0,40)||'#b23f2e';
 function after(sec,fn){ pending.push({t:T+sec,f:fn}); }
-function begin(L,two){
-  pending=[]; F=makeField(L); F.two=!!two;
-  F.first=0;
-  F.p=[{hp:HP,phi:REST,w:50,name:two?'Red crew':(SIEGE?(Q.get('me')||'You').slice(0,40):'You'),col:ME_COL,last:null,fall:0},{hp:HP,phi:REST,w:50,name:two?'Blue crew':L.n,col:two?'#3e5e86':L.col,last:null,fall:0}];
-  F.throws=0; F.hits=0; parts=[]; trail=[]; ball=null; cheer=[0,0]; buildScenery();
-  [0,1].forEach(function(s){ var el=$('s'+s); el.querySelector('b').textContent=F.p[s].name; el.style.setProperty('--c',F.p[s].col); });
-  ['hud','tools','ctl'].forEach(function(i){ $(i).classList.remove('hide'); }); $('sheet').classList.add('hide'); if(document.activeElement) document.activeElement.blur();
-  ST='aim'; F.turn=F.first; resize(); hud(); cam=camWant(); turn(F.first);
+function stage(L,seed){                // set the field out: my engine on the left, the target on the right
+  paused=false; pending=[]; F=makeField(L,seed); parts=[]; trail=[]; ball=null; cheer=0;
+  F.p=[{phi:REST,w:40,col:ME_COL,last:null,fall:0,ok:1},{phi:REST,w:60,col:L.col,last:null,fall:0,ok:1}];
+  F.men=L.army; F.stones=L.stones; F.throws=0; F.down=[]; buildScenery();
 }
+function begin(L,seed){
+  stage(L,seed);
+  $('s0').querySelector('b').textContent=SIEGE?(Q.get('me')||'You').slice(0,40):L.n; $('s1').querySelector('b').textContent=L.t; $('s1').querySelector('.sub').textContent='Distance '+Math.round(F.D);
+  [0,1].forEach(function(s){ $('s'+s).style.setProperty('--c',F.p[s].col); });
+  ['hud','tools','ctl'].forEach(function(i){ $(i).classList.remove('hide'); }); $('sheet').classList.add('hide'); if(document.activeElement) document.activeElement.blur();
+  ST='aim'; resize(); cam=camWant(); ready();
+}
+function pips(el,n,all){ var h=''; for(var i=0;i<all;i++) h+='<i'+(i<n?'':' class="off"')+'></i>'; el.querySelector('.pips').innerHTML=h; }
 function hud(){
-  [0,1].forEach(function(s){ var el=$('s'+s); [].forEach.call(el.querySelectorAll('i'),function(p,i){ p.className=i<F.p[s].hp?'':'off'; }); el.classList.toggle('turn',F.turn===s&&ST!=='over'); });
+  pips($('s0'),F.stones,F.L.stones); pips($('s1'),F.L.army?F.men:F.p[1].ok,F.L.army||1);
   $('wn').textContent=F.wind?Math.abs(F.wind):'Still'; $('wa').style.visibility=F.wind?'visible':'hidden'; $('wa').style.transform='scaleX('+(F.wind<0?-1:1)*(.45+.55*Math.abs(F.wind)/20)+')';
   $('wind').setAttribute('aria-label',F.wind?'Wind '+Math.abs(F.wind)+(F.wind>0?' to the right':' to the left'):'No wind');
   if(windG&&AC) windG.gain.setTargetAtTime(.02+Math.abs(F.wind)*.007,AC.currentTime,.6);
 }
-function turn(s){
-  F.turn=s; ball=null;
-  if(F.throws) F.wind=clamp(Math.round(F.wind+rnd(-1,1)*F.L.shift),-F.L.wind,F.L.wind);
-  var human=F.two||s===0; ST=human?'aim':'think'; stT=T; hud();
-  if(human){ setW(F.p[s].w); $('ctl').classList.remove('wait'); if(F.two) call(F.p[s].name,'your throw',1.3); }
-  else { $('ctl').classList.add('wait'); after(REDUCE?.5:1.1,function(){ var a=foeThrow(s); F.p[s].w=a.w; F.plan=a; ST='swing'; stT=T; SFX.creak(); }); }
+function ready(){
+  ball=null; if(F.throws) F.wind=clamp(Math.round(F.wind+rnd(-1,1)*F.L.shift),-F.L.wind,F.L.wind);
+  ST='aim'; hud(); setW(F.p[0].w); $('ctl').classList.remove('wait');
 }
 function call(a,b,sec){ $('call').querySelector('b').textContent=a; $('call').querySelector('span').textContent=b||''; $('call').classList.add('on'); call.until=T+(sec||1.8); }
-function setW(v){ v=clamp(Math.round(v),10,100); $('wt').value=v; $('wo').textContent=v; if(F) F.p[F.turn].w=v; }
+function setW(v){ v=clamp(Math.round(v),10,100); $('wt').value=v; $('wo').textContent=v; if(F) F.p[0].w=v; }
 /* hold and let go */
 var holding=false;
-function press(){ audio(); if(ST!=='aim'||holding) return; holding=true; holdT=performance.now(); ST='swing'; F.plan=null; SFX.creak(); $('swing').classList.add('down'); }
+function press(){ audio(); if(ST!=='aim'||holding) return; holding=true; holdT=performance.now(); ST='swing'; SFX.creak(); $('swing').classList.add('down'); }
 function letGo(){
   if(!holding) return; holding=false; $('swing').classList.remove('down');
   if(ST!=='swing') return;
   var phi=phiAt((performance.now()-holdT)/1000,F.L.rate);
-  if(phi>182){ F.p[F.turn].phi=phi; ST='aim'; call('Too soon','the arm settles back',1.1); return; }   // no throw is spent on a slip of the finger
+  if(phi>182){ F.p[0].phi=phi; ST='aim'; call('Too soon','the arm settles back',1.1); return; }   // no throw is spent on a slip of the finger
   loose(clamp(phi-90,-8,92));
 }
 function loose(ang){
-  var s=F.turn, P=F.p[s]; P.phi=ang+90; P.after=T; ball=launch(s,P.w,ang); F.ang=ang; trail=[[ball.x,ball.y]]; F.throws++; ST='fly'; acc=0; SFX.loose(); $('ctl').classList.add('wait'); shake=Math.max(shake,.25);
+  var s=0, P=F.p[0]; P.phi=ang+90; P.after=T; ball=launch(s,P.w,ang); F.ang=ang; trail=[[ball.x,ball.y]]; F.throws++; F.stones--; hud(); ST='fly'; acc=0; SFX.loose(); $('ctl').classList.add('wait'); shake=Math.max(shake,.25);
   // is this one going to strike? then the last of its flight is slowed
   var q=sim(s,P.w,ang); F.willHit=q.r==='direct';
 }
 function land(r){
-  var s=ball.s, o=1-s, P=F.p[s], tx=posOf(o), d=s?-1:1, off=Math.round((ball.x-tx)*d), dmg=0, human=F.two||s===0, a=Math.round(F.ang);
-  P.last=trail.slice(); trail=[]; ST='land'; stT=T;
-  if(r==='direct') dmg=2; else if(r==='ground' && Math.abs(ball.x-tx)<NEAR) dmg=1;
+  var P=F.p[0], O=F.p[1], tx=F.D, off=Math.round(ball.x-tx), hit=0, a=Math.round(F.ang), how=Math.abs(off)+(off<0?' short':' long');
+  P.last=trail.slice(); trail=[]; ST='land'; ball.dead=true;
+  if(r==='direct') hit=2; else if(r==='ground' && Math.abs(ball.x-tx)<NEAR) hit=1;
   if(r!=='gone'){ F.marks.push([ball.x,gy(ball.x)]); if(F.marks.length>14) F.marks.shift(); }
-  if(dmg){
-    F.p[o].hp=Math.max(0,F.p[o].hp-dmg); cheer[s]=T+2; if(human) F.hits++;
-    SFX.crash(); shake=dmg>1?1.2:.7; splinters(tx,gy(tx)+7,dmg>1?46:20); dust(ball.x,gy(ball.x),dmg>1?18:14);
-    call(dmg>1?'Direct hit!':'Splinters!', dmg>1?(F.p[o].hp?'two points of damage':'it comes down'):(F.p[o].hp?'close enough to hurt: one point':'and that was enough'),2);
-    if(!F.p[o].hp) F.p[o].fall=T;
+  if(hit) cheer=T+2;
+  if(hit && F.L.army){
+    var fell=Math.min(F.men,hit); F.men-=fell; F.fell=(F.fell||0)+fell; for(var i=0;i<fell;i++) F.down.push(T);
+    SFX.thud(); SFX.crash(); shake=hit>1?1.1:.7; dust(ball.x,gy(ball.x),hit>1?26:16);
+    call(hit>1?'Direct hit!':'Close!',fell+(fell>1?' soldiers fall':' soldier falls'),2);
+  } else if(hit>1){
+    O.ok=0; O.fall=T; SFX.crash(); shake=1.2; splinters(tx,gy(tx)+7,46); dust(ball.x,gy(ball.x),18); call('Direct hit!','the trebuchet comes down',2);
+  } else if(hit){
+    SFX.crash(); shake=.7; splinters(tx,gy(tx)+5,14); dust(ball.x,gy(ball.x),14); call('So close!',SIEGE?how+': their crew scatters, and it cannot fire for 4 hours':how+', but it still stands',2.4);
   } else {
     if(r!=='gone'){ SFX.thud(); shake=.4; dust(ball.x,gy(ball.x),16); }
-    var how=r==='gone'?'clean out of the country':(Math.abs(off)+(off<0?' short':' long'));
-    if(human) call(r==='gone'?'Far over':(off<0?'Short':'Long'), how+(r==='gone'?'':' · let go at '+a+'°'),2.1); else call('They miss',how,1.6);
+    call(r==='gone'?'Far over':(off<0?'Short':'Long'),r==='gone'?'clean out of the country':how+' \u00b7 let go at '+a+'\u00b0',2.1);
   }
-  ball.dead=true; hud();
-  after(F.p[o].hp?2:2.6,function(){ if(!F.p[o].hp) finish(s); else turn(o); });
+  hud();
+  if(SIEGE){ store('last.'+F.seed,JSON.stringify([P.w,a,r==='gone'?'far over':hit>1?'a direct hit':how,F.wind])); tell(hit); }
+  var clear=F.L.army?!F.men:!O.ok;
+  after(hit?2.4:2,function(){ if(SIEGE||clear||F.stones<1) finish(clear,hit); else ready(); });
 }
-function finish(win){
-  ST='over'; hud(); $('ctl').classList.add('wait');
-  var won=win===0; if(F.two||won) SFX.win(); else SFX.lose();
-  var line='<p>'+F.throws+' stones were thrown'+(F.two?'':', and '+F.hits+' of yours struck')+'.</p>';
-  if(SIEGE){ sheet('<h2>'+(won?'Their trebuchet is destroyed':'Your trebuchet is lost')+'</h2>'+line+'<div class="btns"><button class="btn go" data-a="done">Back to the map</button></div>'); F.result=won; tell(won); return; }
-  if(F.two){ sheet('<h2 id="wh"></h2>'+line+'<div class="btns"><button class="btn go" data-a="two">Another duel</button><button class="btn" data-a="menu">Leave the field</button></div>'); $('wh').textContent=F.p[win].name+' wins'; return; }
-  var i=FOES.indexOf(F.L), top=+(store('beat')||0); if(won&&i+1>top) store('beat',i+1);
-  var next=won&&i<FOES.length-1;
-  sheet('<h2>'+(won?(next?'Victory':'No engine in Marchland can stand against you'):'Your trebuchet is down')+'</h2>'+line+(won&&next?'<p>Next to answer the challenge: '+FOES[i+1].n+'.</p>':'')
-    +'<div class="btns"><button class="btn go" data-a="'+(next?i+1:i)+'">'+(next?'Face the next foe':won?'Fight again':'Try again')+'</button><button class="btn" data-a="menu">Choose a foe</button></div>');
+function finish(clear,hit){
+  ST='over'; $('ctl').classList.add('wait'); if(clear||(SIEGE&&hit)) SFX.win(); else SFX.lose();
+  if(SIEGE){
+    var h=F.L.army?(hit?hit===2&&F.fell>1?'Two soldiers fall':'One soldier falls':'The stone missed'):hit>1?'Their trebuchet is destroyed':hit?'Their trebuchet is out of action':'The stone missed';
+    sheet('<h2>'+h+'</h2><p>'+(hit?(!F.L.army&&hit<2?'It cannot fire for 4 hours.':'A fine throw.'):'The ground here stays the same, so you will know it better next time.')+'</p><div class="btns"><button class="btn go" data-a="done">Back to the map</button></div>'); return;
+  }
+  var i=FIELDS.indexOf(F.L), top=+(store('beat')||0), best=+(store('best'+i)||0), next=clear&&i<FIELDS.length-1;
+  if(clear){ if(i+1>top) store('beat',i+1); if(!best||F.throws<best) store('best'+i,F.throws); }
+  sheet('<h2>'+(clear?(F.L.army?'The army is scattered':'Their trebuchet is down'):'Out of stones')+'</h2><p>'+(clear?'It took you '+F.throws+(F.throws>1?' stones':' stone')+'.'+(best&&F.throws>=best?' Your best here is '+best+'.':best||F.throws===1?' That is your best yet.':''):(F.L.army?F.men+' of them still stand.':'It still stands.'))+'</p>'
+    +'<div class="btns"><button class="btn go" data-a="'+(next?i+1:i)+'">'+(next?'Next: '+FIELDS[i+1].n:clear?'Shoot again':'Try again')+'</button><button class="btn" data-a="menu">Choose a field</button></div>');
 }
-function tell(won){ if(tell.done) return; tell.done=true; try{ if(window.parent!==window) window.parent.postMessage({type:'marchland-duel',id:Q.get('id'),win:!!won},location.origin==='null'?'*':location.origin); }catch(e){} }
+function tell(hit){ if(tell.done) return; tell.done=true; try{ if(window.parent!==window) window.parent.postMessage({type:'marchland-aim',id:Q.get('id'),hit:hit},location.origin==='null'?'*':location.origin); }catch(e){} }
 
 /* ═══ sheets ═══ */
-var HOW='<ol class="how"><li>Set the <b>counterweight</b>. Heavier throws farther.</li><li><b>Hold</b> to swing the arm and <b>let go</b> to throw. Let go early and the stone flies high; late, and it flies flat.</li><li>Mind the <b>wind</b>. It changes after every throw.</li></ol><p>A direct hit does 2 damage and a near one does 1. Three brings an engine down.</p>';
+var HOW='<ol class="how"><li>Set the <b>counterweight</b>. Heavier throws farther.</li><li><b>Hold</b> to swing the arm and <b>let go</b> to throw. Let go early and the stone flies high; late, and it flies flat.</li><li>Mind the <b>wind</b>. It is different every throw.</li></ol><p>Each point of counterweight is worth about 3 paces of distance.</p>';
 function sheet(h){ $('card').innerHTML=h; $('sheet').classList.remove('hide'); var b=$('card').querySelector('.go'); if(b) b.focus({preventScroll:true}); }
 function menu(){
-  paused=false; pending=[]; ST='menu'; F=makeField(FOES[1]); F.p=[{hp:3,phi:REST,w:60,col:ME_COL},{hp:3,phi:REST,w:60,col:FOES[1].col}]; F.turn=0; buildScenery(); cam=camWant(); cam.w=F.D+90; parts=[]; ball=null; trail=[];
+  stage(FIELDS[1]); ST='menu'; cam=camWant();
   ['hud','tools','ctl','mini'].forEach(function(i){ $(i).classList.add('hide'); }); $('call').classList.remove('on');
   var top=+(store('beat')||0);
-  sheet('<h1>Trebuchet Duel</h1>'+HOW+FOES.map(function(f,i){ var open=i<=top; return '<button class="foe" data-a="'+i+'"'+(open?'':' disabled')+'><b>'+f.n+'</b><span>'+(open?f.d:'Beat '+FOES[i-1].n+' first')+'</span><em>'+(i<top?'Beaten':open?'Fight':'')+'</em></button>'; }).join('')
-    +'<div class="btns"><button class="btn" data-a="two">Two players, one screen</button>'+(window.parent===window?'<a class="btn" href="../">Back to Marchland</a>':'<button class="btn" data-a="done">Back to the map</button>')+'</div>');
+  sheet('<h1>Take the Shot</h1>'+HOW+FIELDS.map(function(f,i){ var open=i<=top, b=+(store('best'+i)||0); return '<button class="foe" data-a="'+i+'"'+(open?'':' disabled')+'><b>'+f.n+'</b><span>'+(open?f.d:'Clear '+FIELDS[i-1].n+' first')+'</span><em>'+(b?'Best: '+b+(b>1?' stones':' stone'):open?'Shoot':'')+'</em></button>'; }).join('')
+    +'<div class="btns">'+(window.parent===window?'<a class="btn" href="../">Back to Marchland</a>':'<button class="btn" data-a="done">Back to the map</button>')+'</div>');
 }
+function siegeField(){               // a real shot from the map: harder the farther off the target stands
+  var d=clamp(parseInt(Q.get('d'),10)||2,1,3), b=FIELDS[d], o={}; for(var k in b) o[k]=b[k];
+  o.army=clamp(parseInt(Q.get('n'),10)||0,0,40); o.stones=1; o.t=(Q.get('foe')||'The enemy').slice(0,40); o.col=(Q.get('fc')||'').slice(0,40)||b.col; return o;
+}
+var SEED=Math.abs(parseInt(Q.get('s'),10)||0)%1e6+1;
 function siegeIntro(){
-  F=makeField(siegeFoe()); F.p=[{hp:3,phi:REST,w:60,col:ME_COL},{hp:3,phi:REST,w:60,col:F.L.col}]; F.turn=0; buildScenery(); cam=camWant(); cam.w=F.D+90;
-  sheet('<h2 id="sh"></h2>'+HOW+'<p>If you win, their trebuchet is destroyed. If you lose or leave, yours is.</p><div class="btns"><button class="btn go" data-a="siege">Begin the duel</button></div>'); $('sh').textContent='Duel with '+F.L.n;
-}
-function siegeFoe(){                 // a duel from the map: harder the farther off their engine stands
-  var d=clamp(parseInt(Q.get('d'),10)||2,1,3), b=FOES[d], o={}; for(var k in b) o[k]=b[k];
-  o.n=(Q.get('foe')||'The enemy').slice(0,40); o.col=(Q.get('fc')||'').slice(0,40)||b.col; return o;
+  stage(siegeField(),SEED); ST='menu'; cam=camWant(); var l=null; try{ l=JSON.parse(store('last.'+F.seed)||'null'); }catch(e){}
+  sheet('<h2 id="sh"></h2>'+HOW+'<p>'+(F.L.army?'A direct hit fells 2 soldiers, and a near one fells 1.':'A direct hit destroys it. A near one stops it firing for 4 hours.')+' You have one stone.</p><p id="sl"></p><div class="btns"><button class="btn go" data-a="siege">Take the shot</button></div>');
+  $('sh').textContent=F.L.t+(F.L.army?': an army of '+F.L.army:': a trebuchet');
+  if(l) $('sl').textContent='Your last stone here: weight '+l[0]+', let go at '+l[1]+'\u00b0, wind '+(l[3]?Math.abs(l[3])+(l[3]>0?' to the right':' to the left'):'still')+', '+l[2]+'.'; else $('sl').remove();
 }
 $('card').addEventListener('click',function(e){
   var b=e.target.closest('[data-a]'); if(!b||b.disabled) return; audio(); var a=b.getAttribute('data-a');
-  if(a==='menu') menu(); else if(a==='two') begin(FOES[2],true); else if(a==='siege') begin(siegeFoe());
+  if(a==='menu') menu(); else if(a==='siege') begin(siegeField(),SEED);
   else if(a==='stay'){ $('sheet').classList.add('hide'); paused=false; }
-  else if(a==='forfeit'){ paused=false; tell(false); bye(); }
+  else if(a==='forfeit'){ paused=false; tell(0); bye(); }
   else if(a==='done') bye();
-  else begin(FOES[+a]);
+  else begin(FIELDS[+a]);
 });
-function bye(){ if(window.parent!==window) window.parent.postMessage({type:'marchland-duel-close',id:Q.get('id')},location.origin==='null'?'*':location.origin); else location.href='../'; }
+function bye(){ if(window.parent!==window) window.parent.postMessage({type:'marchland-aim-close',id:Q.get('id')},location.origin==='null'?'*':location.origin); else location.href='../'; }
 var paused=false;
 $('quit').addEventListener('click',function(){
-  if(ST==='over') return; paused=true; holding=false; if(ST==='swing'&&!F.plan) ST='aim'; $('swing').classList.remove('down');
-  sheet('<h2>Leave the duel?</h2><p>'+(SIEGE?'Leaving is losing: your trebuchet will be destroyed.':'This duel will not count.')+'</p><div class="btns"><button class="btn go" data-a="stay">Keep fighting</button><button class="btn" data-a="'+(SIEGE?'forfeit':'menu')+'">Leave</button></div>');
+  if(ST==='over') return; if(SIEGE&&F.throws){ bye(); return; } paused=true; holding=false; if(ST==='swing') ST='aim'; $('swing').classList.remove('down');
+  sheet('<h2>Leave the field?</h2><p>'+(SIEGE?'The stone is already paid for. Leave now and it is wasted.':'This try will not count.')+'</p><div class="btns"><button class="btn go" data-a="stay">Keep aiming</button><button class="btn" data-a="'+(SIEGE?'forfeit':'menu')+'">Leave</button></div>');
 });
 function muteLbl(){ $('mute').innerHTML=MUTE?'&#128263;':'&#128266;'; $('mute').setAttribute('aria-pressed',String(!MUTE)); }
 $('mute').addEventListener('click',function(){ audio(); MUTE=!MUTE; store('mute',MUTE?'1':'0'); if(OUT) OUT.gain.value=MUTE?0:.8; muteLbl(); }); muteLbl();
@@ -302,11 +301,11 @@ $('mute').addEventListener('click',function(){ audio(); MUTE=!MUTE; store('mute'
   el.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 });
 $('wt').addEventListener('input',function(){ if(ST==='aim') setW(+this.value); });
-$('wm').addEventListener('click',function(){ if(ST==='aim') setW(F.p[F.turn].w-1); }); $('wp').addEventListener('click',function(){ if(ST==='aim') setW(F.p[F.turn].w+1); });
+$('wm').addEventListener('click',function(){ if(ST==='aim') setW(F.p[0].w-1); }); $('wp').addEventListener('click',function(){ if(ST==='aim') setW(F.p[0].w+1); });
 addEventListener('keydown',function(e){
   if(paused||!$('sheet').classList.contains('hide')) return;
   if(e.code==='Space'){ if(document.activeElement&&/^(quit|mute|wm|wp)$/.test(document.activeElement.id)) return; e.preventDefault(); if(!e.repeat) press(); }
-  var k={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if(k&&ST==='aim'){ e.preventDefault(); setW(F.p[F.turn].w+k*(e.shiftKey?5:1)); }
+  var k={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if(k&&ST==='aim'){ e.preventDefault(); setW(F.p[0].w+k*(e.shiftKey?5:1)); }
 });
 addEventListener('keyup',function(e){ if(e.code==='Space'&&holding){ e.preventDefault(); letGo(); } });
 addEventListener('blur',function(){ if(holding){ holding=false; $('swing').classList.remove('down'); if(ST==='swing') ST='aim'; } });
@@ -323,7 +322,7 @@ addEventListener('resize',function(){ resize(); if(F) cam=camWant(); });
 function camWant(){
   var D=F.D, full=D+76, narrow=W<760&&ST!=='menu', x=D/2, w=full, base=Math.min(gy(0),gy(D)), y;
   if(narrow){
-    w=Math.max(82,W/5.2); var s=F.turn||0;
+    w=Math.max(82,W/5.2); var s=0;
     if(ball&&(ST==='fly'||ST==='land')){ x=ball.x; w=Math.max(w,ST==='fly'?120:92); } else x=posOf(s)+(s?-1:1)*w*.12;
     base=gy(clamp(x,0,D)); if(ST!=='fly') base=Math.min(base,gy(x-w*.3),gy(x+w*.3));
   }
@@ -373,10 +372,10 @@ function draw(){
   F.trees.forEach(function(q){ tree(q[0],q[1],q[2],q[3],S,lean); });
   g.lineCap='round'; g.strokeStyle=S.g2; g.lineWidth=Math.max(.8,.22*K); g.beginPath();
   F.tufts.forEach(function(q){ var b=sy(gy(q[0])), px=sx(q[0]); if(px<-9||px>W+9) return; var h=(1+q[1]*1.7)*K, sw=(lean*1.3+Math.sin(t*2.4+q[0])*.12*(1+Math.abs(F.wind)*.08))*h; for(var j=-1;j<2;j++){ g.moveTo(px+j*.5*K,b+1); g.quadraticCurveTo(px+j*.6*K,b-h*.6,px+j*.9*K+sw,b-h*(1-.2*Math.abs(j))); } }); g.stroke();
-  // the last throw of whoever aims now, left hanging in the air to correct from
-  var P=F.p[F.turn]; if(P&&P.last&&(ST==='aim'||ST==='swing')&&!F.plan&&(F.two||F.turn===0)){ g.setLineDash([2,7]); g.strokeStyle='rgba(255,250,225,.65)'; g.lineWidth=2; path(P.last); g.setLineDash([]); }
-  treb(0,t); treb(1,t);
-  if(ST==='swing'&&!F.plan||ST==='aim') dial(F.turn);
+  // the last throw, left hanging in the air to correct from
+  var P=F.p[0]; if(P.last&&(ST==='aim'||ST==='swing')){ g.setLineDash([2,7]); g.strokeStyle='rgba(255,250,225,.65)'; g.lineWidth=2; path(P.last); g.setLineDash([]); }
+  treb(0,t); if(F.L.army) army(t); else treb(1,t);
+  if(ST==='swing'||ST==='aim') dial(0);
   if(ball&&!ball.dead){ stoneTrail(); boulder(sx(ball.x),sy(ball.y),1.35*K,t*7); }
   parts.forEach(particle);
   windBits(t,S);
@@ -424,26 +423,36 @@ function treb(s,t){
   g.strokeStyle='#2c261c'; g.lineWidth=.35; g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+Math.sin(sway)*2,cy-2); g.stroke();
   g.save(); g.translate(cx,cy); g.rotate(sway); g.fillStyle='#5b5346'; g.strokeStyle='#26221a'; g.lineWidth=.4; g.fillRect(-bs,-2-bs*1.5,bs*2,bs*1.5); g.strokeRect(-bs,-2-bs*1.5,bs*2,bs*1.5); g.fillStyle='rgba(255,255,230,.16)'; g.fillRect(-bs+.2,-2-bs*.5,bs*2-.4,bs*.4); g.restore();
   beam(cx,cy,tx,ty,.9,wl);
-  var held=!(ball&&ball.s===s&&(ST==='fly'||ST==='land'))&&!P.fall, swing=ST==='swing'&&F.turn===s, sa2=swing?phi+Math.PI/2*1.15:-Math.PI/2, sl=3.4;     // the sling trails behind the arm as it comes round
+  var held=!(ball&&ball.s===s&&(ST==='fly'||ST==='land'))&&!P.fall, swing=ST==='swing'&&s===0, sa2=swing?phi+Math.PI/2*1.15:-Math.PI/2, sl=3.4;     // the sling trails behind the arm as it comes round
   if(held){ var bx=tx+Math.cos(sa2)*sl, by=ty+Math.sin(sa2)*sl; g.strokeStyle='#d8c796'; g.lineWidth=.22; g.beginPath(); g.moveTo(tx,ty); g.lineTo(bx,by); g.stroke(); g.fillStyle='#6d6a62'; g.strokeStyle='#26221a'; g.lineWidth=.25; g.beginPath(); g.arc(bx,by,1.15,0,7); g.fill(); g.stroke(); }
   else { g.strokeStyle='#d8c796'; g.lineWidth=.22; g.beginPath(); g.moveTo(tx,ty); g.quadraticCurveTo(tx+1.4,ty-1,tx+.8,ty-3.2); g.stroke(); }
   beam(-8,2.2,8,2.2,.9,wl); beam(-6,2.6,0,PIV+.4,1.05); beam(6,2.6,0,PIV+.4,1.05); beam(-3.1,8,3.1,8,.7);
   g.fillStyle='#26221a'; g.beginPath(); g.arc(0,PIV,.85,0,7); g.fill();
-  if(P.hp<3){ g.strokeStyle='#1d1307'; g.lineWidth=.35; g.beginPath(); g.moveTo(-4,5.4); g.lineTo(-3,7); g.lineTo(-3.8,7.6); g.lineTo(-2.4,9.4); g.moveTo(5.2,3.4); g.lineTo(4,4.6); g.lineTo(4.8,5.4); g.stroke(); }
   g.restore();
   if(!P.fall){ g.strokeStyle='#33230f'; g.lineWidth=Math.max(1,.3*k); g.beginPath(); g.moveTo(sx(x),sy(b+PIV)); g.lineTo(sx(x),sy(b+PIV+5.5)); g.stroke(); flag(sx(x),sy(b+PIV+5.4),4*k,P.col); }
-  if(P.hp===1&&Math.random()<.25&&!REDUCE) parts.push({k:'smoke',x:x+rnd(-3,3),y:b+rnd(5,10),vx:F.wind*.12,vy:rnd(3,6),l:1.6,t:1.6,r:rnd(1,2)});
   crew(s,t);
 }
 function crew(s,t){
-  var P=F.p[s], d=s?-1:1, x=posOf(s), up=cheer[s]>t;
-  [[-13,0],[-17,1],[11,2]].forEach(function(q){
-    var fx=x+d*q[0], b=gy(fx), hop=up?Math.abs(Math.sin(t*9+q[1]*1.3))*1.6:0, k=K, px=sx(fx), py=sy(b+hop); g.save(); g.translate(px,py); g.scale(k,k); g.lineCap='round';
+  var P=F.p[s], d=s?-1:1, x=posOf(s), up=s===0&&cheer>t;
+  [[-13,0],[-17,1],[11,2]].forEach(function(q){ man(x+d*q[0],d,P.col,up?Math.abs(Math.sin(t*9+q[1]*1.3))*1.6:0,up,0,0); });
+}
+/* one man: hop lifts him, up throws his arms in the air, arm gives him a spear and shield, lie (0 to 1) lays him down */
+function man(fx,d,col,hop,up,arm,lie){
+    var b=gy(fx), k=K, px=sx(fx), py=sy(b+hop+lie*.5); g.save(); g.translate(px,py); g.scale(k,k); g.rotate(-d*lie*1.5); g.lineCap='round';
+    if(arm&&!lie){ g.strokeStyle='#5a4022'; g.lineWidth=.3; g.beginPath(); g.moveTo(d*1.5,.2); g.lineTo(d*1.5,-7.4); g.stroke(); g.fillStyle='#c9c6ba'; g.beginPath(); g.moveTo(d*1.5-.4,-7.2); g.lineTo(d*1.5,-8.6); g.lineTo(d*1.5+.4,-7.2); g.fill(); }
     g.strokeStyle='#2a2013'; g.lineWidth=.62; g.beginPath(); g.moveTo(-.5,0); g.lineTo(0,-1.8); g.lineTo(.5,0); g.stroke();
-    g.fillStyle=P.col; g.strokeStyle='rgba(0,0,0,.5)'; g.lineWidth=.16; g.beginPath(); g.moveTo(-.85,-1.4); g.lineTo(-.62,-3.6); g.lineTo(.62,-3.6); g.lineTo(.85,-1.4); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle=col; g.strokeStyle='rgba(0,0,0,.5)'; g.lineWidth=.16; g.beginPath(); g.moveTo(-.85,-1.4); g.lineTo(-.62,-3.6); g.lineTo(.62,-3.6); g.lineTo(.85,-1.4); g.closePath(); g.fill(); g.stroke();
     g.strokeStyle='#d9a878'; g.lineWidth=.42; g.beginPath(); if(up){ g.moveTo(-.6,-3.3); g.lineTo(-1.3,-5.1); g.moveTo(.6,-3.3); g.lineTo(1.3,-5.1); } else { g.moveTo(-.6,-3.3); g.lineTo(-1,-1.9); g.moveTo(.6,-3.3); g.lineTo(d*1.5,-2.6); } g.stroke();
-    g.fillStyle='#e0b184'; g.beginPath(); g.arc(0,-4.4,.76,0,7); g.fill(); g.fillStyle='#77736a'; g.beginPath(); g.arc(0,-4.55,.82,Math.PI,0); g.fill(); g.restore();
-  });
+    g.fillStyle='#e0b184'; g.beginPath(); g.arc(0,-4.4,.76,0,7); g.fill(); g.fillStyle='#77736a'; g.beginPath(); g.arc(0,-4.55,.82,Math.PI,0); g.fill();
+    if(arm&&!lie){ g.fillStyle=col; g.strokeStyle='#2a2013'; g.lineWidth=.25; g.beginPath(); g.arc(-d*.5,-2.6,1.05,0,7); g.fill(); g.stroke(); }
+    g.restore();
+}
+/* the army: its men in two ranks round their banner, and the fallen where they fell */
+function army(t){
+  var n=Math.min(14,F.L.army), gone=Math.min(n,F.down.length), i, sp=Math.min(3.2,20/n), col=F.p[1].col, bx=F.D+n*sp/2+1.6;
+  g.strokeStyle='#33230f'; g.lineWidth=Math.max(1.2,.35*K); g.beginPath(); g.moveTo(sx(bx),sy(gy(bx))); g.lineTo(sx(bx),sy(gy(bx)+13)); g.stroke(); flag(sx(bx),sy(gy(bx)+13),6*K,col);
+  if(F.men>0||gone<n) for(i=0;i<n;i++){ var j=(i*5+2)%n; if(n%5===0) j=i; var x=F.D+(j-(n-1)/2)*sp, lie=i<gone?ease((t-F.down[i])/.4):0; man(x,-1,col,lie?0:Math.abs(Math.sin(t*1.7+j))*.12,false,1,lie); }
+  else for(i=0;i<n;i++) man(F.D+(i-(n-1)/2)*sp,-1,col,0,false,1,1);
 }
 /* the arc the arm sweeps, marked with the angle the stone would leave at */
 function dial(s){
@@ -460,9 +469,9 @@ function splinters(x,y,n){ for(var i=0;i<n;i++) parts.push({k:'wood',x:x+rnd(-4,
 function dust(x,y,n){ for(var i=0;i<n;i++) parts.push({k:'dust',x:x+rnd(-2,2),y:y+rnd(0,2),vx:rnd(-13,13)+F.wind*.2,vy:rnd(3,15),l:rnd(.7,1.5),t:1.5,r:rnd(1.5,3.6)}); for(i=0;i<n*.7;i++) parts.push({k:'clod',x:x,y:y,vx:rnd(-16,16),vy:rnd(10,27),l:1.4,t:1.4,r:rnd(.3,.8)}); }
 function particle(p){ var a=clamp(p.l/p.t,0,1), x=sx(p.x), y=sy(p.y); if(p.k==='wood'){ g.save(); g.globalAlpha=Math.min(1,a*2); g.translate(x,y); g.rotate(p.a); g.fillStyle=p.r>1.6?'#a87c48':'#6b4a28'; g.fillRect(-p.r*K/2,-.28*K,p.r*K,.56*K); g.restore(); } else if(p.k==='clod'){ g.fillStyle='#4a3820'; g.beginPath(); g.arc(x,y,p.r*K,0,7); g.fill(); } else { g.fillStyle=(p.k==='smoke'?'rgba(60,56,52,':'rgba(196,176,136,')+a*.42+')'; g.beginPath(); g.arc(x,y,p.r*K*(1.9-a),0,7); g.fill(); } }
 function drawMini(S){                                   // the whole field at a glance, for a narrow screen
-  var w=mini.width/DPR, h=mini.height/DPR, D=F.D, k=w/(D+40), X=function(x){ return (x+20)*k; }, lo=Math.min(gy(0),gy(D))-8, Y=function(y){ return h-4-(y-lo)*k; }, x, P=F.p[F.turn]; mg.setTransform(DPR,0,0,DPR,0,0); mg.fillStyle=S.mid; mg.fillRect(0,0,w,h);
+  var w=mini.width/DPR, h=mini.height/DPR, D=F.D, k=w/(D+40), X=function(x){ return (x+20)*k; }, lo=Math.min(gy(0),gy(D))-8, Y=function(y){ return h-4-(y-lo)*k; }, x, P=F.p[0]; mg.setTransform(DPR,0,0,DPR,0,0); mg.fillStyle=S.mid; mg.fillRect(0,0,w,h);
   mg.fillStyle=S.g2; mg.beginPath(); mg.moveTo(0,h); for(x=-20;x<=D+20;x+=2) mg.lineTo(X(x),Y(gy(x))); mg.lineTo(w,h); mg.fill();
-  if(P&&P.last&&(F.two||F.turn===0)){ mg.strokeStyle='rgba(255,250,225,.85)'; mg.setLineDash([2,3]); mg.lineWidth=1.4; mg.beginPath(); P.last.forEach(function(p,i){ mg[i?'lineTo':'moveTo'](X(p[0]),Y(p[1])); }); mg.stroke(); mg.setLineDash([]); }
+  if(P.last){ mg.strokeStyle='rgba(255,250,225,.85)'; mg.setLineDash([2,3]); mg.lineWidth=1.4; mg.beginPath(); P.last.forEach(function(p,i){ mg[i?'lineTo':'moveTo'](X(p[0]),Y(p[1])); }); mg.stroke(); mg.setLineDash([]); }
   [0,1].forEach(function(s){ var a=X(posOf(s)), b=Y(gy(posOf(s))); mg.fillStyle=F.p[s].col; mg.strokeStyle='#fff3cf'; mg.lineWidth=1.5; mg.beginPath(); mg.moveTo(a-7,b); mg.lineTo(a,b-14); mg.lineTo(a+7,b); mg.closePath(); mg.fill(); mg.stroke(); });
   if(ball&&!ball.dead){ mg.fillStyle='#26221a'; mg.beginPath(); mg.arc(X(ball.x),Math.max(5,Y(ball.y)),3.6,0,7); mg.fill(); mg.strokeStyle='#fff3cf'; mg.stroke(); }
 }
@@ -475,12 +484,10 @@ function tick(ms){
     for(var i=0;i<pending.length;i++) if(pending[i].t<=T){ var f=pending.splice(i,1)[0].f; i--; f(); }
     if(call.until&&T>call.until){ $('call').classList.remove('on'); call.until=0; }
     if(ST==='swing'){
-      var P=F.p[F.turn];
-      if(F.plan){ P.phi=phiAt(T-stT,F.L.rate); if(P.phi-90<=F.plan.ang) loose(F.plan.ang); }
-      else { P.phi=phiAt((performance.now()-holdT)/1000,F.L.rate); if(P.phi<=82){ holding=false; $('swing').classList.remove('down'); loose(-8); } }
+      var P=F.p[0]; P.phi=phiAt((performance.now()-holdT)/1000,F.L.rate); if(P.phi<=82){ holding=false; $('swing').classList.remove('down'); loose(-8); }
     } else [0,1].forEach(function(s){ var P=F.p[s]; if(P.phi<REST&&!(ST==='fly'&&ball&&ball.s===s)&&!(ST==='land'&&ball&&ball.s===s)) P.phi=Math.min(REST,P.phi+dt*170); else if(ball&&ball.s===s&&(ST==='fly')&&P.phi>38) P.phi=Math.max(38,P.phi-dt*190); });
     if(ST==='fly'){
-      slow=(F.willHit&&!REDUCE&&Math.abs(ball.x-posOf(1-ball.s))<26&&ball.vy<0)?.3:1; acc+=dt*FLY*slow; var r=null;
+      slow=(F.willHit&&!REDUCE&&Math.abs(ball.x-F.D)<26&&ball.vy<0)?.3:1; acc+=dt*FLY*slow; var r=null;
       while(acc>=DT&&!r){ acc-=DT; r=step(ball); if(Math.round(ball.t/DT)%4===0) trail.push([ball.x,ball.y]); }
       if(r) land(r);
     }
