@@ -792,7 +792,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
       </div>
       <div class="steps" style="margin-top:12px">
         <div class="field"><label for="handle" id="handle-label">Your name</label><input id="handle" maxlength="16" placeholder="Chris" style="width:170px" autocomplete="nickname"></div>
-        <div class="field"><label for="realname">Real name</label><input id="realname" maxlength="24" placeholder="First &amp; last" style="width:150px" autocomplete="name"></div>
+        <div class="field"><label for="realname">Real name</label><input id="realname" maxlength="24" placeholder="First &amp; last" style="width:150px" autocomplete="off"></div>
         <div class="field"><label for="pin">PIN (any number)</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="••••" style="width:90px" autocomplete="off"></div>
         <div class="field hide" id="sponsor-f"><label for="sponsor-pick">Who vouches for you? <i style="text-transform:none;letter-spacing:0">(new players)</i></label><button type="button" id="sponsor-pick" class="spick"></button></div>
         <button id="join" class="go">Enter</button>
@@ -14024,7 +14024,7 @@ function join(){
     else { G=blankGame(gameCode); setWorld(G); }
     var ex=G.players[tryPid];
     var rnIn=(document.getElementById('realname').value||'').trim().replace(/\s+/g,' ').slice(0,24);
-    var realName=rnIn||(ex&&ex.rn)||'';
+    var realName=(ex&&ex.rn)||rnIn||'';               // a name already playing keeps the real name it has: the box can hold the last player's name on a shared device (or the browser's autofill), which used to overwrite it (Key showed as Tap, 20 Dec)
     if(ex && ex.pin && ex.pin!==tryHash){
       G=null;
       document.getElementById('join-hint').innerHTML='<span class="bad">That PIN does not match the name &ldquo;'+esc(ex.name)+'&rdquo;.</span> Check the name and try again, or ask Chris to reset it.';
@@ -14149,7 +14149,7 @@ function loadKnownNames(){
 var knownPick=scrollPick(document.getElementById('known-pick'),{label:'Already playing?',title:'Who are you?',placeholder:'Pick your name',onPick:function(v){
   if(!v) return;
   document.getElementById('handle').value=v;
-  if(knownRn[v]) document.getElementById('realname').value=knownRn[v];
+  document.getElementById('realname').value=knownRn[v]||'';   // never leave the previous player's real name in the box
   var pe=document.getElementById('pin');
   if(!(pe.value||'').trim()){ document.getElementById('join-hint').textContent='Now enter your PIN for '+v+', then press Enter.'; pe.focus(); return; }
   join();
