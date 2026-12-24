@@ -6499,7 +6499,7 @@ function aimShow(d){
 window.addEventListener('message',function(e){
   var d=aimOpen, m=e.data; if(!d||!m||e.source!==d.frame.contentWindow) return;
   if(m.type==='marchland-aim' && d.foe && m.id===d.id && !d.settled){ d.settled=true; aimSettle(d,m.hit===2?2:m.hit===1?1:0); }
-  if(m.type==='marchland-aim-close'){ if(d.frame.parentNode) d.frame.parentNode.removeChild(d.frame); aimOpen=null; if(d.foe && !d.settled) say('You left the stone in the sling. The shot is wasted.'); draw(); if(d.after) d.after(); }
+  if(m.type==='marchland-aim-close'){ if(d.frame.parentNode) d.frame.parentNode.removeChild(d.frame); aimOpen=null; if(d.foe && !d.settled) say('You left the stone in the sling. The shot is wasted.'); draw(); ambWake(); if(d.after) d.after(); }
 });
 /* what the stone did, written to the target's square; tried again if the square changes underneath or the board cannot be reached */
 function aimSettle(d,hit,n){
@@ -10322,13 +10322,13 @@ document.getElementById('dipbtn').addEventListener('click',function(){ openDiplo
    flock of birds crosses. None of it touches the artwork underneath; it is
    drawn on top, and only when animations are on and the map is zoomed in far
    enough to see it. It runs at a modest frame rate, stops when the tab is
-   hidden or the map is scrolled away, and rests after a few idle minutes. */
+   hidden, the map is scrolled away or the aiming game covers it, and rests after a few idle minutes. */
 var AMB_MIN_S=14, AMB_IDLE_MS=3*60000;
 var TRIBE_LABEL_MAX_S=30;                         // zoomed in past this, the off-screen tribe name labels disappear (one zoom-in tap from the default)
 var ambRaf=0, ambLast=0, ambSeen=true, ambActive=Date.now();
 var AMB_FPS=(window.matchMedia && window.matchMedia('(pointer:coarse)').matches) ? 15 : 22;
 var flock={next:clock()+6+Math.random()*8, f:null};
-function ambWanted(){ return !!(G && me() && !REDUCE && ambSeen && !document.hidden && Date.now()-ambActive<AMB_IDLE_MS); }
+function ambWanted(){ return !!(G && me() && !aimOpen && !REDUCE && ambSeen && !document.hidden && Date.now()-ambActive<AMB_IDLE_MS); }
 function ambLoop(ts){
   ambRaf=0;
   if(!ambWanted()) return;
