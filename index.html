@@ -920,6 +920,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
         <button id="m-claim" aria-pressed="false">Spend a march</button>
         <button id="m-bridge" aria-pressed="false">Bridge <span class="cost">1 m · 40 tm · 20 st</span></button>
         <button id="m-wall" aria-pressed="false">Wall <span class="cost">30 st</span></button>
+        <button id="m-beauty" aria-pressed="false">Beautify <span class="cost">from 10 tm</span></button>
         <button id="m-tower" aria-pressed="false">Tower <span class="cost">40 st · 30 tm</span></button>
         <button id="m-castle" aria-pressed="false">Castle <span class="cost">260 tm · 200 st · 60 ir</span></button>
         <button id="m-upgrade" aria-pressed="false">Upgrade</button>
@@ -933,7 +934,9 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
       <div class="caravan hide" id="caravan">
         <div class="cv-head"><button type="button" id="cv-x" class="cv-x" aria-label="Close">&#10005;</button><b>Send a caravan</b> <span class="muted">A gift of any goods you hold. It costs no marches, but the wagon takes time on the road, and each caravan you have moving costs you 1 grain every tick.</span></div>
         <div class="cv-row">
+          <div class="field"><label for="cv-from">Leaves from</label><button type="button" id="cv-from" class="spick"></button></div>
           <div class="field"><label for="cv-to">Send to</label><button type="button" id="cv-to" class="spick"></button></div>
+          <div class="field"><label for="cv-at">Arrives at</label><button type="button" id="cv-at" class="spick"></button></div>
           <div class="field"><label for="cv-stone">Stone <i id="cvh-stone"></i></label><input id="cv-stone" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></div>
           <div class="field"><label for="cv-timber">Timber <i id="cvh-timber"></i></label><input id="cv-timber" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></div>
           <div class="field"><label for="cv-iron">Iron <i id="cvh-iron"></i></label><input id="cv-iron" type="number" min="0" step="5" inputmode="numeric" placeholder="0"></div>
@@ -5322,7 +5325,8 @@ function beautify(q,r){
   var n=beautyOf(c), cost=BEAUTY[n].c;
   pl.res.timber-=cost; c.bu={o:ME,n:n+1}; writeCell(q,r,c);
   render(); pushCell(q,r); pushMe(); bloomKick(key(q,r),n+1);
-  say('<b>'+BEAUTY[n].n+'</b> added &mdash; this square is now beauty tier <b>'+(n+1)+'</b> of '+BEAUTY.length+' (+'+Math.round((n+1)*BEAUTY_BONUS*100)+'% to what it yields).');
+  say('<b>'+BEAUTY[n].n+'</b> added &mdash; this square is now beauty tier <b>'+(n+1)+'</b> of '+BEAUTY.length+' (+'+Math.round((n+1)*BEAUTY_BONUS*100)+'% to what it yields).'
+    +(mode==='beauty'?' '+(n+1<BEAUTY.length?'Tap it again for the '+BEAUTY[n+1].n.toLowerCase()+' ('+BEAUTY[n+1].c+' timber). ':'')+'You have <b>'+Math.floor(pl.res.timber||0)+'</b> timber left.':''));
 }
 var BLOOM={};                                                  // square key -> clock() when a tier was just bought here (a burst of petals)
 function bloomKick(k,n){
@@ -6376,14 +6380,43 @@ function fireTargets(q,r){
     var c=G.cells[k]; if(!c.o||c.o===ME) continue;
     var p=k.split('_'), tq=parseInt(p[0],10), tr=parseInt(p[1],10), d=hexDist(q,r,tq,tr);
     if(d>TREB_RANGE) continue;
-    var nm=esc(nameOf(c.o));
+    out=out.concat(targetsOn(c,tq,tr,d));
+  }
+  return out.sort(function(a,b){ return a.d-b.d || (a.label<b.label?-1:1); });
+}
+/* everything on one enemy square that a stone can be thrown at, from d squares away */
+function targetsOn(c,tq,tr,d){
+    var out=[], nm=esc(nameOf(c.o));
     if(c.k===TOWER) out.push({q:tq,r:tr,what:'tower',d:d,label:nm+'&rsquo;s tower'+(c.l>1?' '+ROMAN[c.l]:''),cost:d+' away &middot; health '+towerH(c)+' of '+towerMax(c.l)});
     if(c.k===CASTLE && !isRuin(c)) out.push({q:tq,r:tr,what:'castle',d:d,label:nm+'&rsquo;s castle',cost:d+' away &middot; health '+castleH(c)+' of '+CASTLE_MAX_H});
     if(c.tb>0) out.push({q:tq,r:tr,what:'treb',d:d,label:nm+'&rsquo;s trebuchet'+(c.tb>1?'s ('+c.tb+')':''),cost:d+' away &middot; you aim it yourself'});
     if(c.b>0) out.push({q:tq,r:tr,what:'band',d:d,label:nm+'&rsquo;s army of '+c.b,cost:d+' away &middot; you aim it yourself'});
     if((c.w||0)>0) out.push({q:tq,r:tr,what:'wall',d:d,label:nm+'&rsquo;s wall ('+ROMAN[c.w]+(c.wd?', cracked':'')+')',cost:d+' away'});
+    return out;
+}
+/* my squares with a trebuchet that reaches (q,r): those ready to throw first, then the nearest */
+function trebsReaching(q,r){
+  var out=[];
+  for(var k in G.cells){
+    var c=G.cells[k]; if(c.o!==ME||!(c.tb>0)||building(c)) continue;
+    var p=k.split('_'), sq=parseInt(p[0],10), sr=parseInt(p[1],10), d=hexDist(q,r,sq,sr);
+    if(d<=TREB_RANGE) out.push({q:sq,r:sr,d:d,ready:trebReady(c),next:trebNext(c)});
   }
-  return out.sort(function(a,b){ return a.d-b.d || (a.label<b.label?-1:1); });
+  return out.sort(function(a,b){ return (b.ready>0)-(a.ready>0) || a.d-b.d || b.ready-a.ready; });
+}
+/* tapping the target itself (24 Dec, asked for by Pudding): the same shot as the trebuchet's own Fire, started from the other end */
+function fireAt(q,r,what){
+  var src=trebsReaching(q,r).filter(function(x){ return x.ready>0; });
+  if(!src.length) return nope('None of your trebuchets in reach is ready.');
+  var go=function(x){
+    var t=targetsOn(cellOf(q,r),q,r,x.d).filter(function(y){ return y.what===what; })[0];
+    if(!t||cellOf(q,r).o===ME) return nope('That target has gone.');
+    fireHow(x.q,x.r,t);
+  };
+  if(src.length===1) return go(src[0]);
+  scrollDialog({eyebrow:'Trebuchets &middot; '+src.length+' squares in reach', title:'Fire from where?',
+    list:src.map(function(x){ return {label:x.ready+' ready at '+x.q+','+x.r,cost:x.d+' away',why:'',value:x}; }), cancel:null,
+    buttons:[{label:'Not now',value:null}]}).then(function(res){ if(res.value) go(res.value); });
 }
 function fireMenu(q,r){
   var pl=me(), c=cellOf(q,r);
@@ -6398,6 +6431,12 @@ function fireMenu(q,r){
     list:list.map(function(t){ return {label:t.label,cost:t.cost,why:why,value:t}; }), cancel:null,
     buttons:[{label:'Not now',value:null}]}).then(function(res){
     var t=res.value; if(!t || !t.what) return;
+    fireHow(q,r,t);
+  });
+}
+/* the target is chosen: aim by hand at a trebuchet or an army, or say how many of the trebuchets here throw */
+function fireHow(q,r,t){
+    var pl=me(), ready=trebReady(cellOf(q,r));
     if(t.what==='treb'||t.what==='band'){ aimBegin(q,r,t); return; }
     // several ready on this square: they may all be loosed at once at the same target (or only some of them)
     var max=Math.min(ready,Math.floor((pl.res.stone||0)/TREB_SHOT));
@@ -6409,7 +6448,6 @@ function fireMenu(q,r){
       list:opts, cancel:null, buttons:[{label:'Not now',value:null}]}).then(function(r2){
       if(r2.value) fireNow(q,r,t.q,t.r,t.what,r2.value);
     });
-  });
 }
 var firing=false;
 function fireNow(q,r,tq,tr,what,n){
@@ -7475,6 +7513,7 @@ function cellTitle(c){
   if((c.k===CASTLE||c.k===TOWER)&&!wet&&c.t!=null) sub.push('built on '+(c.t===PLAIN?'plain ground':TERRAIN_NAME[c.t]));
   if(c.o&&c.b>0){ sub.push('band of '+c.b); if(c.o===ME && !building(c) && !fedGround(ME)[key(c.q,c.r)]){ var sv0=c.sv||0; sub.push(sv0>STRAND_GRACE_TICKS?'<span class="bad">cut off &mdash; starving, losing a man every tick</span>':'<span class="bad">cut off from every castle and farm &mdash; starves in '+fmtDur((STRAND_GRACE_TICKS-sv0+1)*TICK_MS)+'</span>'); } }
   if(c.o&&infected(c)) sub.push('<span class="bad">sick for '+hoursLeft(c.pz)+' more &mdash; if it isn&rsquo;t cured or burned by then, '+Math.round(PEST_LOSS*100)+'% the land is lost</span>');
+  if(c.o && c.q!=null){ var av=arrivedBands()[key(c.q,c.r)]; if(av) sub.push((av.n?av.n+' soldier'+(av.n>1?'s':''):'')+(av.n&&av.tb?' and ':'')+(av.tb?av.tb+' trebuchet'+(av.tb>1?'s':''):'')+' just arrived, '+(c.o===ME?'taking their places':'not on guard until '+esc(nameOf(c.o))+' next opens the game')); }
   if(beautyOf(c)) sub.push('beauty '+beautyOf(c)+' of '+BEAUTY.length+' ('+BEAUTY[beautyOf(c)-1].n.toLowerCase()+')');
   if((c.w||0)>0) sub.push('wall '+ROMAN[c.w]+(c.wd?' (cracked)':''));
   if(c.o&&c.tb>0) sub.push(c.tb+' trebuchet'+(c.tb>1?'s':''));
@@ -7506,6 +7545,13 @@ function cellActions(q,r){
     else A('Take this square',price,take,whyTake);
     if(wet) A('Break this bridge',BREAK_COST+' marches'+(need2?' &middot; '+need2+' soldier'+(need2>1?'s':'')+' lost':''),function(){ breakBridge(q,r); },bandWhy(need2)||marches(BREAK_COST));
     if(c.rd){ var RL=roadBreakLine(q,r); A('Break their road',BREAK_ROAD_MARCH+' march'+(band?' &middot; '+pct(battleOdds(band.n,RL.p).win):''),function(){ breakRoadPrompt(q,r); },!band?'Needs one of your bands beside it':marches(BREAK_ROAD_MARCH)); }
+    if(trebsOf(ME)>0){                                 // my trebuchets, aimed by tapping what they should hit
+      var reach=trebsReaching(q,r), tg=targetsOn(c,q,r,reach.length?reach[0].d:0), nr=reach.reduce(function(s,x){ return s+x.ready; },0);
+      var fwhy=!reach.length?'None of your trebuchets is within '+TREB_RANGE+' squares':(!nr?'Next ready in '+hoursLeft(Math.min.apply(null,reach.map(function(x){ return x.next; }))):lackText({stone:TREB_SHOT}));
+      var FN={tower:'Fire at the tower',castle:'Fire at the castle',wall:'Fire at the wall',treb:'Fire at the trebuchet'+(c.tb>1?'s':''),band:'Fire at the army'};
+      if(tg.length && !reach.length) A('Fire a trebuchet here','range '+TREB_RANGE,function(){},fwhy);
+      else tg.forEach(function(t){ A(FN[t.what]+(nr?' ('+nr+' ready)':''),TREB_SHOT+' stone &middot; '+(t.what==='treb'||t.what==='band'?'you aim it yourself':TREB_DMG+' damage a stone'),function(){ fireAt(q,r,t.what); },fwhy); });
+    }
   } else if(building(c)){
     A('Bridge being built','ready in '+hoursLeft(c.f),function(){},'Wait for it to finish');
   } else {
@@ -7555,10 +7601,15 @@ function cellActions(q,r){
     out=pi2.concat(out);
   }
   if(wet) A('Name this river','1 march',function(){ renameRiver(q,r); },riverWhy(q,r));
+  var sent=false;
   Object.keys(G.players).forEach(function(pid){
     var o=G.players[pid]; if(pid===ME||!o||key(o.q,o.r)!==key(q,r)) return;
-    A('Send goods to '+esc(full(o)),'no marches',function(){ openCaravanOnMap(pid); });
+    A('Send goods to '+esc(full(o)),'no marches',function(){ openCaravanOnMap(pid,{at:key(q,r)}); }); sent=true;
   });
+  if(c.k===CASTLE && !isRuin(c) && c.o && G.players[c.o] && !sent){
+    if(own) A('Send a caravan from here','no marches',function(){ openCaravanOnMap(null,{from:key(q,r)}); });
+    else A('Send goods to '+esc(full(G.players[c.o]))+' here','no marches',function(){ openCaravanOnMap(c.o,{at:key(q,r)}); });
+  }
   return out;
 }
 function bandWhy2(beside){ return beside?'':'Needs one of your bands standing beside it'; }
@@ -7644,13 +7695,14 @@ document.addEventListener('keydown',function(e){
   else if(sel||selTrek){ sel=null; selTrek=null; draw(); say('Cancelled.'); }
 });
 /* sending goods from the map: the caravan form opens over the map with the keep's owner already chosen */
-function openCaravanOnMap(pid){
+function openCaravanOnMap(pid,ends){                   // ends: {from: my keep's key} and/or {at: their keep's key}
   var box=document.getElementById('caravan'), pad=document.querySelector('.canvas-pad');
   if(!box.classList.contains('onmap')) pad.appendChild(box);
   box.classList.add('onmap'); box.classList.remove('hide');
   document.getElementById('m-caravan').setAttribute('aria-expanded','true');
   cvPanel(); if(G.players[pid]) cvPick.set(pid); cvPanel();
-  say('Load the wagon for <b>'+esc(nameOf(pid))+'</b> &mdash; type how much of each good to send. It costs no marches, but the wagon takes time on the road.');
+  if(ends&&ends.from) cvFrom.set(ends.from); if(ends&&ends.at) cvAt.set(ends.at); cvPanel();
+  say(!pid?'Choose who the caravan goes to and what to load. Sending it costs no marches.':'Load the wagon for <b>'+esc(nameOf(pid))+'</b> &mdash; type how much of each good to send. It costs no marches, but the wagon takes time on the road.');
 }
 function closeCaravanMap(){
   var box=document.getElementById('caravan');
@@ -7663,11 +7715,12 @@ document.getElementById('cv-x').addEventListener('click',closeCaravanMap);
    If that ground was lost in the meantime, the men fall back to the nearest cell of the owner's. */
 function settleTreks(){
   if(!G||!me()||!G.treks) return;
-  var now=Date.now(), touched=[], gone=[], lines=[];
+  var now=Date.now(), touched=[], gone=[], lines=[], was={treks:{},cells:{}};
   Object.keys(G.treks).forEach(function(id){
     var t=G.treks[id]; if(!t) return;
     if(t.o!==ME){ if(now-t.eta>14*864e5){ delete G.treks[id]; } return; }   // (a stranded band of someone long gone just tidies away)
     if(t.eta>now) return;
+    was.treks[id]=t;
     var spot=null, dc=G.cells[key(t.to[0],t.to[1])];
     if(dc && dc.o===ME && !building(dc)) spot=[t.to[0],t.to[1]];
     else {
@@ -7678,22 +7731,48 @@ function settleTreks(){
     }
     delete G.treks[id]; gone.push(id);
     if(!spot) return;                                  // nowhere left to stand
+    var wk=key(spot[0],spot[1]); if(!(wk in was.cells)) was.cells[wk]=JSON.stringify(G.cells[wk]||null);
     var c=cellOf(spot[0],spot[1]); if(!(c.b>0)){ delete c.bp; delete c.bi; } c.b=(c.b||0)+(t.n||0); if(t.n>0&&t.bp>now) sickOnto(c,{bp:t.bp,bi:t.bi||0},now);
     if(t.tb>0){ var ctr=arr(c.tr).slice(0,c.tb||0); while(ctr.length<(c.tb||0)) ctr.push(0); var ttr=arr(t.tr); while(ttr.length<t.tb) ttr.push(0); c.tb=(c.tb||0)+t.tb; c.tr=ctr.concat(ttr.slice(0,t.tb)); }
     writeCell(spot[0],spot[1],c); touched.push(spot);
     lines.push((t.n?t.n+' soldier'+(t.n>1?'s':''):'')+(t.n&&t.tb?' and ':'')+(t.tb?t.tb+' trebuchet'+(t.tb>1?'s':''):'')+' reached '+(spot[0]===t.to[0]&&spot[1]===t.to[1]?'their destination':'your nearest ground (their destination was lost)'));
   });
   if(!touched.length && !gone.length) return;
-  touched.forEach(function(p){ pushCell(p[0],p[1]); });
-  gone.forEach(function(id){ putPath('/treks/'+id,null); });
+  /* one write for both halves: the men on their square and the walk ended. They used to be two, and a connection lost
+     between them could end the walk without the men ever reaching the square. If it fails, this screen goes back to how it was. */
+  if(!online) pushAll();
+  else {
+    var patch={}, put={};
+    touched.forEach(function(p){ var k=key(p[0],p[1]); patch['cells/'+k]=G.cells[k]; put[k]=JSON.stringify(G.cells[k]); });
+    gone.forEach(function(id){ patch['treks/'+id]=null; });
+    dbPatch('/marchland/'+gameCode,patch).then(bumpRev).then(ok,function(){
+      for(var k in put) if(JSON.stringify(G.cells[k])===put[k]){ var b=JSON.parse(was.cells[k]); if(b) G.cells[k]=b; else delete G.cells[k]; }
+      for(var id in was.treks) if(!G.treks[id]) G.treks[id]=was.treks[id];
+      cellsGen++; refetch=true; fail();
+    });
+  }
   if(lines.length) setTimeout(function(){ say('<span class="good">'+lines.join('; ')+'.</span>'); },50);
+}
+/* ── bands that have arrived (24 Dec, Pudding: "disappearing soldiers") ──
+   A walk that is over is put on its square only by its owner's own screen (settleTreks), the next time it is open and up to
+   date. Until then the band was neither on the road nor on the square, so everyone else saw it vanish, sometimes for days.
+   Now it is drawn on the square it reached, with a dashed badge. Nothing else changes: it does not guard until it is settled.
+   → {square key: {o, n, tb}}. A band whose square was lost waits, as before, for its owner's screen to find it ground. */
+function arrivedBands(){
+  var out={}, now=Date.now(), T0=(G&&G.treks)||{};
+  for(var id in T0){
+    var t=T0[id]; if(!t||!(t.eta<=now)||!t.to||!(t.n>0||t.tb>0)||!G.players[t.o]||now-t.eta>14*864e5) continue;
+    var k=key(t.to[0],t.to[1]), c=G.cells[k]; if(!c||c.o!==t.o||building(c)) continue;
+    var a=out[k]||(out[k]={o:t.o,n:0,tb:0}); a.n+=t.n||0; a.tb+=t.tb||0;
+  }
+  return out;
 }
 /* bands on the road, drawn even with animations off: they show where soldiers are */
 function drawTreks(now,amb){
   var list=Object.keys(G.treks||{}), t=Date.now();
   list.forEach(function(id){
-    var tk=G.treks[id]; if(!tk||t>=tk.eta||t<tk.t) return;
-    var at=trekAt(tk,t), P=at.P, rest=null;
+    var tk=G.treks[id]; if(!tk||t>=tk.eta) return;     // (one that set off by a faster clock than this one is drawn at its start, not hidden)
+    var at=trekAt(tk,Math.max(t,tk.t)), P=at.P, rest=null;
     var A=nearView(tk.from[0],tk.from[1]), B=nearCopy(tk.to[0],tk.to[1],A[0],A[1]);
     if(at.pts){ rest=[]; for(var ri=Math.min(at.i+1,at.pts.length-1);ri<at.pts.length;ri++) rest.push(toScreen(at.pts[ri][0],at.pts[ri][1])); B=at.pts[at.pts.length-1]; }
     if(P[0]<-S*2||P[0]>W+S*2||P[1]<-S*2||P[1]>H+S*2) return;
@@ -9095,7 +9174,7 @@ function drawBandBadges(){
       ctx.beginPath(); ctx.ellipse(x+R*0.08,y+R*0.22,R*1.02,R*0.95,0,0,6.284); ctx.fillStyle=NAT.shadow; ctx.fill();   // the badge stands a little off the map
       ctx.beginPath(); ctx.arc(x,y,R,0,6.284);
       ctx.fillStyle=T['--surface']; ctx.fill();
-      ctx.lineWidth=2.4; ctx.strokeStyle=b.col; ctx.stroke();
+      ctx.lineWidth=2.4; ctx.strokeStyle=b.col; if(b.dash) ctx.setLineDash([3,2.5]); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.arc(x,y,R-2.6,0,6.284); ctx.lineWidth=0.8; ctx.globalAlpha=.45; ctx.stroke(); ctx.globalAlpha=1;
       ctx.fillStyle=T['--ink']; ctx.font='700 '+Math.round(b.s*0.78)+'px ui-monospace, monospace';
       ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(b.n),x,y+0.5);
@@ -9666,6 +9745,7 @@ function draw(){
   var sup=me()?supplied(ME):{};
   var haveMarch=me()&&avail()>0;
   var cols=Math.ceil(W/(S*Math.sqrt(3)))+3, rows=Math.ceil(H/(S*1.5))+3;
+  var ARV=arrivedBands(), here=[];                   // bands whose walk is over but which nobody has stood on their square yet
   var guns=[], walls=[], builds=[], spans=[], bands=[], trebs=[], roads=[], detail=S>=7, now=clock(), myLive=me()?liveRoads(ME):{}, tdn=tinvOn()?tinvD():0, tnow=Date.now();
   var HV=!!harvestState()&&S>=HV_DECOR_S, hvFarms=[], hvOpen=[];   // HARVEST LAYER
   var amb=!REDUCE && S>=AMB_MIN_S, waters=[], works=[], folk=[], wild=[];   // the living map: only when animations are on and the map is close enough to see it
@@ -9734,6 +9814,7 @@ function draw(){
     else if(c.cb && c.o){ builds.push([{k:CASTLE,l:1,w:0,g:0,site:true,cb:c.cb},p,col]); }   // a castle going up: drawn faint
     if(c.tb>0 && c.o && !vl) trebs.push([c,p,col]);
     if(c.b>0 && c.o) bands.push([c,p,col]);
+    var arv=ARV[key(q,r)]; if(arv) here.push([arv,c,p,pColor(arv.o),!!vl]);
     if(amb){
       if(wet){ if(!c.o) waters.push([p,q,r]); }
       else if(c.o){
@@ -9812,6 +9893,12 @@ function draw(){
   trebs.forEach(function(e){                         // trebuchets stand to the lower left of the square, out of the band badge's way
     if(S>=12) artTrebuchet(ctx,e[1][0]-S*0.3,e[1][1]+S*0.66,S*0.82,e[2],now,e[0].tb);
     else { ctx.save(); ctx.fillStyle=NAT.wood2; ctx.beginPath(); ctx.moveTo(e[1][0]-S*0.7,e[1][1]+S*0.55); ctx.lineTo(e[1][0]-S*0.3,e[1][1]-S*0.1); ctx.lineTo(e[1][0]+S*0.1,e[1][1]+S*0.55); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  });
+  here.forEach(function(e){                          // just arrived: drawn standing there, with a dashed badge, until their owner's screen puts them on the square
+    var a=e[0], c=e[1], p=e[2];
+    if(a.tb>0 && !(c.tb>0)){ if(S>=12) artTrebuchet(ctx,p[0]-S*0.3,p[1]+S*0.66,S*0.82,e[3],now,a.tb); }
+    drawBand({q:c.q,r:c.r,o:a.o,k:c.k,b:a.n||'T'},p[0],p[1],e[3],detail&&!(c.b>0)&&!e[4]);
+    bandBadgeQ[bandBadgeQ.length-1].dash=true;
   });
   bands.forEach(function(e){ drawBand(e[0],e[1][0],e[1][1],e[2],detail); });
   cometQ.forEach(function(e){ drawComet(e[0],e[1],S,e[2],e[3],Date.now()/1000); }); cometQ.length=0;
@@ -11260,6 +11347,7 @@ function render(){
     : ' · bridge ready in '+hoursLeft(ups[0]);
   lock('collect',done);
   lock('m-wall',pl.res.stone<30);
+  lock('m-beauty',pl.res.timber<BEAUTY[0].c);
   lock('m-bridge',!(pl.res.timber>=BRIDGE_COST.timber&&pl.res.stone>=BRIDGE_COST.stone));
   lock('m-tower',!(pl.res.stone>=40&&pl.res.timber>=30));
   var cc=castleCost(ME);
@@ -11560,6 +11648,7 @@ function endPointer(ev){
       else if(mode==='claim') spendMarch(h[0],h[1]);
       else if(mode==='bridge') bridge(h[0],h[1]);
       else if(mode==='wall') wall(h[0],h[1]);
+      else if(mode==='beauty') beautify(h[0],h[1]);
       else if(mode==='tower') build(h[0],h[1],TOWER);
       else if(mode==='castle') build(h[0],h[1],CASTLE);
       else if(mode==='upgrade') upgrade(h[0],h[1]);
@@ -11605,12 +11694,13 @@ document.addEventListener('keydown',function(e){
   e.preventDefault(); stopFling(); cancelAnimationFrame(glideRaf); gliding=false;
   panX+=dx; panY+=dy; draw();
 });
-var MODES={menu:'m-menu',claim:'m-claim',bridge:'m-bridge',wall:'m-wall',tower:'m-tower',castle:'m-castle',upgrade:'m-upgrade',troop:'m-troop',move:'m-move',break:'m-break'};
+var MODES={menu:'m-menu',claim:'m-claim',bridge:'m-bridge',wall:'m-wall',beauty:'m-beauty',tower:'m-tower',castle:'m-castle',upgrade:'m-upgrade',troop:'m-troop',move:'m-move',break:'m-break'};
 var HINTS={
   menu:'Tap any square on the map. A small menu opens beside it with everything you can do there and what it costs; anything you can&rsquo;t do right now is greyed, with the reason. The buttons below the map are shortcuts that stay on one action &mdash; handy for claiming several squares in a row.',
   claim:'Click any dashed cell beside a square of yours to spend a march. Empty ground needs nothing else. Someone else&rsquo;s ground costs two marches <i>and</i> needs one of your bands standing next to it on a live road square: your soldiers fight their walls, guards, castle guns, tower and trebuchets one duel at a time, and a scroll shows the odds before you commit. Rivers can&rsquo;t be marched into &mdash; bridge them.',
   bridge:'Click a dashed river cell beside a square of yours to start a bridge: one march, 40 timber and 20 stone. It is finished 24 hours later, and from then on your border and your supply run across it.',
   wall:'Click ground you hold to fortify it. 30 stone a course, three levels.',
+  beauty:'Tap any square of yours to make it finer, and tap again for the next tier: each tap buys one, from a flower bed (10 timber) to royal gardens (210). This button stays on, so you can go from square to square.',
   tower:'Click ground you hold to raise a watchtower. It needs nobody inside, but it eats grain every tick (1, 2 or 3 by level): it has 10 health (20 and 30 when upgraded), makes every attack on your ground in its range harder, and a damaged tower mends 1 health a tick for 1 stone.',
   castle:'Castles are rare and dear: each costs more than the last and they must stand '+CASTLE_SPACING+' cells apart. Only cells with an unbroken path of your own ground back to a castle produce anything &mdash; the faded, hatched ones are cut off and yield nothing. A castle must be built where your own ground links it to a grain square (a farm you hold), never on one: if no farm is connected to it, it loses health and falls after 5 days, and whoever seizes the ruin earns '+CASTLE_BOUNTY+' marches.',
   upgrade:'Click one of your towers or castles to upgrade it — a tower gains health and reach; a castle gains reach and more men locked inside.',
@@ -11618,7 +11708,7 @@ var HINTS={
   break:'Click a bridge with one of your bands standing beside it. Breaking it costs '+BREAK_COST+' marches (and soldiers, if someone else holds it and defends it). The river is left bare until someone builds a new bridge, which takes a day.',
   move:'Click one of your bands, then any cell of yours to march it there. The way has to run over your own unbroken ground. It costs no marches; the band walks 1 hour a square along live roads and 3 hours a square off them (a finished bridge counts as road, so with a road on both banks a band crosses a river at road speed), and guards nothing while it is on the march. Once it stands still, a band guards the cells around it: an attacker has to win a duel against each of its soldiers. To change a walking band\'s course, click it on the map, then click a new destination.'
 };
-var NAMES={bridge:'start a bridge',wall:'build a wall',tower:'raise a tower',castle:'found a castle',troop:'muster a soldier',move:'move soldiers',break:'break a bridge'};
+var NAMES={bridge:'start a bridge',wall:'build a wall',beauty:'beautify a square',tower:'raise a tower',castle:'found a castle',troop:'muster a soldier',move:'move soldiers',break:'break a bridge'};
 function whyLocked(m){
   var head='<span class="bad">You can&rsquo;t '+NAMES[m]+' yet.</span> ';
   if(m==='move'||m==='break'){
@@ -11626,7 +11716,7 @@ function whyLocked(m){
     return head+'You have no soldiers on the map. Tap one of your castles and choose <b>Muster a soldier</b> to raise one (25 iron, 40 grain)'
       +(canM?'.':'. '+shortBy({iron:25,grain:40}));
   }
-  var cost = m==='wall'?{stone:30} : m==='bridge'?BRIDGE_COST : m==='tower'?SPEC[TOWER].cost : m==='castle'?castleCost(ME) : {iron:25,grain:40};
+  var cost = m==='wall'?{stone:30} : m==='beauty'?{timber:BEAUTY[0].c} : m==='bridge'?BRIDGE_COST : m==='tower'?SPEC[TOWER].cost : m==='castle'?castleCost(ME) : {iron:25,grain:40};
   return head+'It costs '+costLine(cost)+'. '+shortBy(cost);
 }
 Object.keys(MODES).forEach(function(m){
@@ -14333,7 +14423,7 @@ try{ localStorage.removeItem('marchland.idleout'); }catch(e){}
 /* ═══ caravans ═════════════════════════════════════════════════════════
    A caravan is a gift: any of your stone, timber, iron or grain, sent to
    another player. It costs no marches. The goods leave your stores at once and
-   travel by wagon from your keep to theirs, forty minutes a cell (six hours at
+   travel by wagon from the keep of yours you choose to the one of theirs you choose, forty minutes a cell (six hours at
    least, two days at most), and everyone can watch it roll across the map.
    The sender's tab writes the caravan; the receiver's tab, the first time it
    sees one that has arrived, adds the goods to its own stores and marks it
@@ -14344,9 +14434,21 @@ function goodsLine(g){
   if(!p.length) return 'nothing';
   return p.length<2 ? p[0] : p.slice(0,-1).join(', ')+' and '+p[p.length-1];
 }
-function cvTravel(fromPid,toPid){
-  var a=G.players[fromPid], b=G.players[toPid]; if(!a||!b) return CV_MIN;
-  return Math.max(CV_MIN,Math.min(CV_MAX,hexDist(a.q,a.r,b.q,b.r)*CV_MS_CELL));
+function cvTravel(a,b){                                // a, b: [q,r] of the keep it leaves and the keep it goes to
+  return Math.max(CV_MIN,Math.min(CV_MAX,hexDist(a[0],a[1],b[0],b[1])*CV_MS_CELL));
+}
+/* the keeps a wagon can leave from or go to (24 Dec, asked for by Pudding): the home keep first, then every other standing castle */
+function cvKeeps(pid){
+  var p=G.players[pid]; if(!p) return [];
+  var home=key(p.q,p.r), hc=G.cells[home], cs=myCastleCells(pid).filter(function(x){ return key(x[0],x[1])!==home; });
+  cs.sort(function(a,b){ return hexDist(p.q,p.r,a[0],a[1])-hexDist(p.q,p.r,b[0],b[1]); });
+  if(!cs.length || (hc&&hc.o===pid&&hc.k===CASTLE&&!isRuin(hc))) cs.unshift([wrapQ(p.q),wrapR(p.r)]);
+  return cs.map(function(x){ return {q:x[0],r:x[1],k:key(x[0],x[1]),home:key(x[0],x[1])===home}; });
+}
+function cvEnds(to){                                   // the two keeps now chosen on the form
+  var A=cvKeeps(ME), B=cvKeeps(to), pick=function(L,v){ return L.filter(function(x){ return x.k===v; })[0]||L[0]; };
+  var a=pick(A,cvFrom.value), b=pick(B,cvAt.value);
+  return {a:[a.q,a.r], b:[b.q,b.r]};
 }
 function fmtDur(ms){
   var m=Math.max(1,Math.round(ms/60000));
@@ -14363,8 +14465,12 @@ function cvPanel(){
   GOODS.forEach(function(k){ document.getElementById('cvh-'+k).textContent='· '+Math.floor(pl.res[k]||0); });
   var hf=document.getElementById('cv-hush-f'); if(hf){ hf.classList.toggle('hide',!hushOn()); document.getElementById('cvh-hush').textContent='· '+hushVotes(ME); }
   var to=cvPick.value, eta=document.getElementById('cv-eta');
-  if(to){ var a=G.players[ME], b=G.players[to], d=hexDist(a.q,a.r,b.q,b.r);
-    eta.innerHTML='The road to <b>'+esc(full(b))+'</b>&rsquo;s keep is '+d+' cells, so a caravan arrives in about <b>'+fmtDur(cvTravel(ME,to))+'</b>.'; }
+  var nm=function(x){ return (x.home?'Home keep':'Castle')+' at '+x.q+','+x.r; };
+  cvFrom.setOptions(cvKeeps(ME).map(function(x){ return {value:x.k,label:nm(x)}; }));
+  if(to){ var b=G.players[to], src=cvEnds(to).a;
+    cvAt.setOptions(cvKeeps(to).map(function(x){ return {value:x.k,label:nm(x),cost:hexDist(src[0],src[1],x.q,x.r)+' squares'}; }));
+    var en=cvEnds(to), d=hexDist(en.a[0],en.a[1],en.b[0],en.b[1]);
+    eta.innerHTML='From your keep at '+en.a.join(',')+' to <b>'+esc(full(b))+'</b>&rsquo;s keep at '+en.b.join(',')+' is '+d+' cells, so a caravan arrives in about <b>'+fmtDur(cvTravel(en.a,en.b))+'</b>.'; }
   else eta.textContent='Once someone else joins, you can send them goods.';
   var mine=Object.keys(G.caravans||{}).map(function(id){ var c=G.caravans[id]; return c; })
     .filter(function(c){ return (c.from===ME||c.to===ME) && !c.got && !c.end && c.eta>Date.now()-60000; })
@@ -14375,7 +14481,7 @@ function cvPanel(){
   }).join('');
 }
 function sendCaravan(){
-  var pl=me(), btn=document.getElementById('cv-send'), to=cvPick.value;
+  var pl=me(), btn=document.getElementById('cv-send'), sealed=sendCaravan.letterOk, to=sealed?sealed.to:cvPick.value;
   if(!to||!G.players[to]) return nope('There&rsquo;s nobody to send a caravan to yet &mdash; once someone else joins, you can.',btn);
   var g={}, any=false, short=[];
   GOODS.forEach(function(k){
@@ -14389,23 +14495,23 @@ function sendCaravan(){
   var txt=(document.getElementById('cv-letter').value||'').replace(/\r/g,'').trim().slice(0,LETTER_MAX);
   if(!any && !txt && !hv) return nope('Put something in the wagon first &mdash; goods, hush votes, or a letter.',btn);
   if(short.length) return nope('<span class="bad">Not enough to send.</span> You&rsquo;re short of '+short.join(' and ')+'.',btn);
-  var now=Date.now(), id=ME+'-'+now.toString(36), them=G.players[to];
+  var now=Date.now(), id=ME+'-'+now.toString(36), them=G.players[to], ends=sealed?sealed.ends:cvEnds(to);   // (once a letter is sealed, the wagon goes where the letter was told)
   if(txt && online && !sendCaravan.letterOk){          // the letter goes first, outside the board; only if it lands does the wagon leave
     say('Sealing the letter&hellip;');
-    var eta0=now+cvTravel(ME,to);
+    var eta0=now+cvTravel(ends.a,ends.b);
     var step='sealing';
     return sealLetter(txt,to,ME,id).then(function(body){
       body.from=ME; body.to=to; body.t=now; body.eta=eta0; body.read=0;
       step='writing the letter to '+LETTERS_ROOT;
       return dbPut(letterPath(to,id),body);
     }).then(function(){ step='posting it to the recipient&rsquo;s list'; return dbPut('/marchland/'+gameCode+'/players/'+to+'/lids/'+id,eta0); }).then(function(){
-      sendCaravan.letterOk={id:id,t:now}; sendCaravan();
+      sendCaravan.letterOk={id:id,t:now,to:to,ends:ends}; sendCaravan();
     },function(e){ nope('<span class="bad">Letters can&rsquo;t be sent yet</span> &mdash; the database refused it while '+step+' ('+esc(String((e&&e.message)||e))+'). The wagon has not left.',btn); });
   }
   if(sendCaravan.letterOk){ id=sendCaravan.letterOk.id; now=sendCaravan.letterOk.t; sendCaravan.letterOk=null; }
   var uSnap=undoSnap([]);
   GOODS.forEach(function(k){ pl.res[k]-=g[k]; });
-  var c={from:ME, to:to, g:g, t:now, eta:now+cvTravel(ME,to), fq:pl.q, fr:pl.r, tq:them.q, tr:them.r};
+  var c={from:ME, to:to, g:g, t:now, eta:now+cvTravel(ends.a,ends.b), fq:ends.a[0], fr:ends.a[1], tq:ends.b[0], tr:ends.b[1]};
   if(txt) c.lt=1;
   if(hv){ c.hv=hv; pl.hxOut=pl.hxOut||{}; pl.hxOut[id]=hv; document.getElementById('cv-hush').value=''; }
   document.getElementById('cv-letter').value=''; letterCount();
@@ -14413,7 +14519,7 @@ function sendCaravan(){
   pl.cvOut=pl.cvOut||{}; pl.cvOut[id]=c;               // saved with the goods taken out, in one write; then put on the road (see publishCaravan)
   GOODS.forEach(function(k){ document.getElementById('cv-'+k).value=''; });
   pushMe().then(function(){ return publishCaravan(id); });
-  logMove('cv',pl.q,pl.r,null,null,0,{to:to, g:g, lt:txt?1:null, hv:hv||null});
+  logMove('cv',ends.a[0],ends.a[1],null,null,0,{to:to, g:g, lt:txt?1:null, hv:hv||null});
   undoCommit('Caravan sent',uSnap,{cv:id,to:to,lt:txt?1:0});
   render();
   say('Caravan on its way to <b>'+esc(full(them))+'</b> with '+cvWhat(c)+'. No marches spent. It arrives in about <b>'+fmtDur(c.eta-now)+'</b> &mdash; you can watch the wagon on the map. While it rolls it costs you <b>1 grain every tick</b>.');
@@ -14463,7 +14569,7 @@ function settleCaravans(){
       writes.push(['/caravans/'+id+'/got',now]);
       var line=cvWhat(c), from=esc(nameOf(c.from));
       if(c.lt){ setTimeout(loadLetters,400); }
-      play({pid:ME,k:'claim',q:pl.q,r:pl.r,n:3,label:'Caravan: +'+line});
+      play({pid:ME,k:'claim',q:c.tq!=null?c.tq:pl.q,r:c.tr!=null?c.tr:pl.r,n:3,label:'Caravan: +'+line});
       setTimeout(function(){ say('A caravan from <b>'+from+'</b> has arrived at your keep: <span class="good">'+line+'</span>.'); },50);
     }
     if(c.got && now-c.got>3*864e5){ delete G.caravans[id]; writes.push(['/caravans/'+id,null]); }
@@ -14577,6 +14683,8 @@ document.getElementById('m-caravan').addEventListener('click',function(){
   if(open){ cvPanel(); say('Choose who the caravan goes to and what to load. Sending it costs no marches.'); }
 });
 var cvPick=scrollPick(document.getElementById('cv-to'),{label:'Send the caravan to',title:'Send to whom?',empty:'Nobody else has joined yet.',onPick:function(){ cvPanel(); }});
+var cvFrom=scrollPick(document.getElementById('cv-from'),{label:'The keep the caravan leaves from',title:'Leaves from which keep?',onPick:function(){ cvPanel(); }});
+var cvAt=scrollPick(document.getElementById('cv-at'),{label:'The keep the caravan goes to',title:'Arrives at which keep?',empty:'Choose who it goes to first.',onPick:function(){ cvPanel(); }});
 document.getElementById('cv-send').addEventListener('click',sendCaravan);
 
 /* ═══ Trojan horses have been withdrawn ═════════════════════════════════════
