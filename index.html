@@ -6499,7 +6499,7 @@ function aimShow(d){
 window.addEventListener('message',function(e){
   var d=aimOpen, m=e.data; if(!d||!m||e.source!==d.frame.contentWindow) return;
   if(m.type==='marchland-aim' && d.foe && m.id===d.id && !d.settled){ d.settled=true; aimSettle(d,m.hit===2?2:m.hit===1?1:0); }
-  if(m.type==='marchland-aim-close'){ if(d.frame.parentNode) d.frame.parentNode.removeChild(d.frame); aimOpen=null; if(d.foe && !d.settled) say('You left the stone in the sling. The shot is wasted.'); draw(); }
+  if(m.type==='marchland-aim-close'){ if(d.frame.parentNode) d.frame.parentNode.removeChild(d.frame); aimOpen=null; if(d.foe && !d.settled) say('You left the stone in the sling. The shot is wasted.'); draw(); if(d.after) d.after(); }
 });
 /* what the stone did, written to the target's square; tried again if the square changes underneath or the board cannot be reached */
 function aimSettle(d,hit,n){
@@ -13761,6 +13761,72 @@ function showNotice(){
   var wb=document.getElementById('rulesnote-watch'); if(wb) wb.onclick=function(){ try{ window.open(due.watch.url,'_blank','noopener'); }catch(e){} closeNotice(); };
   return true;
 }
+/* ── aiming a trebuchet: four moving pictures that pop up once for every player (24 Dec), before the Saga pop-up ──
+   The pictures move by SVG animation; with reduced motion the animations are left out and they stand still. */
+var AIMTUT_ID='dec24-aim';
+function atAnim(tag,attr,vals,times,dur,more){ return REDUCE?'':'<'+tag+' attributeName="'+attr+'" values="'+vals+'" keyTimes="'+times+'" dur="'+dur+'s" repeatCount="indefinite" '+(more||'')+'/>'; }
+function atScene(inner){
+  return '<svg viewBox="0 0 320 170" width="100%" style="display:block;margin:4px auto 12px;border-radius:4px;border:1px solid #8a7440" role="img" aria-hidden="true">'
+    +'<defs><linearGradient id="at-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa9c6"/><stop offset="1" stop-color="#f0e2b8"/></linearGradient></defs>'
+    +'<rect width="320" height="170" fill="url(#at-sky)"/><path d="M0 112 Q50 78 105 104 T210 98 T320 106 V170 H0Z" fill="#8fb0a4"/>'+inner+'</svg>';
+}
+var AT_GROUND='<path d="M0 138 H98 Q130 136 152 112 Q168 96 186 112 Q206 136 232 138 H320 V170 H0Z" fill="#64904b"/><path d="M0 138 H98 Q130 136 152 112 Q168 96 186 112 Q206 136 232 138 H320" fill="none" stroke="#3f6330" stroke-width="2"/>';
+function atTreb(x,y,k,flip,arm,col){                     // an engine standing at x,y; arm is what goes inside the turning arm
+  return '<g transform="translate('+x+' '+y+') scale('+(flip?-k:k)+' '+k+')"><g stroke="#33230f" stroke-linecap="round" fill="none"><path d="M-20 0 H20" stroke-width="5"/><path d="M-15 0 L0 -36 L15 0 M-8 -17 H8" stroke-width="3.6"/></g>'
+    +'<g transform="translate(0 -36)"><g>'+arm+'<path d="M-33 23 L12 -8" stroke="#33230f" stroke-width="5" stroke-linecap="round"/><path d="M-33 23 L12 -8" stroke="#a87c48" stroke-width="3" stroke-linecap="round"/><rect x="5" y="-9" width="15" height="15" rx="1" fill="#5b5346" stroke="#26221a" stroke-width="1.5"/></g><circle r="2.6" fill="#26221a"/></g>'
+    +'<path d="M0 -36 V-52" stroke="#33230f" stroke-width="1.6"/><path d="M0 -52 L13 -48 L0 -44Z" fill="'+col+'"/><circle cx="-14" cy="1" r="4" fill="#a87c48" stroke="#33230f" stroke-width="1.5"/><circle cx="14" cy="1" r="4" fill="#a87c48" stroke="#33230f" stroke-width="1.5"/></g>';
+}
+function atMan(x,y,col,inner){ return '<g transform="translate('+x+' '+y+')"><g>'+(inner||'')+'<path d="M-4 0 L-3 -11 H3 L4 0Z" fill="'+col+'" stroke="#2a2013" stroke-width="1"/><circle cy="-14.5" r="3.4" fill="#e0b184" stroke="#2a2013" stroke-width="1"/><path d="M6 1 V-24" stroke="#5a4022" stroke-width="1.4"/></g></g>'; }
+function atTxt(x,y,t,sz,fill){ return '<text x="'+x+'" y="'+y+'" font-size="'+(sz||12)+'" text-anchor="middle" fill="'+(fill||'#2a1e08')+'" font-family="inherit" font-weight="700">'+t+'</text>'; }
+function atArm(T){ return atAnim('animateTransform','transform','0;0;80;177;177;0;0',T,4.4,'type="rotate"'); }
+var AT_ST='<circle cx="-34" cy="30" r="4.5" fill="#6d6a62" stroke="#26221a" stroke-width="1.4">', AT_FLY='M46 71 C100 -8 200 -6 262 128';
+var AIM_STEPS=[
+  {title:'Trebuchets can now shoot trebuchets and armies', pic:function(){
+     var red='#B23F2E', blue='#3e5e86', h='<rect width="320" height="170" fill="#cfdcb4"/>', i, x;
+     [[52,52],[104,52],[156,52],[208,52],[260,52],[26,97],[78,97],[130,97],[182,97],[234,97],[286,97],[52,142],[104,142],[156,142],[208,142],[260,142]].forEach(function(p,j){ h+=crHex(p[0],p[1],29,j===6?'#e7b3a4':j===9||j===3?'#b7c8de':'#dfe6c6',j===6?red:'#a9b58c',j===6?3:1); });
+     h+=atTreb(78,112,.62,false,'',red)+atTreb(234,112,.62,true,'',blue)+atMan(198,62,blue)+atMan(209,64,blue)+atMan(220,62,blue);
+     [[208,50],[234,95]].forEach(function(p){ h+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="25" fill="none" stroke="'+red+'" stroke-width="3" stroke-dasharray="7 5">'+atAnim('animateTransform','transform','0 '+p[0]+' '+p[1]+';360 '+p[0]+' '+p[1],'0;1',9,'type="rotate"')+'</circle>'; });
+     h+='<g><rect x="98" y="118" width="62" height="24" rx="3" fill="#33280f"/><text x="129" y="135" font-size="14" text-anchor="middle" fill="#fff3d6" font-family="inherit" font-weight="700">Fire</text>'+atAnim('animate','opacity','0;0;1;1;0','0;.2;.3;.9;1',3.4)+'</g>'
+       +'<circle cx="78" cy="98" r="8" fill="none" stroke="#fff" stroke-width="3">'+atAnim('animate','r','4;26;26','0;.25;1',3.4)+atAnim('animate','opacity','1;0;0','0;.25;1',3.4)+'</circle>';
+     return atScene(h); },
+   html:'<p>Tap a square of yours with a trebuchet on it and choose <b>Fire</b>. Enemy <b>trebuchets</b> and <b>armies</b> up to '+TREB_RANGE+' squares away are now on the list. You aim these shots <b>yourself</b>.</p>'},
+  {title:'Set the counterweight', pic:function(){
+     return atScene(AT_GROUND+atTreb(64,136,1,false,AT_ST+'</circle>','#B23F2E')+atTreb(270,136,.8,true,'','#3e5e86')
+       +'<path d="M46 71 C80 20 140 20 176 100" fill="none" stroke="#fff8df" stroke-width="3" stroke-dasharray="3 6">'+atAnim('animate','d','M46 71 C80 20 140 20 176 100;M46 71 C100 -8 200 -6 262 128;M46 71 C100 -8 200 -6 262 128;M46 71 C80 20 140 20 176 100','0;.45;.8;1',4)+'</path>'
+       +'<rect x="92" y="146" width="136" height="18" rx="3" fill="#efe3c0" stroke="#8a7440"/><path d="M102 155 H218" stroke="#8a7440" stroke-width="4" stroke-linecap="round"/><rect x="128" y="148" width="12" height="14" rx="2" fill="#5b5346" stroke="#26221a">'+atAnim('animate','x','128;184;184;128','0;.45;.8;1',4)+'</rect>'); },
+   html:'<p>The <b>heavier</b> the counterweight, the <b>farther</b> the stone flies. Each point is worth about 3 paces, and the distance to your target is shown at the top.</p>'},
+  {title:'Hold to swing, let go to throw', pic:function(){
+     var T='0;.2;.42;.5;.86;.96;1';
+     return atScene(AT_GROUND+'<path d="M14 100 A50 50 0 0 1 64 50" fill="none" stroke="#fff3cf" stroke-width="3"/><circle cx="28.6" cy="64.6" r="5" fill="#f04a2a" stroke="#fff3cf" stroke-width="2"/>'+atTxt(17,56,'45°',12,'#33230f')
+       +atTreb(64,136,1,false,atArm(T)+AT_ST+atAnim('animate','opacity','1;1;0;0;1','0;.41;.42;.97;1',4.4)+'</circle>','#B23F2E')+atTreb(270,136,.8,true,'','#3e5e86')
+       +'<path d="'+AT_FLY+'" fill="none" stroke="#fff8df" stroke-width="2" stroke-dasharray="2 7" opacity=".8"/>'
+       +(REDUCE?'':'<circle r="5" fill="#6d6a62" stroke="#26221a" stroke-width="1.5" opacity="0"><animateMotion path="'+AT_FLY+'" keyPoints="0;0;1;1" keyTimes="0;.42;.74;1" calcMode="linear" dur="4.4s" repeatCount="indefinite"/>'+atAnim('animate','opacity','0;1;0;0','0;.42;.74;1',4.4,'calcMode="discrete"')+'</circle><circle cx="262" cy="124" r="4" fill="#ffd66b" opacity="0">'+atAnim('animate','r','4;4;24;24','0;.74;.84;1',4.4)+atAnim('animate','opacity','0;0;.95;0;0','0;.73;.74;.84;1',4.4)+'</circle>')
+       +'<g><rect x="98" y="143" width="124" height="23" rx="3" fill="#8E1B1B">'+atAnim('animate','fill','#8E1B1B;#4d0c0c;#8E1B1B;#8E1B1B','0;.2;.42;1',4.4,'calcMode="discrete"')+'</rect>'+atTxt(160,159,'Hold … let go!',13,'#fff3d6')+'</g>'); },
+   html:'<p><b>Press and hold</b> the red button (or the space bar) and the arm swings. <b>Let go</b> and the stone flies. Early sends it high, late sends it flat. Around 45° goes farthest.</p>'},
+  {title:'Mind the wind, and strike', pic:function(){
+     var b='#3e5e86', fall=function(i){ return i>1?'':atAnim('animateTransform','transform','0;0;'+(i?88:-88)+';'+(i?88:-88)+';0','0;.44;.52;.96;1',4,'type="rotate"'); };
+     return atScene(AT_GROUND+'<path d="M96 -6 C150 -14 214 20 252 130" fill="none" stroke="#fff8df" stroke-width="2" stroke-dasharray="2 7"/>'
+       +'<g stroke="#33280f" stroke-width="3" fill="none" stroke-linecap="round"><path d="M20 34 H72 M62 26 L73 34 L62 42"/>'+atAnim('animateTransform','transform','0 0;9 0;0 0','0;.5;1',1.6,'type="translate"')+'</g>'+atTxt(46,60,'Wind 8',13)
+       +[246,260,274,288].map(function(x,i){ return atMan(x,137,b,fall(i)); }).join('')
+       +(REDUCE?'':'<circle r="6" fill="#6d6a62" stroke="#26221a" stroke-width="1.5" opacity="0"><animateMotion path="M96 -6 C150 -14 214 20 252 130" keyPoints="0;1;1" keyTimes="0;.44;1" calcMode="linear" dur="4s" repeatCount="indefinite"/>'+atAnim('animate','opacity','1;0;0','0;.44;1',4,'calcMode="discrete"')+'</circle><circle cx="252" cy="130" r="4" fill="#ffd66b" opacity="0">'+atAnim('animate','r','4;4;24;24','0;.44;.55;1',4)+atAnim('animate','opacity','0;0;.95;0;0','0;.43;.44;.55;1',4)+'</circle>')); },
+   html:'<ul><li>A <b>direct hit</b> destroys a trebuchet, or fells <b>2 soldiers</b>.</li><li>A <b>near hit</b> stops a trebuchet firing for 4 hours, or fells <b>1 soldier</b>.</li><li>Hit or miss, a shot costs <b>'+TREB_SHOT+' stone</b> and that trebuchet reloads for 4 hours.</li></ul><p>Practise free, any time, with the &#127919; button by the map.</p>'}
+];
+function aimTutorial(i,done){
+  var st=AIM_STEPS[i], last=i===AIM_STEPS.length-1, btns=[];
+  if(i) btns.push({label:'Back',value:'back'});
+  if(last){ btns.push({label:'Done',value:null}); btns.push({label:'Try a practice shot',value:'try',primary:true}); } else btns.push({label:'Next',value:'next',primary:true});
+  scrollDialog({eyebrow:(i?'Aiming a trebuchet':'New in Marchland')+' &middot; '+(i+1)+' of '+AIM_STEPS.length, title:st.title, html:st.pic()+st.html, cancel:null, buttons:btns}).then(function(res){
+    if(res.value==='next') aimTutorial(i+1,done); else if(res.value==='back') aimTutorial(i-1,done);
+    else { if(res.value==='try' && !aimOpen) aimOpen={frame:aimFrame('aim/','Take the Shot'),after:done}; else if(done) done(); }
+  });
+}
+function showAimTutor(){
+  if(!G||!me()||noteSeen(AIMTUT_ID)||aimOpen||document.querySelector('.sc-dlg:not(.hide)')) return false;
+  if(['rulesnote','sagenote','cvnote','godsnote','plaguenote','judgenote','cometnote','turkeynote','undonote','rivernote','shadownote','novnote','outnote','waitnote'].some(function(id){ var o=document.getElementById(id); return o&&!o.classList.contains('hide'); })) return false;
+  markNoteSeen(AIMTUT_ID);
+  aimTutorial(0,function(){ setTimeout(showNext,250); });
+  return true;
+}
 /* The Marchland Saga cartoon: announced once per player, after the rules notice (if they still owe one). */
 var SAGA_ID='saga8', SAGA_FROM=0;   // Pudding vs. Santa pops up for every player once, right away
 function sagaSeen(){
@@ -14101,7 +14167,7 @@ function showRiverNote(){
 }
 /* the order players meet the announcements in */
 function showNext(){ if(document.getElementById('qcine')) return false;   // nothing on top of the earthquake while it plays (it calls showNext when it ends)
-  if(showNewLandOffer()) return true; if(showNotice()) return true; if(showSaga()) return true; if(showCvNote()) return true; if(showGodsNote()) return true; if(showPlagueNote()) return true; if(showJudgeNote()) return true; if(showCometNote()) return true; if(showTurkeyNote()) return true; if(showUndoNote()) return true; if(showRiverNote()) return true; if(showShadowNote()) return true; return showNovNote() || showNewLandOffer() || showChronicle(); }
+  if(showNewLandOffer()) return true; if(showNotice()) return true; if(showAimTutor()) return true; if(showSaga()) return true; if(showCvNote()) return true; if(showGodsNote()) return true; if(showPlagueNote()) return true; if(showJudgeNote()) return true; if(showCometNote()) return true; if(showTurkeyNote()) return true; if(showUndoNote()) return true; if(showRiverNote()) return true; if(showShadowNote()) return true; return showNovNote() || showNewLandOffer() || showChronicle(); }
 
 function join(){
   var name=(document.getElementById('handle').value||'').trim().slice(0,16);
