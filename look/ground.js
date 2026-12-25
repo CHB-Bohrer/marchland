@@ -199,12 +199,14 @@ function house(g,x,y,w,roof){
   g.strokeStyle=shade(roof,0.80); g.lineWidth=Math.max(0.4,w*0.025); for(var i=1;i<4;i++){ g.beginPath(); g.moveTo(x-w*(0.58-i*0.055),y-w*(0.38+i*0.115)); g.lineTo(x+w*(0.24+i*0.04),y-w*(0.38+i*0.115)); g.stroke(); }
   g.fillStyle=shade('#4b3320',1); g.fillRect(x-w*0.22,y-w*0.27,w*0.14,w*0.27); g.fillStyle=DARK?'#ffc766':shade('#6e8791',1); g.fillRect(x-w*0.42,y-w*0.28,w*0.11,w*0.11); g.fillRect(x+w*0.02,y-w*0.28,w*0.11,w*0.11);
 }
+function sails(g,h){ for(var i=0;i<4;i++){ g.rotate(Math.PI/2); g.fillStyle=shade('#fbf6e6',1); g.fillRect(h*0.015,-h*0.50,h*0.10,h*0.42); g.strokeStyle=shade('#6b4a2a',1); g.lineWidth=Math.max(0.5,h*0.02); g.strokeRect(h*0.015,-h*0.50,h*0.10,h*0.42); g.beginPath(); g.moveTo(0,0); g.lineTo(0,-h*0.52); g.moveTo(h*0.015,-h*0.29); g.lineTo(h*0.115,-h*0.29); g.stroke(); } el(g,0,0,h*0.03,h*0.03,shade('#4b3320',1)); }
+var MILL=[0.30,0.30,0.90], TURN=false;                      // where the mill stands on its square and how tall it is, in squares: far enough in that a wall on the edge does not hide the sails
 function mill(g,x,y,h){
   cast(g,x,y,h*0.55,h*0.12);
   pg(g,[[x-h*0.19,y],[x+h*0.02,y+h*0.02],[x+h*0.02,y-h*0.66],[x-h*0.12,y-h*0.66]],shade('#efe6cf',1)); pg(g,[[x+h*0.02,y+h*0.02],[x+h*0.19,y],[x+h*0.12,y-h*0.66],[x+h*0.02,y-h*0.66]],shade('#b9ab8b',1));
   pg(g,[[x-h*0.16,y-h*0.64],[x,y-h*0.90],[x+h*0.16,y-h*0.64]],shade('#9c4a32',1)); pg(g,[[x,y-h*0.90],[x+h*0.16,y-h*0.64],[x+h*0.02,y-h*0.64]],shade('#9c4a32',0.66));
   g.fillStyle=shade('#4b3320',1); g.fillRect(x-h*0.05,y-h*0.17,h*0.09,h*0.17);
-  g.save(); g.translate(x-h*0.01,y-h*0.64); g.rotate(0.35); for(var i=0;i<4;i++){ g.rotate(Math.PI/2); g.fillStyle=shade('#fbf6e6',1); g.fillRect(h*0.015,-h*0.50,h*0.10,h*0.42); g.strokeStyle=shade('#6b4a2a',1); g.lineWidth=Math.max(0.5,h*0.02); g.strokeRect(h*0.015,-h*0.50,h*0.10,h*0.42); g.beginPath(); g.moveTo(0,0); g.lineTo(0,-h*0.52); g.moveTo(h*0.015,-h*0.29); g.lineTo(h*0.115,-h*0.29); g.stroke(); } g.restore(); el(g,x-h*0.01,y-h*0.64,h*0.03,h*0.03,shade('#4b3320',1));
+  if(!TURN){ g.save(); g.translate(x-h*0.01,y-h*0.64); g.rotate(0.35); sails(g,h); g.restore(); }      // while they turn, stamp() draws them fresh over the painted mill
 }
 function wheat(g,s,v,x0,y0,w,rows){
   for(var r=0;r<rows;r++) for(var k=0;k<9;k++){ var x=x0+(k/8-0.5)*w+(r%2)*s*0.03, y=y0+r*s*0.105, h=s*(0.13+0.03*rnd(k,v+r,51)), l=(rnd(k,v+r,52)-0.35)*s*0.03;
@@ -212,7 +214,7 @@ function wheat(g,s,v,x0,y0,w,rows){
 }
 function rick(g,x,y,h){ cast(g,x,y,h*0.5,h*0.16); g.beginPath(); g.moveTo(x-h*0.36,y); g.quadraticCurveTo(x-h*0.46,y-h*0.5,x,y-h); g.quadraticCurveTo(x+h*0.46,y-h*0.5,x+h*0.36,y); g.quadraticCurveTo(x,y+h*0.12,x-h*0.36,y); g.fillStyle=shade('#b8903a',1); g.fill(); g.beginPath(); g.moveTo(x-h*0.36,y); g.quadraticCurveTo(x-h*0.46,y-h*0.5,x,y-h); g.quadraticCurveTo(x+h*0.06,y-h*0.4,x-h*0.02,y+h*0.05); g.quadraticCurveTo(x-h*0.2,y+h*0.06,x-h*0.36,y); g.fillStyle=shade('#e3bf62',1); g.fill(); }
 function farm(g,s,v){
-  if(v%5===0){ wheat(g,s,v,-s*0.16,s*0.06,s*0.92,5); mill(g,s*0.42,s*0.10,s*0.98); }
+  if(v%5===0){ wheat(g,s,v,-s*0.16,s*0.06,s*0.92,5); mill(g,s*MILL[0],s*MILL[1],s*MILL[2]); }
   else if(v%5===1){ house(g,-s*0.28,-s*0.12,s*0.52,'#a8512f'); wheat(g,s,v,s*0.10,s*0.12,s*1.02,4); rick(g,s*0.42,-s*0.06,s*0.30); }
   else if(v%5===2){ wheat(g,s,v,0,-s*0.30,s*1.0,4); house(g,s*0.24,s*0.46,s*0.46,'#8c6a35'); rick(g,-s*0.36,s*0.42,s*0.30); rick(g,-s*0.12,s*0.52,s*0.24); }
   else if(v%5===3){ for(var r=0;r<3;r++) for(var c=0;c<4;c++){ var x=(-0.48+c*0.32+(r%2)*0.08)*s, y=(-0.20+r*0.32)*s; oak(g,x,y,s*0.36,v,1); for(var k=0;k<3;k++) el(g,x+(rnd(k,c+r*4,61)-0.5)*s*0.20,y-s*(0.14+0.12*rnd(k,c+r*4,62)),s*0.020,s*0.020,shade('#d8412f',1)); } }   // an orchard
@@ -232,13 +234,19 @@ function stamp(ctx,kind,x,y,s,h){                          // h: 0–1, always t
   if(!ART[kind]) return;
   var v;
   if(kind===0){ if(h>0.46) return; v=h<0.10?0:h<0.115?1:h<0.13?2:h<0.19?3:h<0.25?4:5; } else v=Math.floor(h*NV[kind]*0.9999);
-  var dark=!!MapLook.dark, d=Math.min(window.devicePixelRatio||1,2), k=kind+'|'+v+'|'+Math.round(s*4)+'|'+(dark?1:0)+'|'+d, c=cache[k];
+  var dark=!!MapLook.dark, d=Math.min(window.devicePixelRatio||1,2), k=kind+'|'+v+'|'+Math.round(s*4)+'|'+(dark?1:0)+'|'+d, spin=kind===4&&v%5===0&&MapLook.t!=null, c=cache[k+=spin?'|t':''];
   if(!c){
     if(++count>300){ cache={}; count=1; }
     var z=Math.ceil(s*3.6); c=cache[k]=document.createElement('canvas'); c.width=c.height=Math.ceil(z*d); c.z=z;
-    var g=c.getContext('2d'); g.scale(d,d); g.translate(z/2,z/2); g.lineJoin='round'; DARK=dark; ART[kind](g,s*0.94,v);
+    var g=c.getContext('2d'); g.scale(d,d); g.translate(z/2,z/2); g.lineJoin='round'; DARK=dark; TURN=spin; ART[kind](g,s*0.94,v); TURN=false;
+    if(spin){ var e=c.sails=document.createElement('canvas'), w=e.z=Math.ceil(s*1.2); e.width=e.height=Math.ceil(w*d); var m=e.getContext('2d'); m.scale(d,d); m.translate(w/2,w/2); sails(m,s*0.94*MILL[2]); }
   }
   ctx.drawImage(c,x-c.z/2,y-c.z/2,c.z,c.z);
+  if(spin){                                                // each mill at its own pace, now a little faster, now slower, as the wind is
+    var u=s*0.94, hh=u*MILL[2], a=0.35+h*40+MapLook.t*(0.85+0.3*rnd(Math.floor(h*9973),1,91))+0.35*Math.sin(MapLook.t*0.4+h*60), b=c.sails;
+    ctx.save(); ctx.translate(x+u*MILL[0]-hh*0.01,y+u*MILL[1]-hh*0.64); ctx.rotate(a); ctx.drawImage(b,-b.z/2,-b.z/2,b.z,b.z); ctx.restore();
+  }
 }
-var MapLook=window.MapLook={ground:ground, stamp:stamp, dark:false, ok:function(){ return !dead; }};
+var MapLook=window.MapLook={ground:ground, stamp:stamp, dark:false, t:null,          // t: the time in seconds while the mills should turn, null when everything stands still
+  ok:function(){ return !dead; }};
 })();

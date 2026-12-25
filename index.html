@@ -1213,7 +1213,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 </section>
 
 <button type="button" id="undo-pill" class="hide" aria-live="polite"></button>
-<script src="look/ground.js?v=1"></script>
+<script src="look/ground.js?v=2"></script>
 <script src="look/men.js?v=1"></script>
 <script>
 (function(){
@@ -9723,7 +9723,7 @@ window.addEventListener('pagehide',chronSave);
 var LOOK_OLD=false; try{ LOOK_OLD=/[?&]look=old\b/.test(location.search); }catch(e){}
 function lookOn(){ return !LOOK_OLD && !!(window.MapLook && MapLook.ok()); }
 function lookGround(){
-  var o=toScreen(0,0); MapLook.dark=!!NAT_DARK;
+  var o=toScreen(0,0); MapLook.dark=!!NAT_DARK; MapLook.t=REDUCE?null:clock();
   return MapLook.ground(ctx,{W:W,H:H,S:S,ox:o[0],oy:o[1],t:REDUCE?0:clock(),dark:NAT_DARK,snow:frostOn(),WQ:WQ,WR:WR,epoch:gameCode+'|'+WORLD_EPOCH,groundAt:groundAt});
 }
 /* On the painted ground each realm is dyed in its owner's colour: the hue of the land gives way to his, its light and shade stay, and a
