@@ -232,13 +232,6 @@ function mine(g,s,v){
   var cx=f*s*0.36, cy=y+s*0.10; pg(g,[[cx-s*0.11,cy-s*0.12],[cx+s*0.11,cy-s*0.12],[cx+s*0.08,cy],[cx-s*0.08,cy]],shade('#7b5732',1)); el(g,cx,cy-s*0.12,s*0.10,s*0.05,shade('#c8682f',1)); el(g,cx-s*0.03,cy-s*0.14,s*0.04,s*0.024,shade('#f3b06c',1)); el(g,cx-s*0.05,cy+s*0.015,s*0.03,s*0.03,'#1b1614'); el(g,cx+s*0.05,cy+s*0.015,s*0.03,s*0.03,'#1b1614');
   rubble(g,s,v,c,5);
 }
-function house(g,x,y,w,roof){
-  cast(g,x,y,w*0.8,w*0.24);
-  pg(g,[[x-w*0.5,y],[x+w*0.22,y],[x+w*0.22,y-w*0.42],[x-w*0.5,y-w*0.42]],shade('#eadfc4',1)); pg(g,[[x+w*0.22,y],[x+w*0.56,y-w*0.12],[x+w*0.56,y-w*0.50],[x+w*0.22,y-w*0.42]],shade('#b5a684',1));
-  pg(g,[[x-w*0.58,y-w*0.38],[x+w*0.24,y-w*0.38],[x+w*0.40,y-w*0.84],[x-w*0.36,y-w*0.84]],shade(roof,1.06)); pg(g,[[x+w*0.24,y-w*0.38],[x+w*0.62,y-w*0.48],[x+w*0.40,y-w*0.84]],shade(roof,0.66));
-  g.strokeStyle=shade(roof,0.80); g.lineWidth=Math.max(0.4,w*0.025); for(var i=1;i<4;i++){ g.beginPath(); g.moveTo(x-w*(0.58-i*0.055),y-w*(0.38+i*0.115)); g.lineTo(x+w*(0.24+i*0.04),y-w*(0.38+i*0.115)); g.stroke(); }
-  g.fillStyle=shade('#4b3320',1); g.fillRect(x-w*0.22,y-w*0.27,w*0.14,w*0.27); g.fillStyle=DARK?'#ffc766':shade('#6e8791',1); g.fillRect(x-w*0.42,y-w*0.28,w*0.11,w*0.11); g.fillRect(x+w*0.02,y-w*0.28,w*0.11,w*0.11);
-}
 function sails(g,h){ for(var i=0;i<4;i++){ g.rotate(Math.PI/2); g.fillStyle=shade('#fbf6e6',1); g.fillRect(h*0.015,-h*0.50,h*0.10,h*0.42); g.strokeStyle=shade('#6b4a2a',1); g.lineWidth=Math.max(0.5,h*0.02); g.strokeRect(h*0.015,-h*0.50,h*0.10,h*0.42); g.beginPath(); g.moveTo(0,0); g.lineTo(0,-h*0.52); g.moveTo(h*0.015,-h*0.29); g.lineTo(h*0.115,-h*0.29); g.stroke(); } el(g,0,0,h*0.03,h*0.03,shade('#4b3320',1)); }
 var MILL=[0.30,0.30,0.90], TURN=false;                      // where the mill stands on its square and how tall it is, in squares: far enough in that a wall on the edge does not hide the sails
 function mill(g,x,y,h){
@@ -248,24 +241,29 @@ function mill(g,x,y,h){
   g.fillStyle=shade('#4b3320',1); g.fillRect(x-h*0.05,y-h*0.17,h*0.09,h*0.17);
   if(!TURN){ g.save(); g.translate(x-h*0.01,y-h*0.64); g.rotate(0.35); sails(g,h); g.restore(); }      // while they turn, stamp() draws them fresh over the painted mill
 }
-function wheat(g,s,v,x0,y0,w,rows){
-  for(var r=0;r<rows;r++) for(var k=0;k<9;k++){ var x=x0+(k/8-0.5)*w+(r%2)*s*0.03, y=y0+r*s*0.105, h=s*(0.13+0.03*rnd(k,v+r,51)), l=(rnd(k,v+r,52)-0.35)*s*0.03;
-    g.strokeStyle=shade('#a57f2a',1); g.lineWidth=Math.max(0.6,s*0.018); g.beginPath(); g.moveTo(x,y); g.lineTo(x+l,y-h); g.stroke(); el(g,x+l,y-h,s*0.020,s*0.050,shade('#ecc65a',1),0.15); el(g,x+l-s*0.006,y-h-s*0.01,s*0.008,s*0.026,shade('#fff0b4',1),0.15); }
+function wheat(g,s,v){                                    // a field of ripe wheat that fills its square: gold ground in furrows, on any realm's colour, and rows of ears
+  var P=[], i, r, k, n=30;
+  for(i=0;i<n;i++){ var a=i/n*6.2832, m=((a+Math.PI/6)%(Math.PI/3))-Math.PI/6, R=s*(0.70+0.05*(1/Math.cos(m)-1)/0.155+0.035*(rnd(i,v,53)-0.5)); P.push([Math.cos(a)*R,Math.sin(a)*R*0.90+s*0.06]); }
+  pg(g,P,shade('#c9973a',1));
+  g.save(); g.beginPath(); P.forEach(function(p,i){ i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }); g.closePath(); g.clip();
+  g.strokeStyle=shade('#e0b550',1); g.lineWidth=Math.max(0.8,s*0.035); for(i=0;i<11;i++){ var fy=-s*0.54+i*s*0.115; g.beginPath(); g.moveTo(-s*0.8,fy+s*0.03); g.lineTo(s*0.8,fy-s*0.03); g.stroke(); }
+  g.restore();
+  for(r=0;r<9;r++){ var y=-s*0.38+r*s*0.118, u=(y-s*0.06)/(s*0.66), w=s*0.66*Math.sqrt(Math.max(0,1-u*u*0.92)), c=Math.max(3,Math.round(w/s*13));
+    for(k=0;k<=c;k++){ var x=(k/c*2-1)*w+(rnd(k,v+r,54)-0.5)*s*0.03, h=s*(0.13+0.03*rnd(k,v+r,51)), l=(rnd(k,v+r,52)-0.35)*s*0.03;
+      g.strokeStyle=shade('#a57f2a',1); g.lineWidth=Math.max(0.6,s*0.018); g.beginPath(); g.moveTo(x,y); g.lineTo(x+l,y-h); g.stroke(); el(g,x+l,y-h,s*0.020,s*0.050,shade('#ecc65a',1),0.15); el(g,x+l-s*0.006,y-h-s*0.01,s*0.008,s*0.026,shade('#fff0b4',1),0.15); } }
 }
-function rick(g,x,y,h){ cast(g,x,y,h*0.5,h*0.16); g.beginPath(); g.moveTo(x-h*0.36,y); g.quadraticCurveTo(x-h*0.46,y-h*0.5,x,y-h); g.quadraticCurveTo(x+h*0.46,y-h*0.5,x+h*0.36,y); g.quadraticCurveTo(x,y+h*0.12,x-h*0.36,y); g.fillStyle=shade('#b8903a',1); g.fill(); g.beginPath(); g.moveTo(x-h*0.36,y); g.quadraticCurveTo(x-h*0.46,y-h*0.5,x,y-h); g.quadraticCurveTo(x+h*0.06,y-h*0.4,x-h*0.02,y+h*0.05); g.quadraticCurveTo(x-h*0.2,y+h*0.06,x-h*0.36,y); g.fillStyle=shade('#e3bf62',1); g.fill(); }
-function farm(g,s,v){
-  if(v%5===0){ wheat(g,s,v,-s*0.16,s*0.06,s*0.92,5); mill(g,s*MILL[0],s*MILL[1],s*MILL[2]); }
-  else if(v%5===1){ house(g,-s*0.28,-s*0.12,s*0.52,'#a8512f'); wheat(g,s,v,s*0.10,s*0.12,s*1.02,4); rick(g,s*0.42,-s*0.06,s*0.30); }
-  else if(v%5===2){ wheat(g,s,v,0,-s*0.30,s*1.0,4); house(g,s*0.24,s*0.46,s*0.46,'#8c6a35'); rick(g,-s*0.36,s*0.42,s*0.30); rick(g,-s*0.12,s*0.52,s*0.24); }
-  else if(v%5===3){ for(var r=0;r<3;r++) for(var c=0;c<4;c++){ var x=(-0.48+c*0.32+(r%2)*0.08)*s, y=(-0.20+r*0.32)*s; oak(g,x,y,s*0.36,v,1); for(var k=0;k<3;k++) el(g,x+(rnd(k,c+r*4,61)-0.5)*s*0.20,y-s*(0.14+0.12*rnd(k,c+r*4,62)),s*0.020,s*0.020,shade('#d8412f',1)); } }   // an orchard
-  else { wheat(g,s,v,0,-s*0.26,s*1.12,8); }
+function farm(g,s,v){                                     // every farm is the same field, so grain is known at a glance; on one in five the miller has built
+  wheat(g,s,2);
+  if(v%5===0) mill(g,s*MILL[0],s*MILL[1],s*MILL[2]);
 }
 function meadow(g,s,v){
   var i;
-  if(v===0){ oak(g,s*0.10,s*0.24,s*0.92,v,2); }
+  if(v===0||v===3){                                         // grass and wild flowers: no trees on open ground, a tree always means timber
+    for(i=0;i<15;i++){ var fx=(rnd(i,v,83)-0.5)*s*1.2, fy=(rnd(i,v,84)-0.5)*s*1.1+s*0.05, fh=s*0.11, fc=['#f6f3ea','#f2c84b','#d9779c'][(i+v)%3];
+      g.strokeStyle=shade('#5d8a3b',1); g.lineWidth=Math.max(0.6,s*0.018); g.beginPath(); g.moveTo(fx,fy); g.lineTo(fx+fh*0.15,fy-fh); g.moveTo(fx-fh*0.35,fy-fh*0.6); g.lineTo(fx,fy); g.stroke(); el(g,fx+fh*0.15,fy-fh,s*0.030,s*0.026,shade(fc,1)); el(g,fx+fh*0.15,fy-fh,s*0.011,s*0.010,shade('#a8741c',1)); }
+  }
   else if(v===1){ [[-0.34,-0.02,0.62],[-0.02,-0.18,0.72],[0.30,-0.04,0.56],[0.20,0.34,0.44],[-0.22,0.36,0.50]].forEach(function(p,i){ var x=p[0]*s,y=p[1]*s,h=p[2]*s*0.72; cast(g,x,y,h*0.42,h*0.10); pg(g,[[x-h*0.13,y],[x-h*0.10,y-h*0.92],[x+h*0.02,y-h],[x+h*0.04,y+h*0.03]],shade('#b9b5a6',1.05)); pg(g,[[x+h*0.04,y+h*0.03],[x+h*0.02,y-h],[x+h*0.13,y-h*0.90],[x+h*0.16,y]],shade('#b9b5a6',0.62)); el(g,x-h*0.06,y-h*0.22,h*0.05,h*0.10,shade('#7f9a55',1)); }); }   // standing stones, older than anyone here
   else if(v===2){ cast(g,0,s*0.22,s*0.5,s*0.10); [[-0.42,0.62],[-0.18,0.86],[0.08,0.34],[0.34,0.74]].forEach(function(p){ var x=p[0]*s,h=p[1]*s*0.82,y=s*0.24; g.fillStyle=shade('#d8d0ba',1.04); g.fillRect(x-s*0.055,y-h,s*0.06,h); g.fillStyle=shade('#d8d0ba',0.66); g.fillRect(x+s*0.005,y-h,s*0.05,h); g.fillStyle=shade('#e6dfca',1); g.fillRect(x-s*0.08,y-h-s*0.05,s*0.16,s*0.055); g.fillRect(x-s*0.08,y-s*0.04,s*0.16,s*0.06); }); pg(g,[[-s*0.50,-s*0.32],[-s*0.10,-s*0.52],[-s*0.10,-s*0.60],[-s*0.50,-s*0.40]],shade('#c9c0a8',0.9)); el(g,s*0.10,s*0.36,s*0.13,s*0.05,shade('#cfc7b0',0.9)); el(g,-s*0.18,-s*0.30,s*0.06,s*0.04,shade('#6f9147',1)); }   // the pillars of a temple nobody remembers
-  else if(v===3){ for(i=0;i<4;i++) (i%2?oak:pine)(g,(-0.36+i*0.24)*s,(0.10+0.22*rnd(i,v,71))*s,s*(0.46+0.14*rnd(i,v,72)),v,i); }
   else if(v===4){ rubble(g,s,v,'#a39f91',7); }
   else { for(i=0;i<16;i++){ var x=(rnd(i,v,81)-0.5)*s*1.3, y=(rnd(i,v,82)-0.5)*s*1.2, h=s*0.09; g.strokeStyle=shade(i%2?'#5d8a3b':'#86ab52',1); g.lineWidth=Math.max(0.6,s*0.02); g.beginPath(); g.moveTo(x-h*0.5,y-h); g.quadraticCurveTo(x-h*0.1,y-h*0.5,x,y); g.quadraticCurveTo(x+h*0.1,y-h*0.5,x+h*0.5,y-h*0.9); g.moveTo(x,y); g.lineTo(x,y-h*1.2); g.stroke(); } }
 }
