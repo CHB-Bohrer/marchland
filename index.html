@@ -1538,6 +1538,7 @@ function writeCell(q,r,c){
   G.cells[k]={o:c.o||null,w:c.w||0,k:c.k||null,l:c.l||0,g:c.g||0,d:c.d||0};
   if(c.b>0 && c.o){ G.cells[k].b=c.b; if(c.sv>0) G.cells[k].sv=c.sv; if(c.bp>Date.now()){ G.cells[k].bp=c.bp; if(c.bi>Date.now()) G.cells[k].bi=c.bi; } }   // a band of soldiers standing here (sv: ticks it has been cut off from every castle, see strandedCells)
   if(c.f) G.cells[k].f=c.f;
+  if(c.ar){ for(var ai in c.ar) if(c.ar[ai]>Date.now()-3*864e5){ (G.cells[k].ar=G.cells[k].ar||{})[ai]=c.ar[ai]; } }   // walks that ended here in the last 3 days, so none is counted twice (see settleTreks); kept even if the square changes hands
   if(c.bn && c.bn>Date.now()){ G.cells[k].bn=c.bn; if(c.bx) G.cells[k].bx=1; if(c.cm) G.cells[k].cm=1; }       // land on fire until this moment: it yields nothing (bx: a purge fire, the land is wiped when it ends)
   if(c.gv && c.gv.length) G.cells[k].gv=c.gv;          // crosses for fallen soldiers
   if(c.k===CASTLE && c.h!=null){ G.cells[k].h=c.h; if(c.ht) G.cells[k].ht=c.ht; if(c.rt) G.cells[k].rt=c.rt; }   // castle health (only tracked while below full)
@@ -4650,7 +4651,7 @@ function nextToMine(q,r){ return !!attackBand(q,r); }
    defending. Bands live on the cells, so an attack writes only the cells it
    touches.                                                                   */
 var TREK_MS_CELL=3*36e5;                              // a band on the road covers one cell every three hours
-/* soldiers currently walking between cells (they stand nowhere, so they guard nothing) */
+/* soldiers currently walking between cells (they stand nowhere, so they guard nothing until they arrive) */
 function transitOf(pid){
   var n=0, T=(G&&G.treks)||{}; for(var id in T){ var t=T[id]; if(t && t.o===pid) n+=t.n||0; }
   return n;
@@ -4757,7 +4758,8 @@ function catchUp(pid){
     // cut-off bands: a day of rations, then one man dies each tick until they are joined to a castle again
     var sup0=fedGround(pid,R.supset), strK=strandedCells(pid,R.supset), lostStr=0;
     strK.forEach(function(sk){
-      var sc=G.cells[sk]; sc.sv=(sc.sv||0)+1; touched[sk]=1;
+      var sc=G.cells[sk]; for(var ai in (sc.ar||{})) if(sc.ar[ai]>tickEnd) return;      // men who only got there after this tick are not charged for it
+      sc.sv=(sc.sv||0)+1; touched[sk]=1;
       if(sc.sv>STRAND_GRACE_TICKS){ sc.b-=1; lostStr++; addGraves(sc,1); if(!(sc.b>0)){ delete sc.b; delete sc.sv; } }
     });
     for(var vk in G.cells){ var vc=G.cells[vk]; if(vc.o===pid && vc.sv && !(vc.b>0 && !building(vc) && !sup0[vk])){ delete vc.sv; touched[vk]=1; } }   // joined up again (or empty): the clock resets
@@ -6217,6 +6219,7 @@ function goodsText(g){ var p=[]; GOODS.forEach(function(k){ if(g&&g[k]>0) p.push
 var fighting=false;
 function attackPrompt(q,r,note){
   if(frozenNope()) return;
+  if(mustArrive(q,r,function(){ attackPrompt(q,r,note); })) return;
   var pl=me(), c=cellOf(q,r), band=attackBand(q,r), L=defenderLine(q,r);
   if(!band){ var n70=soldiersFor70(L.p);
     return nope('<span class="bad">No band of yours stands beside it.</span> Taking someone else&rsquo;s ground needs one of your bands on a square that touches it. Use <b>Move soldiers</b> to bring a band up.'
@@ -6240,6 +6243,7 @@ function attackPrompt(q,r,note){
 }
 function attackNow(q,r,band0,shown){
   if(frozenNope()) return;
+  if(mustArrive(q,r,function(){ attackPrompt(q,r,'Soldiers arrived while you were deciding. These are the new odds.'); })) return;
   var pl=me(), k=key(q,r), before=G.cells[k]?JSON.parse(JSON.stringify(G.cells[k])):null;
   if(fighting) return; fighting=true; say('The bands close&hellip;');
   cellFresh(q,r).then(function(f){
@@ -6707,6 +6711,7 @@ function roadBreakLine(q,r){
 function breakRoadPrompt(q,r){
   var pl=me(), c=cellOf(q,r);
   if(!c.o||c.o===ME||!c.rd) return nope('Pick a road on someone else&rsquo;s ground.');
+  if(mustArrive(q,r,function(){ breakRoadPrompt(q,r); })) return;
   var band=attackBand(q,r);
   if(!band) return nope('<span class="bad">No band of yours stands beside it.</span> Breaking a road takes a band standing on a square that touches it.'+roadWhy(q,r));
   if(pl.squares<BREAK_ROAD_MARCH) return nope('Breaking a road costs a march. Claim today&rsquo;s steps.');
@@ -6720,6 +6725,7 @@ function breakRoadPrompt(q,r){
   });
 }
 function breakRoadNow(q,r,band0,shown){
+  if(mustArrive(q,r,function(){ breakRoadPrompt(q,r); })) return;
   var pl=me(), k=key(q,r), before=G.cells[k]?JSON.parse(JSON.stringify(G.cells[k])):null;
   if(fighting) return; fighting=true;
   cellFresh(q,r).then(function(f){
@@ -6875,7 +6881,7 @@ function guardTreks(){
     tk.rr=(tk.rr||0)+1; tk.rrs=fix.reached?'The way ahead was cut':'The way to their destination was cut';
     if(selTrek===id) selTrek=null;
     if(tk.o===ME) trekTell(id,tk);
-    putPath('/treks/'+id,tk);
+    trekSave(id,tk);
   });
   return n;
 }
@@ -7310,7 +7316,7 @@ function redirectTrek(q,r){
   tk.from=start; tk.to=[wrapQ(q),wrapR(r)]; tk.t=now; tk.eta=now+ms;
   tk.path=[start].concat(pick.tp.path); tk.dt=[Math.max(1,pick.lead)].concat(pick.tp.dt);
   selTrek=null; draw();
-  putPath('/treks/'+id,tk);
+  trekSave(id,tk);
   say('New orders: <b>'+(tk.n||'')+(tk.tb?(tk.n?' + ':'')+tk.tb+' treb':'')+'</b> turn toward the new spot, no marches spent. They arrive in about <b>'+fmtDur(ms)+'</b>.');
 }
 /* ═══ scrolls ════════════════════════════════════════════════════════════
@@ -7481,7 +7487,7 @@ function cellTitle(c){
   if((c.k===CASTLE||c.k===TOWER)&&!wet&&c.t!=null) sub.push('built on '+(c.t===PLAIN?'plain ground':TERRAIN_NAME[c.t]));
   if(c.o&&c.b>0){ sub.push('band of '+c.b); if(c.o===ME && !building(c) && !fedGround(ME)[key(c.q,c.r)]){ var sv0=c.sv||0; sub.push(sv0>STRAND_GRACE_TICKS?'<span class="bad">cut off &mdash; starving, losing a man every tick</span>':'<span class="bad">cut off from every castle and farm &mdash; starves in '+fmtDur((STRAND_GRACE_TICKS-sv0+1)*TICK_MS)+'</span>'); } }
   if(c.o&&infected(c)) sub.push('<span class="bad">sick for '+hoursLeft(c.pz)+' more &mdash; if it isn&rsquo;t cured or burned by then, '+Math.round(PEST_LOSS*100)+'% the land is lost</span>');
-  if(c.o && c.q!=null){ var av=arrivedBands()[key(c.q,c.r)]; if(av) sub.push((av.n?av.n+' soldier'+(av.n>1?'s':''):'')+(av.n&&av.tb?' and ':'')+(av.tb?av.tb+' trebuchet'+(av.tb>1?'s':''):'')+' just arrived, '+(c.o===ME?'taking their places':'not on guard until '+esc(nameOf(c.o))+' next opens the game')); }
+  if(c.o && c.q!=null){ var av=arrivedBands()[key(c.q,c.r)]; if(av) sub.push((av.n?av.n+' soldier'+(av.n>1?'s':''):'')+(av.n&&av.tb?' and ':'')+(av.tb?av.tb+' trebuchet'+(av.tb>1?'s':''):'')+' just arrived and on guard'); }
   if(beautyOf(c)) sub.push('beauty '+beautyOf(c)+' of '+BEAUTY.length+' ('+BEAUTY[beautyOf(c)-1].n.toLowerCase()+')');
   if((c.w||0)>0) sub.push('wall '+ROMAN[c.w]+(c.wd?' (cracked)':''));
   if(c.o&&c.tb>0) sub.push(c.tb+' trebuchet'+(c.tb>1?'s':''));
@@ -7605,6 +7611,7 @@ function renderCellMenu(){
 function openCellMenu(target){
   if(!menuAt) menuFrom=document.activeElement;
   menuAt=target; menuSig=''; menuPos=''; menuChk=Date.now();
+  if(!target.trek) arrivalsNear(target.q,target.r).forEach(function(id){ arriveOne(id).then(render,function(){}); });   // so the odds on the menu count them
   renderCellMenu(); if(!menuAt) return;
   var box=document.getElementById('cellmenu');
   box.scrollTop=0; box.querySelector('.sc-items').scrollTop=0;                  // a newly opened menu starts at its top
@@ -7678,58 +7685,133 @@ function closeCaravanMap(){
 }
 document.getElementById('cv-x').addEventListener('click',closeCaravanMap);
 
-/* the owner's tab: put any band that has finished its walk onto its destination.
-   If that ground was lost in the meantime, the men fall back to the nearest cell of the owner's. */
-function settleTreks(){
-  if(!G||!me()||!G.treks) return;
-  var now=Date.now(), touched=[], gone=[], lines=[], was={treks:{},cells:{}};
-  Object.keys(G.treks).forEach(function(id){
-    var t=G.treks[id]; if(!t) return;
-    if(t.o!==ME){ if(now-t.eta>14*864e5){ delete G.treks[id]; } return; }   // (a stranded band of someone long gone just tidies away)
-    if(t.eta>now) return;
-    was.treks[id]=t;
-    var spot=null, dc=G.cells[key(t.to[0],t.to[1])];
-    if(dc && dc.o===ME && !building(dc)) spot=[t.to[0],t.to[1]];
-    else {
-      var best=1e9, pool=null, pa=arr(t.path);
-      for(var pi=pa.length-1;pi>=0;pi--){ if(trekIsCell(pa[pi]) && trekCellOk(ME,pa[pi])){ pool=trekReach(ME,pa[pi][0],pa[pi][1]); break; } }   // ground they can actually walk to, not the far side of a river
-      if(pool && pool.length){ pool.forEach(function(pp3){ var d3=hexDist(t.to[0],t.to[1],pp3[0],pp3[1]); if(d3<best){ best=d3; spot=[pp3[0],pp3[1]]; } }); }
-      else for(var k in G.cells){ var cc=G.cells[k]; if(cc.o!==ME||building(cc)) continue; var p=k.split('_'), pq=parseInt(p[0],10), pr=parseInt(p[1],10), dd=hexDist(t.to[0],t.to[1],pq,pr); if(dd<best){ best=dd; spot=[pq,pr]; } }
-    }
-    delete G.treks[id]; gone.push(id);
-    if(!spot) return;                                  // nowhere left to stand
-    var wk=key(spot[0],spot[1]); if(!(wk in was.cells)) was.cells[wk]=JSON.stringify(G.cells[wk]||null);
-    var c=cellOf(spot[0],spot[1]); if(!(c.b>0)){ delete c.bp; delete c.bi; } c.b=(c.b||0)+(t.n||0); if(t.n>0&&t.bp>now) sickOnto(c,{bp:t.bp,bi:t.bi||0},now);
+/* ── a band that has finished its walk takes its place, whoever is looking (25 Dec, his ruling: soldiers defend as soon as they arrive) ──
+   This used to be left to the owner's own screen, so men who arrived while their owner was away defended nothing. Now any
+   up-to-date screen may do it, and an attacker's screen must, before the odds are shown and again before the fight
+   (see mustArrive). Many screens can try at once and it still happens exactly once:
+     1. the square they stand on is written on the walk itself (at), only if the walk has not changed since it was read;
+     2. the men are added to that square, only if it has not changed since it was read, and the walk's id is left on the
+        square (ar: {walk id: when it arrived});
+     3. the walk is removed.
+   A screen that finds the id already on the square just removes the walk, so a connection lost at any point neither loses the
+   men nor counts them twice. If their ground was lost in the meantime, they fall back to the nearest square of their owner's. */
+var arriving={}, arriveWait={}, OWNER_HERE_MS=20*60000;
+function arriveSpot(t){
+  var pid=t.o, spot=null, best=1e9, pool=null, pa=arr(t.path);
+  if(trekCellOk(pid,t.to)) return [t.to[0],t.to[1]];
+  for(var pi=pa.length-1;pi>=0;pi--){ if(trekIsCell(pa[pi]) && trekCellOk(pid,pa[pi])){ pool=trekReach(pid,pa[pi][0],pa[pi][1]); break; } }   // ground they can actually walk to, not the far side of a river
+  if(pool && pool.length){ pool.forEach(function(p){ var d=hexDist(t.to[0],t.to[1],p[0],p[1]); if(d<best){ best=d; spot=[p[0],p[1]]; } }); }
+  else for(var k in G.cells){ var cc=G.cells[k]; if(cc.o!==pid||building(cc)) continue; var p=k.split('_'), pq=parseInt(p[0],10), pr=parseInt(p[1],10), dd=hexDist(t.to[0],t.to[1],pq,pr); if(dd<best){ best=dd; spot=[pq,pr]; } }
+  return spot;
+}
+function trekFresh(id){ return online?dbGetTag('/marchland/'+gameCode+'/treks/'+id):Promise.resolve({v:(G.treks||{})[id]||null,tag:null}); }
+function trekPutIf(id,val,tag){
+  if(!online){ if(val) G.treks[id]=val; else delete G.treks[id]; pushAll(); return Promise.resolve({ok:true}); }
+  return dbPutIf('/marchland/'+gameCode+'/treks/'+id,val,tag);
+}
+/* new orders for a walk, saved only if it is still under way: a screen with a slow clock must not bring back a band that has already taken its place */
+function trekSave(id,tk){
+  return trekFresh(id).then(function(x){
+    if(!x.v || x.v.at) return false;
+    return trekPutIf(id,tk,x.tag).then(function(y){ return !!y.ok; });
+  }).then(function(done){
+    if(done) return bumpRev().then(ok,fail);
+    refetch=true; pull();
+  }).catch(fail);
+}
+function arriveLand(id,t,at,tries){                    // -> 'done' or 'lost' (that square is no longer theirs)
+  var k=key(at[0],at[1]);
+  return cellFresh(at[0],at[1]).then(function(f){
+    var now=Date.now(); if(f.c) G.cells[k]=f.c; else delete G.cells[k];
+    cellsGen++;
+    if(f.c && f.c.ar && f.c.ar[id]) return 'done';
+    if(!trekCellOk(t.o,at)) return 'lost';
+    var was=JSON.stringify(G.cells[k]), c=cellOf(at[0],at[1]);
+    if(!(c.b>0)){ delete c.bp; delete c.bi; }
+    c.b=(c.b||0)+(t.n||0); if(t.n>0&&t.bp>now) sickOnto(c,{bp:t.bp,bi:t.bi||0},now);
     if(t.tb>0){ var ctr=arr(c.tr).slice(0,c.tb||0); while(ctr.length<(c.tb||0)) ctr.push(0); var ttr=arr(t.tr); while(ttr.length<t.tb) ttr.push(0); c.tb=(c.tb||0)+t.tb; c.tr=ctr.concat(ttr.slice(0,t.tb)); }
-    writeCell(spot[0],spot[1],c); touched.push(spot);
-    lines.push((t.n?t.n+' soldier'+(t.n>1?'s':''):'')+(t.n&&t.tb?' and ':'')+(t.tb?t.tb+' trebuchet'+(t.tb>1?'s':''):'')+' reached '+(spot[0]===t.to[0]&&spot[1]===t.to[1]?'their destination':'your nearest ground (their destination was lost)'));
+    c.ar=c.ar||{}; c.ar[id]=t.eta;
+    writeCell(at[0],at[1],c);
+    var undo=function(){ G.cells[k]=JSON.parse(was); cellsGen++; };
+    return cellPutIf(at[0],at[1],G.cells[k],f.tag).then(function(okw){
+      if(okw) return 'done';
+      undo(); if(tries>=4||HALT||ELIM||PLOCK||QFREEZE) throw new Error('that square keeps changing');
+      return arriveLand(id,t,at,tries+1);
+    },function(e){ undo(); throw e; });
   });
-  if(!touched.length && !gone.length) return;
-  /* one write for both halves: the men on their square and the walk ended. They used to be two, and a connection lost
-     between them could end the walk without the men ever reaching the square. If it fails, this screen goes back to how it was. */
-  if(!online) pushAll();
-  else {
-    var patch={}, put={};
-    touched.forEach(function(p){ var k=key(p[0],p[1]); patch['cells/'+k]=G.cells[k]; put[k]=JSON.stringify(G.cells[k]); });
-    gone.forEach(function(id){ patch['treks/'+id]=null; });
-    dbPatch('/marchland/'+gameCode,patch).then(bumpRev).then(ok,function(){
-      for(var k in put) if(JSON.stringify(G.cells[k])===put[k]){ var b=JSON.parse(was.cells[k]); if(b) G.cells[k]=b; else delete G.cells[k]; }
-      for(var id in was.treks) if(!G.treks[id]) G.treks[id]=was.treks[id];
-      cellsGen++; refetch=true; fail();
+}
+function arriveOne(id){                                // -> the walk once its men stand on their square, or null
+  if(arriving[id]) return arriving[id];
+  var step=function(tries){
+    return trekFresh(id).then(function(x){
+      var t=x.v; if(!t){ if(G.treks) delete G.treks[id]; refetch=true; return null; }                    // another screen has seen to it
+      if(!t.to || !(t.eta<=Date.now())){ G.treks[id]=t; return null; }                                  // new orders since this screen last looked
+      var land=function(tag,at){
+        return arriveLand(id,t,at,0).then(function(r){
+          if(r==='lost'){ if(tries>=3) throw new Error('their ground keeps changing'); return choose(tag); }
+          return trekPutIf(id,null,tag).then(function(y){ if(!y.ok) refetch=true; if(G.treks) delete G.treks[id]; bumpRev().then(ok,fail); return {t:t,at:at}; });
+        });
+      };
+      var choose=function(tag){
+        var spot=arriveSpot(t); tries++;
+        if(!spot){ if(t.o!==ME) return null; return trekPutIf(id,null,tag).then(function(){ delete G.treks[id]; return null; }); }   // nowhere left to stand
+        t.at=[wrapQ(spot[0]),wrapR(spot[1])];
+        return trekPutIf(id,t,tag).then(function(y){
+          if(y.halted) throw new Error('halted');
+          if(!y.ok) return step(tries);
+          return trekFresh(id).then(function(z){ if(!z.v) { delete G.treks[id]; refetch=true; return null; } return land(z.tag,t.at); });
+        });
+      };
+      if(tries>3) throw new Error('that walk keeps changing');
+      return t.at?land(x.tag,t.at):choose(x.tag);
     });
-  }
-  if(lines.length) setTimeout(function(){ say('<span class="good">'+lines.join('; ')+'.</span>'); },50);
+  };
+  return arriving[id]=step(0).then(function(r){ delete arriving[id]; delete arriveWait[id]; return r; },function(e){ delete arriving[id]; arriveWait[id]=Date.now()+15000; throw e; });
+}
+function settleTreks(){
+  if(!G||!me()||!G.treks||ELIM||HALT||PLOCK||QFREEZE) return;
+  var now=Date.now(), n=0;
+  Object.keys(G.treks).forEach(function(id){
+    var t=G.treks[id]; if(!t||t.eta>now) return;
+    if(t.o!==ME){
+      if(now-t.eta>14*864e5){ delete G.treks[id]; return; }              // (a stranded band of someone long gone just tidies away)
+      var ow=G.players[t.o]; if(!ow || now-(ow.seen||0)<OWNER_HERE_MS || n>=3) return;   // while its owner is here, their own screen does it, at once
+    }
+    if(arriving[id]||arriveWait[id]>now) return;
+    n++;
+    arriveOne(id).then(function(r){
+      render(); if(!r||t.o!==ME) return;
+      say('<span class="good">'+(t.n?t.n+' soldier'+(t.n>1?'s':''):'')+(t.n&&t.tb?' and ':'')+(t.tb?t.tb+' trebuchet'+(t.tb>1?'s':''):'')+' reached '+(key(r.at[0],r.at[1])===key(t.to[0],t.to[1])?'their destination':'your nearest ground (their destination was lost)')+'.</span>');
+    }).catch(function(){});
+  });
+}
+setInterval(function(){                                // my own bands take their places within moments of arriving
+  if(!G||!me()||!G.treks||!boardFresh()) return;
+  var now=Date.now(); for(var id in G.treks){ var t=G.treks[id]; if(t&&t.o===ME&&t.eta<=now){ settleTreks(); return; } }
+},3000);
+/* bands that would defend (q,r), on it or beside it, whose walk is over but who are not standing there yet */
+function arrivalsNear(q,r){
+  var out=[], now=Date.now(), c=G.cells[key(q,r)], T0=G.treks||{}; if(!c||!c.o||c.o===ME) return out;
+  for(var id in T0){ var t=T0[id]; if(t&&t.o===c.o&&t.to&&t.eta<=now&&now-t.eta<14*864e5&&hexDist(q,r,t.to[0],t.to[1])<=1) out.push(id); }
+  return out;
+}
+/* before anything is fought over (q,r): if soldiers have arrived there, they take their places first, and then `again` runs. true = wait for that */
+function mustArrive(q,r,again){
+  var ids=arrivalsNear(q,r); if(!ids.length) return false;
+  say('Soldiers have just arrived there and are taking their places&hellip;');
+  ids.reduce(function(p,id){ return p.then(function(){ return arriveOne(id); }); },Promise.resolve()).then(function(){
+    render(); if(again && !arrivalsNear(q,r).length) again();
+  },function(){ nope('<span class="bad">Could not reach the board</span> &mdash; soldiers have just arrived there, and they must take their places first. Try again in a moment.'); });
+  return true;
 }
 /* ── bands that have arrived (24 Dec, Pudding: "disappearing soldiers") ──
-   A walk that is over is put on its square only by its owner's own screen (settleTreks), the next time it is open and up to
-   date. Until then the band was neither on the road nor on the square, so everyone else saw it vanish, sometimes for days.
-   Now it is drawn on the square it reached, with a dashed badge. Nothing else changes: it does not guard until it is settled.
-   → {square key: {o, n, tb}}. A band whose square was lost waits, as before, for its owner's screen to find it ground. */
+   Between the end of a walk and the moment the men are written on their square (see settleTreks) they are drawn there with a
+   dashed badge, so that nobody ever sees them vanish. → {square key: {o, n, tb}} */
 function arrivedBands(){
   var out={}, now=Date.now(), T0=(G&&G.treks)||{};
   for(var id in T0){
     var t=T0[id]; if(!t||!(t.eta<=now)||!t.to||!(t.n>0||t.tb>0)||!G.players[t.o]||now-t.eta>14*864e5) continue;
-    var k=key(t.to[0],t.to[1]), c=G.cells[k]; if(!c||c.o!==t.o||building(c)) continue;
+    var to=t.at||t.to, k=key(to[0],to[1]), c=G.cells[k]; if(!c||c.o!==t.o||building(c)||(c.ar&&c.ar[id])) continue;
     var a=out[k]||(out[k]={o:t.o,n:0,tb:0}); a.n+=t.n||0; a.tb+=t.tb||0;
   }
   return out;
@@ -7778,6 +7860,7 @@ var BREAK_COST=2;
 function breakBridge(q,r){
   var pl=me(), c=cellOf(q,r);
   if(c.t!==RIVER || !c.o) return nope('Click a bridge &mdash; a river cell someone has built across.');
+  if(mustArrive(q,r,function(){ say('Soldiers have just arrived to guard that bridge. Look at it again before you break it.'); })) return;
   var mine=[];
   for(var i=0;i<6;i++){ var nq=q+AX[i][0], nr=r+AX[i][1], n=G.cells[key(nq,nr)]; if(n&&n.o===ME&&n.b>0&&!building(n)) mine.push({q:nq,r:nr,n:n.b}); }
   mine.sort(function(a,b){ return b.n-a.n; });
@@ -11752,7 +11835,7 @@ var HINTS={
   upgrade:'Click one of your towers or castles to upgrade it — a tower gains health and reach; a castle gains reach and more men locked inside.',
   troop:'Click one of your castles to muster a soldier. He joins the band standing at that castle, which is why a castle near the front matters.',
   break:'Click a bridge with one of your bands standing beside it. Breaking it costs '+BREAK_COST+' marches (and soldiers, if someone else holds it and defends it). The river is left bare until someone builds a new bridge, which takes a day.',
-  move:'Click one of your bands, then any cell of yours to march it there. The way has to run over your own unbroken ground. It costs no marches; the band walks 1 hour a square along live roads and 3 hours a square off them (a finished bridge counts as road, so with a road on both banks a band crosses a river at road speed), and guards nothing while it is on the march. Once it stands still, a band guards the cells around it: an attacker has to win a duel against each of its soldiers. To change a walking band\'s course, click it on the map, then click a new destination.'
+  move:'Click one of your bands, then any cell of yours to march it there. The way has to run over your own unbroken ground. It costs no marches; the band walks 1 hour a square along live roads and 3 hours a square off them (a finished bridge counts as road, so with a road on both banks a band crosses a river at road speed), and guards nothing while it is on the march. From the moment it arrives, even if you are away, a band guards the cells around it: an attacker has to win a duel against each of its soldiers. To change a walking band\'s course, click it on the map, then click a new destination.'
 };
 var NAMES={bridge:'start a bridge',wall:'build a wall',beauty:'beautify a square',tower:'raise a tower',castle:'found a castle',troop:'muster a soldier',move:'move soldiers',break:'break a bridge'};
 function whyLocked(m){
@@ -13299,6 +13382,7 @@ function strikeMenu(id){
   scrollDialog({eyebrow:'Crusade strike', title:'Strike where?', cancel:null, list:opts, buttons:[{label:'Not now',value:null}]}).then(function(res){ if(res.value) strikePrompt(id,res.value[0],res.value[1]); });
 }
 function strikePrompt(id,q,r){
+  if(mustArrive(q,r,function(){ strikePrompt(id,q,r); })) return;
   var c=G.crusades[id], pool=crusadePool(c,q,r), w=poolBy(pool), tot=pool.reduce(function(a,b){ return a+b.n; },0), L=defenderLine(q,r), o=battleOdds(tot,L.p);
   var tr=treasury(c);
   scrollDialog({eyebrow:'Crusade strike', title:'Strike '+esc(nameOf(c.target))+'&rsquo;s square?',
@@ -13309,6 +13393,7 @@ function strikePrompt(id,q,r){
     cancel:false, buttons:[{label:'Hold back',value:false},{label:'Strike &mdash; '+pct(o.win),value:true,primary:true}]}).then(function(res){ if(res.value) strikeNow(id,q,r,pool,L.p); });
 }
 function strikeNow(id,q,r,pool0,shown){
+  if(mustArrive(q,r,function(){ strikePrompt(id,q,r); })) return;
   var pl=me(), c=G.crusades[id], k=key(q,r), tr=treasury(c), fromT=Math.min(tr,ATTACK_COST), fromMe=ATTACK_COST-fromT;
   if(fighting) return;
   if(pl.squares<fromMe) return nope('The treasury is short and you have too few marches for the rest.');
