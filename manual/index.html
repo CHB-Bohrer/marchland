@@ -7,7 +7,7 @@
 <title>How to Play Marchland</title>
 <meta name="description" content="A narrated, animated guide to Marchland, the game where walking is the only currency.">
 <meta property="og:title" content="How to Play Marchland">
-<meta property="og:description" content="Nineteen short chapters, told by a barbarian. About seven minutes.">
+<meta property="og:description" content="Short narrated chapters and a picture guide to every part of the game.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -132,7 +132,7 @@ canvas{display:block;width:100%;cursor:pointer}
 
 /* chapter list */
 .list{margin-top:18px;border-top:1px solid var(--rule);padding-top:14px}
-.list h3,.ref summary{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink2);margin:0 0 10px}
+.list h3{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink2);margin:0 0 10px}
 .chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .chs button{display:flex;align-items:baseline;gap:9px;text-align:left;padding:9px 11px;border-radius:9px;border:1px solid var(--rule);background:var(--panel);cursor:pointer;font-size:14px;color:var(--ink2)}
 .chs button:hover{border-color:var(--ink3);color:var(--ink)}
@@ -140,16 +140,64 @@ canvas{display:block;width:100%;cursor:pointer}
 .chs button[aria-current="true"]{border-color:var(--gold);color:var(--ink);background:linear-gradient(rgba(224,179,84,.13),rgba(224,179,84,.05))}
 .chs button[aria-current="true"] .n{color:var(--gold)}
 
-/* reference */
-.ref{margin-top:20px;border-top:1px solid var(--rule);padding-top:14px}
-.ref summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;margin:0}
-.ref summary::-webkit-details-marker{display:none}
-.ref summary::before{content:"+";font-family:var(--ui);font-size:16px;color:var(--gold);width:14px}
-.ref[open] summary::before{content:"\2212"}
-.ref dl{display:grid;grid-template-columns:150px 1fr;gap:0;margin:12px 0 0;font-size:14px}
-.ref dt{color:var(--gold2);font-weight:600;padding:9px 12px 9px 0;border-top:1px solid var(--rule)}
-.ref dd{margin:0;color:var(--ink2);padding:9px 0;border-top:1px solid var(--rule)}
-@media(max-width:560px){.ref dl{grid-template-columns:1fr}.ref dd{border-top:0;padding-top:0}}
+/* the picture guide */
+.guide{margin-top:26px;border-top:1px solid var(--rule);padding-top:20px}
+.ghead{font-family:var(--display);font-weight:800;font-size:clamp(24px,6vw,34px);letter-spacing:.05em;margin:0;color:var(--gold2)}
+.gsub{margin:6px 0 16px;font-size:17px;color:var(--ink2);max-width:56ch}
+.gsub b{color:var(--ink)}
+.gnav{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px}
+.gnav h4,.ggrp>h2{font-family:var(--display);font-weight:600;color:var(--gold);margin:0}
+.gnav h4{grid-column:1/-1;font-size:14px;margin-top:8px}
+.gnav a{display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 10px;border-radius:9px;border:1px solid var(--rule);background:var(--panel);text-decoration:none;font-size:14.5px;line-height:1.2}
+.gnav a:hover{border-color:var(--ink3)}
+.gnav .ico{width:26px;height:26px}
+.ico{flex:none;width:22px;height:22px;display:inline-block;vertical-align:middle}
+.ggrp>h2{font-size:22px;font-weight:800;margin:38px 0 12px}
+.gcard{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:16px;margin:0 0 14px;scroll-margin-top:12px}
+.gcard:target{border-color:var(--gold)}
+.gcard header{display:flex;align-items:center;gap:12px}
+.gcard header>div{flex:1;min-width:0}
+.gic{width:46px;height:46px;flex:none}
+.gcard h3{margin:0;font-size:21px;line-height:1.2;font-weight:700}
+.gcard header p{margin:3px 0 0;font-size:17px;line-height:1.35;color:var(--ink2)}
+.gcard header p b,.gpics b{color:var(--gold2)}
+.gwatch{flex:none;display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--rule);background:var(--panel2);cursor:pointer;font-weight:600;font-size:14.5px}
+.gwatch:hover{border-color:var(--gold)}
+.gwatch svg{width:14px;height:14px;color:var(--gold)}
+.gnote{margin:14px 0 0;padding:10px 13px;border-radius:10px;background:#1C2A22;border:1px solid #35513F;font-size:16.5px}
+.gpics{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.gpics.even{grid-template-columns:repeat(2,1fr);max-width:640px}
+.gpics.four{grid-template-columns:repeat(4,1fr)}
+@media(max-width:860px){.gpics.four{grid-template-columns:repeat(2,1fr)}}
+.gpics canvas{cursor:default;border-radius:10px;border:1px solid var(--rule);aspect-ratio:300/220;height:auto;background:#10191B}
+.gpics p{margin:8px 2px 0;font-size:17px;line-height:1.35}
+.gcost{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0;font-size:16px}
+.gcost>b{color:var(--ink2);font-weight:600;margin-right:2px}
+.gcost span{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 8px;border-radius:9px;background:var(--panel2);border:1px solid var(--rule)}
+.gbtns{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px 18px}
+.gbtns li{display:flex;align-items:center;gap:12px}
+.gbtns img{flex:none}
+.gbtns b{display:block;font-size:17px;line-height:1.25}
+.gbtns span{font-size:16px;line-height:1.3;color:var(--ink2);display:block}
+.gmore{margin-top:14px;border-top:1px solid var(--rule)}
+.gmore summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:9px;list-style:none;font-size:15px;font-weight:600;color:var(--ink2);margin-bottom:-10px}
+.gmore summary::-webkit-details-marker{display:none}
+.gmore summary::before{content:"+";font-size:19px;color:var(--gold);width:13px}
+.gmore[open] summary::before{content:"\2212"}
+.gmore dl{margin:8px 0 0;font-size:15.5px}
+.gmore dt{color:var(--gold2);font-weight:600;margin-top:12px}
+.gmore dd{margin:3px 0 0;color:var(--ink2);max-width:72ch}
+@media(max-width:640px){
+  .gnav{grid-template-columns:1fr 1fr}
+  .gcard{padding:14px 12px}
+  .gcard header{flex-wrap:wrap}
+  .gcard header>div{flex:1 1 calc(100% - 60px)}
+  .gwatch{width:100%;justify-content:center}
+  .gpics,.gpics.even,.gpics.four{grid-template-columns:1fr;max-width:none}
+  .gpics li{display:grid;grid-template-columns:46% 1fr;gap:12px;align-items:center}
+  .gpics p{margin:0}
+  .gbtns{grid-template-columns:1fr}
+}
 footer{margin-top:22px;font-size:13px;color:var(--ink3);text-align:center}
 footer a{color:var(--gold2)}
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
@@ -182,7 +230,7 @@ footer a{color:var(--gold2)}
       <h1>MARCHLAND</h1>
       <p>Every step you walk becomes land you rule.</p>
       <span class="go"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>HEAR THE TALE</span>
-      <small id="startnote">Narrated &middot; about 7 minutes &middot; sound on</small>
+      <small id="startnote">Narrated &middot; about 9 minutes &middot; sound on</small>
     </button>
     <div class="endcard" id="endcard" hidden>
       <a class="go" href="../">ENTER MARCHLAND <span aria-hidden="true">&#9656;</span></a>
@@ -211,56 +259,12 @@ footer a{color:var(--gold2)}
     <div class="chs" id="chs"></div>
   </nav>
 
-  <details class="ref">
-    <summary>The exact numbers</summary>
-    <dl>
-      <dt>Steps to marches</dt><dd>Claim once a day, for that day only, up to 30,000 steps. 4,000 steps earn 9 marches, 10,000 earn 14, 20,000 earn 19, 30,000 earn 24. Days you don&rsquo;t claim are lost.</dd>
-      <dt>Empty square</dt><dd>1 march, beside a square you already hold.</dd>
-      <dt>Enemy square</dt><dd>2 marches, win or lose, with a band of yours standing beside it. Your soldiers face the defenders one duel at a time: wall courses, guarding soldiers, castle guns, tower units and trebuchets. A scroll shows your chance before you commit, and how many soldiers pass 70%. Win and you carry off a share of the loser&rsquo;s stores.</dd>
-      <dt>Harvest</dt><dd>Every 4 hours: forest 2 timber, quarry 2 stone, iron mine 1 iron, farm 3 grain. Only squares joined to one of your castles by your own ground pay. Up to 3 days bank while you are away.</dd>
-      <dt>Soldier</dt><dd>25 iron and 40 grain at a castle. Eats grain every 4 hours. Moving is free over your own ground: 3 hours a square, 1 hour a square along a live road. A band standing still guards its own square and the six around it.</dd>
-      <dt>River and bridge</dt><dd>Rivers can&rsquo;t be marched into. A bridge costs 1 march, 40 timber and 20 stone and takes 24 hours. A band beside a bridge can break it for 2 marches.</dd>
-      <dt>Earthquakes and lava</dt><dd>Now and then the gods split the earth to make room. A crack winds from the top of the world to the bottom, through wild land and between rivals, and the land east of it is pushed aside: every kingdom keeps every square it had. The gap fills with new land, molten at first: nobody can claim or cross lava. It cools from the middle outwards, the middle after a day and the edges after two, and then it is anyone&rsquo;s. New players are given land in the cooled middle. Rivers the crack cut flow on across the new land. If a quake ever cuts a bare square off from its castles, the square is cleared and its owner is paid that many marches and 10 more.</dd>
-      <dt>Wall</dt><dd>30 stone a course, up to three. Each course is one more duel for an attacker.</dd>
-      <dt>Tower</dt><dd>40 stone and 30 timber. Health 10, 20 or 30 by level; eats 1, 2 or 3 grain every 4 hours; makes attacks within 1, 2 or 3 squares harder. Mends 1 health every 4 hours for 1 stone.</dd>
-      <dt>How a battle is fought</dt><dd>The defenders stand in a line, always in this order: wall courses, then guarding soldiers (the defender&rsquo;s bands on the square and on the six around it), then castle guns, then tower units, then trebuchets. Your soldiers go one at a time against the unit at the front. Each duel has a chance: <b>65%</b> against a wall course, <b>50%</b> a soldier, <b>60%</b> a castle gun, <b>55%</b> a tower unit, <b>90%</b> a trebuchet. Win it and that unit is gone; lose it and your soldier dies and the unit stays. You take the square only if the whole line falls; if your band runs out first, every man in it is dead. Units you brought down stay down either way. Towers in range lower every one of those chances (see below), but no duel ever drops below 10%.</dd>
-      <dt>Upgrading a tower</dt><dd>Level II costs 80 stone and 60 timber, level III 120 stone and 90 timber, on top of what was already paid. A tower still being raised can&rsquo;t be upgraded. Each level does four things. <b>Health</b>: 10, then 20, then 30; a damaged tower keeps its damage and gains 10. <b>Reach</b>: it covers squares 1, then 2, then 3 away. <b>Strength</b>: every duel fought inside its reach is harder for the attacker by 3, then 4, then 5 points (55% becomes 52%, 51%, 50%). <b>Upkeep</b>: 1, then 2, then 3 grain every 4 hours.</dd>
-      <dt>Attacking the tower itself</dt><dd>A tower fights as one unit for every 10 health it has left, rounded up: 1 unit at level I, 2 at II, 3 at III when whole. So a level III tower is three duels where a level I is one, and each duel is a little harder too. Alone on its square, with no walls or soldiers near, your chance of taking it is: <b>level I</b> 52% with 1 soldier, 77% with 2, 89% with 3; <b>level II</b> 26% with 1, 51% with 2, 70% with 3, 90% with 5; <b>level III</b> 13% with 1, 31% with 2, 50% with 3, 77% with 5, 95% with 8. To pass 70% you need 2, 3 and 5 soldiers. Walls and guards stand in front of the tower and must fall first, at the tower&rsquo;s lowered odds: a level III tower behind three wall courses takes 7 soldiers to pass 70%. Each tower unit you bring down takes 10 health off, and it stays off if you are beaten back (it mends 1 every 4 hours for 1 stone). A tower never changes hands: when its last unit falls it collapses, so winning the square leaves you bare ground. Trebuchets on the square stand behind the tower and fall last.</dd>
-      <dt>Tower or the square beside it?</dt><dd>A bare square inside a tower&rsquo;s reach, with no wall and no defender&rsquo;s soldiers on it or next to it, has nobody to fight: it is taken for certain, tower or no tower. The tower only matters when there is a line to fight, and then it weakens every duel in it. Three guarding soldiers take 5 attackers to pass 70% with no tower, still 5 under a level I tower (72% instead of 77%), and 6 under a level III. So a tower is strongest together with walls and bands, and attacking it head-on costs more than going round it only because of its own extra duels.</dd>
-      <dt>Several towers</dt><dd>Every standing tower of the defender that reaches the square counts, and they add up: two level III towers take 10 points off each duel. Towers on other squares can take off 20 points at most between them; a tower on the attacked square adds its own 3, 4 or 5 on top of that. At the full 25, a soldier duel falls from 50% to 25% and a wall course from 65% to 40%. A tower being raised, or at zero health, counts for nothing. The battle scroll always shows the towers reaching the square, the total taken off, your true chance and how many soldiers pass 70%.</dd>
-      <dt>Wearing a tower down</dt><dd>A trebuchet stone takes 2 health off a tower and never misses, so 5 stones remove one unit and 15 flatten a whole level III. A tower at 11 to 20 health fights as 2 units whatever its level, and at 1 to 10 as 1, but it keeps its full reach and strength until it falls.</dd>
-      <dt>Upgrading a castle</dt><dd>Level II costs 160 timber and 120 stone and needs 3 men inside; level III costs 240 timber and 180 stone and needs 6. The extra men are taken from your nearest bands and locked in for good. A castle&rsquo;s health is 30 at every level, so upgrading does not make it harder to batter down or starve. What it buys is <b>guns</b>: 1, then 2, then 3, covering the squares 1, 1, then 2 away.</dd>
-      <dt>Castle guns in defence</dt><dd>Each gun is one more duel (60%) in the line of every square the castle covers, behind the soldiers and in front of any tower. Guns can&rsquo;t be killed for good: they are back for the next attack. With nothing else defending, a covered square takes 2 soldiers to pass 70% against 1 gun (60% with one man, 84% with two), 3 against 2 guns (36%, 65%, 82%), and 4 against 3 guns (22%, 48%, 68%, then 90% with five). A castle with no men inside, or a fallen one, fires nothing. Guns from two castles add up, and towers in reach make gun duels harder as well. A standing castle itself can never be stormed, at any level: only trebuchets or cutting it off from its farms bring it down.</dd>
-      <dt>Trebuchet</dt><dd>240 timber, 160 iron and 120 stone, built at a castle; eats 2 grain every 4 hours. Fired by hand at an enemy wall, tower or castle up to 3 squares away: 1 stone a shot, 2 damage, once every 4 hours. It moves with your bands and almost always dies if caught alone. Choose the target from the trebuchet&rsquo;s own square, or tap the enemy tower, wall or castle itself and choose <b>Fire</b>.</dd>
-      <dt>Trebuchets against trebuchets and armies</dt><dd>Fire at an enemy trebuchet or a standing army up to 3 squares away and you aim the stone yourself: set the counterweight, hold to swing the arm, let go to throw, and mind the wind and the hill. A direct hit destroys a trebuchet or fells 2 soldiers; a near one stops a trebuchet firing for 4 hours or fells 1. It costs 1 stone and that trebuchet&rsquo;s throw, hit or miss, and nothing throws back. The farther off the target, the harder the shot; the ground between the same two squares never changes. Practise free with the &#127919; button by the map.</dd>
-      <dt>Road</dt><dd>1 march, 20 timber and 10 stone, a day to build. Roads only change speed, and only while they join a standing castle.</dd>
-      <dt>Beautifying a square</dt><dd>Tap any square of your own (not a river) and choose <b>Beautify</b> to spend timber making it finer. There are <b>10 tiers</b>, bought one at a time: flower bed 10 timber, second flower bed 20, picket fence 30, fruit tree 45, little orchard 60, hedgerow 80, fountain 105, lanterns 135, banners 170, royal gardens 210 (865 timber in all). Each tier shows on the map and adds <b>1%</b> to what the square itself yields, so royal gardens on a farm give 10% more grain there. It is done at once and costs no marches. If the square is <b>taken, given away or burned</b>, its beauty is lost and the timber with it. A beautiful square may also bring <b>unforeseen benefits</b>. To do many squares in a row, use the <b>Beautify</b> button by the map: it stays on, and each tap on a square of yours buys its next tier.</dd>
-      <dt>Raising a tower</dt><dd>From Wednesday 25 November, 3 PM Eastern, a tower takes 12 hours to raise. It stands on its square at once and its materials are paid then, but until it is ready it can be attacked, makes no attack on your ground harder, and cannot be upgraded. Tap it to see when it will be ready. Towers already standing are not affected.</dd>
-      <dt>Tearing down</dt><dd>Walls, towers, bridges and roads of your own, at once and for no marches: half the cost comes back. Castles can&rsquo;t be torn down.</dd>
-      <dt>New castle</dt><dd>All six squares around the site must be yours (river squares count). It takes a day, needs a soldier in the field to garrison it, and you pay when it stands: 260 timber, 200 stone and 60 iron for the second, twice that for the third, and so on. Castles stand at least 7 squares apart, never on a farm.</dd>
-      <dt>Feeding a castle</dt><dd>A castle must be joined by your own ground to a farm you hold. Cut off, it loses health and falls after 5 days; rejoined, it heals at the same rate. A castle that falls, starved or battered down, stays fallen for a full day; after that a connected farm raises it again from 1 health. Whoever seizes a ruin gets 50 marches.</dd>
-      <dt>Out of the game</dt><dd>No castle standing and no soldiers anywhere: your name comes off the list and your squares are destroyed. You may start again with a fresh keep.</dd>
-      <dt>Staying away</dt><dd>After 3 days without opening the game you lose one bare square a day, outermost first. Anything built on a square keeps it safe.</dd>
-      <dt>Caravan</dt><dd>A gift of stone, timber, iron or grain, with or without a sealed letter of up to 280 characters. No marches. You choose which of your standing castles it leaves from and which of theirs it goes to. It takes 40 minutes a square between the two (6 hours at least, 2 days at most) and costs you 1 grain every 4 hours on the road.</dd>
-      <dt>Gifting land</dt><dd>A bare square of yours that touches the other player&rsquo;s ground. Free, instant, and it can&rsquo;t be taken back.</dd>
-      <dt>Claims</dt><dd>Every claim is public. With a screenshot of your step count it stands. Without one, anyone may dispute it for 24 hours and the others vote for 24 more: more than half of at least 3 votes voids it, and the marches come off your next claim.</dd>
-      <dt>Joining</dt><dd>A newcomer picks a sponsor already playing, who vouches for them by real name. Three strikes and a sponsor can vouch no more.</dd>
-      <dt>Crusade</dt><dd>November only. Proclaimed against one player for 72 hours; crusaders&rsquo; bands beside the same square strike as one, share losses and spoils, and can pay marches into a shared treasury.</dd>
-      <dt>Church</dt><dd>60 stone and 40 timber, on a bare square of your own (not a river, castle or tower, and not a sick square). It takes 12 hours to raise and eats 1 grain every 4 hours. You may have up to 3, and each holds up to 3 priests. Its first priest comes free. Churches never catch the plague. Castles and towers do, and a sick castle can be lost like any square, except your last standing castle, which the plague never takes.</dd>
-      <dt>Priests</dt><dd>Train one at a finished church for 30 grain and 5 marches; he is ready in a day. A new priest has the church&rsquo;s wisdom, 10 at best. Each priest of a church who dies lowers it by 2 for every priest trained there after (never below 2); studying at the church (40 grain, 5 marches, 2 days) wins 1 back. Priests walk barefoot and unarmed, 1 square an hour over any ground, rivers too. An enemy band on his square kills him.</dd>
-      <dt>What a priest does</dt><dd>At home, your priests give a tithe: their wisdom added up, divided by 4, in grain every 4 hours. Standing with a band, he can <b>bless</b> it for 1 grain: it fights as if wisdom &divide; 5 soldiers stronger (2 at wisdom 10) for a day or until its next battle; if that battle is lost, 1 chance in 4 he dies. On a square with crosses he can <b>bury</b> the fallen, 1 iron each.</dd>
-      <dt>The plague: how it starts</dt><dd>The gods let it loose on 10 random bare squares at once and do not say where. Every square that catches it, at the start or later, <b>looks healthy for a day</b> while it already spreads to its neighbours; nobody can see it, cure it or burn it yet. Then it shows: green mist and a skull.</dd>
-      <dt>The plague: a sick square</dt><dd>For 3 days it gives <b>half its harvest</b>, and a band on it loses 1 soldier every 8 hours (each one a corpse for its owner). When the 3 days run out uncured there is <b>1 chance in 5 the land is lost</b> (never a player&rsquo;s last standing castle): it becomes nobody&rsquo;s and any band on it dies. Otherwise it recovers, and a recovered or cured square can&rsquo;t catch it again for 2 days.</dd>
-      <dt>The plague: the counter</dt><dd>Once the plague has begun, a <b>&#9763; Plague</b> box sits beside your marches above the map. It counts every square in Marchland where the sickness shows right now, everyone&rsquo;s land, and says how many of them are yours (the number turns red when any are). Sickness still hiding is not counted. Tap it to turn the plague view on or off.</dd>
-      <dt>The plague: how it spreads</dt><dd>Every 4 hours each carrier, hidden or showing, gives it to each bare neighbour with a 20% chance, or 35% from road to road. A wall cuts that to half, a third or a quarter by its courses. It weakens a little with distance from the nearest outbreak, but never below 40% of full strength. It never ends by itself: only the gods end it.</dd>
-      <dt>The plague: sick bands</dt><dd>Soldiers who leave a square that carries the plague, hidden or showing, take it with them: marching away does not make them safe. The band stays sick until that square&rsquo;s sickness would have ended. Every 4 hours the square it stands on catches the plague (unless it is recovering or burning), and once the sickness shows the band loses 1 soldier every 8 hours wherever it is. Sick men who join another band make the whole band sick, and a sick band that wins a battle carries it onto the square it takes. A priest in reach keeps the men from dying, lowers the chance the ground catches it, and can cure the band as he cures a square.</dd>
-      <dt>The plague: priests</dt><dd>A priest guards his own square and the six around it, wherever he stands (at home in his church too); where priests overlap, the wisest counts. He cuts the spread into those squares by wisdom &times; 8% (80% at wisdom 10), cures each sick square there with the same chance every 4 hours, and keeps the soldiers on it from dying. But each sick square in his reach is a 4% chance every 4 hours that he dies of it, 30% at most.</dd>
-      <dt>The plague: fire</dt><dd>Burn any square of your own (not a castle), sick or not, to make a firebreak. Burn a sick one and the sickness is gone for certain, but so is the square: it burns to the ground and is no longer yours, with anything built on it; soldiers standing there step off onto the nearest ground of yours. Nothing can catch it on the ashes for 2 days, even if someone takes the ground back. Tearing down a sick bridge is no cheaper cure: it gives nothing back, and the men on it carry the sickness off with them.</dd>
-      <dt>The Siege of Caffa</dt><dd>While the plague rages, a ready trebuchet can hurl a corpse (you can keep up to 10, from your own soldiers who died of it) for 1 stone at an enemy square up to 3 away. That square and its six neighbours catch it, hidden for a day like any other. The gods name the one who did it a plague-bringer for 3 days.</dd>
-      <dt>How it fits together</dt><dd>Because a square hides the plague for a day, by the time you see one sick square its neighbours may already carry it. Walls and priests slow it before it shows; a priest on the spot cures it after; fire ends it at the price of the land. Churches feed you a tithe and keep priests safe at home, but a priest is only useful near the sickness, and every one who dies there makes the next one trained at his church weaker. Sick land halves your harvest, and a farm lost to it can cut a castle off from its grain: guard the farms that feed your keeps first.</dd>
-      <dt>The map</dt><dd>One board for everyone, 120 squares across, wrapping at every edge.</dd>
-    </dl>
-  </details>
+  <section class="guide" aria-label="The picture guide">
+    <h2 class="ghead">The picture guide</h2>
+    <p class="gsub">Every part of the game, in pictures. Tap a topic, or just scroll. The exact numbers are under <b>More about this</b>.</p>
+    <nav class="gnav" id="gnav" aria-label="Topics"></nav>
+    <div id="guide"></div>
+  </section>
 
   <footer>Ready? <a href="../">Open Marchland</a> and pick your name. No account, no app.</footer>
 </div>
@@ -918,6 +922,246 @@ function drawAnim(g,a,now,pos,s){
 }
 
 /* 8 ── caravans: gifts of goods between players */
+/* ── churches, priests, the plague and gardens: the same art as the map ── */
+var FC_GLASS=['#c0392b','#e0a526','#2f7fb8','#3f9a5b','#8a4fa8','#d9702b','#2f7fb8','#e0a526'];
+function artChurch(g,x,y,s,col,t,o){
+  o=o||{}; g.save(); g.translate(x,y);
+  var lw=Math.max(0.8,s*0.03), sg, k=o.k==null?1:o.k, pulse=0.8+0.2*Math.sin(t*2.3), i;
+  blob(g,s*0.04,s*0.45,s*0.62,s*0.12,NAT.shadow);
+  if(k<1) g.globalAlpha=0.5;
+  // the bell tower behind, with its belfry and a swinging bell
+  sg=g.createLinearGradient(-s*0.42,0,-s*0.18,0); sg.addColorStop(0,NAT.stoneHi); sg.addColorStop(0.5,NAT.stone); sg.addColorStop(1,NAT.stone2);
+  poly(g,[[-s*0.43,s*0.42],[-s*0.41,-s*0.52],[-s*0.19,-s*0.52],[-s*0.17,s*0.42]],sg,NAT.stone2,lw);
+  stoneLines(g,-s*0.42,-s*0.52,s*0.24,s*0.94,7);
+  g.beginPath(); g.moveTo(-s*0.38,-s*0.34); g.lineTo(-s*0.38,-s*0.44); g.arc(-s*0.3,-s*0.44,s*0.08,Math.PI,0); g.lineTo(-s*0.22,-s*0.34); g.closePath(); g.fillStyle=NAT.gate; g.fill();
+  g.save(); g.translate(-s*0.3,-s*0.47); g.rotate(Math.sin(t*1.7)*0.28);
+  poly(g,[[-s*0.045,s*0.1],[-s*0.03,s*0.01],[0,-s*0.03],[s*0.03,s*0.01],[s*0.045,s*0.1]],'#d9b24a',NAT.line,lw*0.5); blob(g,0,s*0.105,s*0.012,s*0.012,NAT.line);
+  g.restore();
+  poly(g,[[-s*0.45,-s*0.52],[-s*0.3,-s*0.88],[-s*0.15,-s*0.52]],null);
+  coneRoof(g,-s*0.3,-s*0.52,s*0.17,s*0.36,col,lw*0.8);
+  g.strokeStyle='#e7c45a'; g.lineWidth=Math.max(1,s*0.035); g.lineCap='round';                       // a gilded cross on the spire
+  g.beginPath(); g.moveTo(-s*0.3,-s*0.88); g.lineTo(-s*0.3,-s*1.02); g.moveTo(-s*0.35,-s*0.96); g.lineTo(-s*0.25,-s*0.96); g.stroke();
+  // the nave, end-on: a stone gable in the owner's colours, buttressed
+  poly(g,[[-s*0.2,s*0.42],[-s*0.2,-s*0.04],[s*0.4,-s*0.04],[s*0.4,s*0.42]],null);
+  sg=g.createLinearGradient(-s*0.2,0,s*0.4,0); sg.addColorStop(0,NAT.stoneHi); sg.addColorStop(0.45,NAT.stone); sg.addColorStop(1,NAT.stone2);
+  poly(g,[[-s*0.2,s*0.42],[-s*0.2,-s*0.04],[s*0.4,-s*0.04],[s*0.4,s*0.42]],sg,NAT.stone2,lw);
+  stoneLines(g,-s*0.2,-s*0.04,s*0.6,s*0.46,5);
+  [[-s*0.2,-1],[s*0.4,1]].forEach(function(b){ poly(g,[[b[0],s*0.42],[b[0],s*0.0],[b[0]+b[1]*s*0.07,s*0.12],[b[0]+b[1]*s*0.07,s*0.42]],NAT.stone2,NAT.line,lw*0.5); });
+  poly(g,[[-s*0.25,-s*0.04],[s*0.1,-s*0.5],[s*0.45,-s*0.04]],col);
+  poly(g,[[s*0.1,-s*0.5],[s*0.45,-s*0.04],[s*0.14,-s*0.04]],'rgba(0,0,0,0.24)');
+  poly(g,[[s*0.1,-s*0.5],[s*0.05,-s*0.04],[-s*0.25,-s*0.04]],'rgba(255,255,255,0.2)');
+  poly(g,[[-s*0.25,-s*0.04],[s*0.1,-s*0.5],[s*0.45,-s*0.04]],null,NAT.line,lw);
+  g.strokeStyle='#e7c45a'; g.lineWidth=Math.max(1,s*0.032);
+  g.beginPath(); g.moveTo(s*0.1,-s*0.5); g.lineTo(s*0.1,-s*0.62); g.moveTo(s*0.055,-s*0.57); g.lineTo(s*0.145,-s*0.57); g.stroke();
+  // the rose window: eight panes of coloured glass, glowing from within
+  var rx=s*0.1, ry=s*0.14, rr=s*0.095;
+  g.beginPath(); g.arc(rx,ry-s*0.28,rr+s*0.02,0,6.284); g.fillStyle=NAT.stoneHi; g.fill(); g.strokeStyle=NAT.stone2; g.lineWidth=lw*0.8; g.stroke();
+  for(i=0;i<8;i++){ g.beginPath(); g.moveTo(rx,ry-s*0.28); g.arc(rx,ry-s*0.28,rr,i*Math.PI/4,(i+1)*Math.PI/4); g.closePath(); g.fillStyle=FC_GLASS[i]; g.globalAlpha=(k<1?0.5:1)*(0.75+0.25*pulse); g.fill(); }
+  g.globalAlpha=k<1?0.5:1; g.strokeStyle=NAT.line; g.lineWidth=Math.max(0.6,s*0.014);
+  g.beginPath(); for(i=0;i<4;i++){ g.moveTo(rx+Math.cos(i*Math.PI/4)*rr,ry-s*0.28+Math.sin(i*Math.PI/4)*rr); g.lineTo(rx-Math.cos(i*Math.PI/4)*rr,ry-s*0.28-Math.sin(i*Math.PI/4)*rr); } g.stroke();
+  blob(g,rx,ry-s*0.28,rr*0.22,rr*0.22,NAT.glow);
+  // lancet windows and the great door, with candlelight spilling out
+  [-s*0.08,s*0.28].forEach(function(wx){ g.beginPath(); g.moveTo(wx-s*0.028,s*0.2); g.lineTo(wx-s*0.028,s*0.08); g.arc(wx,s*0.08,s*0.028,Math.PI,0); g.lineTo(wx+s*0.028,s*0.2); g.closePath(); g.fillStyle=NAT.gate; g.fill();
+    g.beginPath(); g.moveTo(wx-s*0.018,s*0.19); g.lineTo(wx-s*0.018,s*0.085); g.arc(wx,s*0.085,s*0.018,Math.PI,0); g.lineTo(wx+s*0.018,s*0.19); g.closePath(); g.fillStyle=NAT.glow; g.globalAlpha=(k<1?0.5:1)*(0.6+0.4*pulse); g.fill(); g.globalAlpha=k<1?0.5:1; });
+  g.beginPath(); g.moveTo(-s*0.03,s*0.42); g.lineTo(-s*0.03,s*0.26); g.arc(s*0.1,s*0.26,s*0.13,Math.PI,0); g.lineTo(s*0.23,s*0.42); g.closePath(); g.fillStyle=NAT.stoneHi; g.fill(); g.strokeStyle=NAT.stone2; g.lineWidth=lw*0.8; g.stroke();
+  g.beginPath(); g.moveTo(s*0.0,s*0.42); g.lineTo(s*0.0,s*0.26); g.arc(s*0.1,s*0.26,s*0.1,Math.PI,0); g.lineTo(s*0.2,s*0.42); g.closePath(); g.fillStyle=NAT.wood2; g.fill();
+  g.save(); g.clip(); g.strokeStyle=NAT.line; g.lineWidth=Math.max(0.5,s*0.012); g.beginPath(); g.moveTo(s*0.1,s*0.14); g.lineTo(s*0.1,s*0.42); for(i=0;i<3;i++){ g.moveTo(s*0.0,s*(0.22+i*0.07)); g.lineTo(s*0.2,s*(0.22+i*0.07)); } g.stroke();
+  var gl=g.createRadialGradient(s*0.1,s*0.4,0,s*0.1,s*0.4,s*0.2); gl.addColorStop(0,'rgba(255,201,107,'+(0.5*pulse)+')'); gl.addColorStop(1,'rgba(255,201,107,0)'); g.fillStyle=gl; g.fillRect(-s*0.1,s*0.2,s*0.4,s*0.25); g.restore();
+  // a candle on the step for every priest at home
+  var n=Math.min(3,o.cand||0);
+  for(i=0;i<n;i++){ var cx=s*(0.0+i*0.1), fl=0.8+0.2*Math.sin(t*9+i*2); g.fillStyle='#efe6d2'; g.fillRect(cx-s*0.012,s*0.42,s*0.024,s*0.05); blob(g,cx,s*0.41,s*0.014,s*0.02*fl+s*0.01,NAT.glow); }
+  g.globalAlpha=1;
+  if(k<1){                                                      // still being raised: a scaffold of timber
+    g.strokeStyle=NAT.wood2; g.lineWidth=Math.max(1,s*0.03); g.beginPath();
+    for(i=0;i<4;i++){ g.moveTo(-s*0.45+i*s*0.28,s*0.44); g.lineTo(-s*0.45+i*s*0.28,-s*0.3); }
+    for(i=0;i<3;i++){ g.moveTo(-s*0.45,s*0.3-i*s*0.28); g.lineTo(s*0.4,s*0.3-i*s*0.28); } g.stroke();
+  }
+  g.restore();
+}
+/* a priest: cream robe, the owner's colours on hood and sash, bare feet, a staff topped by a cross. o: {face, ph (walking), glow, bless} */
+function artPriest(g,x,y,h,col,o){
+  o=o||{};
+  if(h<7){ blob(g,x,y-h*0.5,Math.max(1.8,h*0.32),Math.max(1.8,h*0.32),'#efe6d2'); blob(g,x,y-h*0.5,Math.max(0.9,h*0.15),Math.max(0.9,h*0.15),col); return; }
+  var f=o.face||1, ph=o.ph||0, lw=Math.max(1,h*0.08), hem=-h*0.06, sh=-h*0.74, sw=Math.sin(ph)*h*0.13, sway=Math.sin(ph*0.5)*h*0.02;
+  g.save(); g.translate(x,y); g.scale(f,1);
+  if(o.glow){ var ra=g.createRadialGradient(0,-h*0.5,0,0,-h*0.5,h*0.95); ra.addColorStop(0,'rgba(255,214,120,0.55)'); ra.addColorStop(1,'rgba(255,214,120,0)'); g.fillStyle=ra; g.beginPath(); g.arc(0,-h*0.5,h*0.95,0,6.284); g.fill(); }
+  blob(g,0,0,h*0.24,h*0.06,NAT.shadow);
+  g.lineCap='round'; g.lineJoin='round';
+  g.fillStyle=NAT.skin; g.strokeStyle=NAT.line; g.lineWidth=lw*0.35;                    // bare feet
+  blob(g,-h*0.07-sw*0.6,-h*0.015,h*0.07,h*0.032,NAT.skin); blob(g,h*0.09+sw*0.6,-h*0.015,h*0.07,h*0.032,NAT.skin);
+  var bx=Math.sin(ph)*h*0.04;
+  poly(g,[[-h*0.13,sh],[h*0.13,sh],[h*0.22+bx,hem],[h*0.06,hem+h*0.03+sway],[-h*0.06,hem+h*0.02],[-h*0.22+bx,hem]],'#efe6d2',NAT.line,lw*0.5);            // the robe, its hem swaying
+  poly(g,[[-h*0.13,sh],[-h*0.02,sh],[-h*0.06,hem],[-h*0.22+bx,hem]],'rgba(0,0,0,0.16)');
+  poly(g,[[-h*0.145,sh+h*0.2],[h*0.145,sh+h*0.2],[h*0.15,sh+h*0.26],[-h*0.15,sh+h*0.26]],col,NAT.line,lw*0.4);                                         // the sash in the owner's colours
+  poly(g,[[-h*0.15,sh+h*0.02],[0,sh-h*0.18],[h*0.15,sh+h*0.02],[h*0.1,sh+h*0.1],[-h*0.1,sh+h*0.1]],col,NAT.line,lw*0.5);                              // the hood
+  blob(g,h*0.012,sh-h*0.03,h*0.07,h*0.08,NAT.skin);
+  var ax=h*0.24, ay=sh+h*0.2-(o.bless?h*0.16:0);                                         // the arm holding the staff, or raised to bless
+  g.strokeStyle=NAT.line; g.lineWidth=lw*0.8; g.beginPath(); g.moveTo(h*0.08,sh+h*0.1); g.lineTo(ax,ay); g.stroke();
+  g.strokeStyle=NAT.wood2; g.lineWidth=lw*0.8; g.beginPath(); g.moveTo(ax,ay+h*0.34); g.lineTo(ax,sh-h*0.2); g.stroke();                                // the staff
+  g.strokeStyle='#e7c45a'; g.lineWidth=lw*0.75; g.beginPath(); g.moveTo(ax,sh-h*0.2); g.lineTo(ax,sh-h*0.38); g.moveTo(ax-h*0.07,sh-h*0.31); g.lineTo(ax+h*0.07,sh-h*0.31); g.stroke();
+  if(o.bless){ g.strokeStyle='rgba(255,214,120,0.9)'; g.lineWidth=lw*0.5; g.beginPath(); g.moveTo(-h*0.09,sh+h*0.05); g.lineTo(-h*0.3,sh-h*0.14); g.stroke(); }
+  g.restore();
+}
+/* the sickness: a green wash on the square, wisps turning, flies, a little skull; and after it a pale healing shimmer */
+function artMiasma(g,x,y,s,t,seed){
+  var i, a;
+  g.save();
+  var gr=g.createRadialGradient(x,y,s*0.1,x,y,s*0.95); gr.addColorStop(0,'rgba(125,154,30,0.5)'); gr.addColorStop(1,'rgba(70,95,14,0.18)');
+  g.fillStyle=gr; hexPath(x,y,s*0.92); g.fill();
+  g.strokeStyle='rgba(54,72,10,0.55)'; g.lineWidth=Math.max(1,s*0.05); hexPath(x,y,s*0.9); g.stroke();
+  for(i=0;i<6;i++){ a=t*0.55+i*1.047+seed; var rr=s*(0.34+0.14*Math.sin(t*0.9+i+seed)); blob(g,x+Math.cos(a)*rr,y+Math.sin(a)*rr*0.6,s*0.2,s*0.11,'rgba(150,175,50,'+(0.2+0.08*Math.sin(t+i))+')'); }
+  if(s>=11){ g.fillStyle='rgba(30,36,10,0.85)'; for(i=0;i<4;i++){ a=t*3.1+i*1.57+seed; g.beginPath(); g.arc(x+Math.cos(a)*s*0.5*Math.cos(t*0.7+i),y+Math.sin(a*1.3)*s*0.35,Math.max(0.7,s*0.025),0,6.284); g.fill(); } }
+  if(s>=13){                                                    // a bleached skull
+    var sx=x,sy=y-s*0.05,k=s*0.26; g.fillStyle='#e8e2cf'; g.strokeStyle='#3a3320'; g.lineWidth=Math.max(0.8,s*0.025);
+    g.beginPath(); g.arc(sx,sy-k*0.15,k*0.72,Math.PI,0); g.lineTo(sx+k*0.55,sy+k*0.4); g.lineTo(sx+k*0.3,sy+k*0.4); g.lineTo(sx+k*0.3,sy+k*0.62); g.lineTo(sx-k*0.3,sy+k*0.62); g.lineTo(sx-k*0.3,sy+k*0.4); g.lineTo(sx-k*0.55,sy+k*0.4); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle='#2a2616'; blob(g,sx-k*0.28,sy-k*0.05,k*0.19,k*0.22,'#2a2616'); blob(g,sx+k*0.28,sy-k*0.05,k*0.19,k*0.22,'#2a2616');
+    g.fillRect(sx-k*0.05,sy+k*0.15,k*0.1,k*0.14);
+  }
+  g.restore();
+}
+function artRecover(g,x,y,s,t){
+  g.save(); g.strokeStyle='rgba(120,190,170,0.75)'; g.lineWidth=Math.max(1,s*0.06); g.setLineDash([s*0.2,s*0.14]); g.lineDashOffset=-t*8; hexPath(x,y,s*0.9); g.stroke(); g.setLineDash([]);
+  for(var i=0;i<3;i++){ var k=((t*0.35+i/3)%1); g.fillStyle='rgba(170,225,205,'+(0.7*(1-k))+')'; g.beginPath(); g.arc(x+Math.sin(i*2.1+t)*s*0.3,y+s*0.3-k*s*0.7,Math.max(1,s*0.05),0,6.284); g.fill(); }
+  g.restore();
+}
+function artBlessing(g,x,y,s,t){                               // a golden halo over a blessed band, with sparks turning in it
+  g.save(); var pulse=0.7+0.3*Math.sin(t*2.6);
+  g.strokeStyle='rgba(240,200,90,'+(0.85*pulse)+')'; g.lineWidth=Math.max(1.2,s*0.06); g.beginPath(); g.ellipse(x,y-s*0.52,s*0.3,s*0.1,0,0,6.284); g.stroke();
+  var rg=g.createRadialGradient(x,y,0,x,y,s*0.85); rg.addColorStop(0,'rgba(255,225,130,'+(0.3*pulse)+')'); rg.addColorStop(1,'rgba(255,225,130,0)'); g.fillStyle=rg; g.beginPath(); g.arc(x,y,s*0.85,0,6.284); g.fill();
+  for(var i=0;i<5;i++){ var a=t*1.4+i*1.256; g.fillStyle='rgba(255,236,160,'+(0.55+0.4*Math.sin(t*4+i))+')'; g.beginPath(); g.arc(x+Math.cos(a)*s*0.3,y-s*0.52+Math.sin(a)*s*0.1,Math.max(0.8,s*0.03),0,6.284); g.fill(); }
+  g.restore();
+}
+/* the ten gardens */
+function bzFlower(g,x,y,r,petal,heart,rot){                    // a five-petalled flower
+  g.save(); g.translate(x,y); g.rotate(rot||0); g.fillStyle=petal;
+  for(var i=0;i<5;i++){ g.beginPath(); g.ellipse(0,-r*0.55,r*0.36,r*0.55,0,0,6.284); g.fill(); g.rotate(1.2566); }
+  g.fillStyle=heart; g.beginPath(); g.arc(0,0,r*0.32,0,6.284); g.fill(); g.restore();
+}
+function bzTree(g,x,y,s,k,t,ph,blossom){                       // a fruit tree that sways a little in the wind
+  var sw=Math.sin(t*1.3+ph)*s*0.012*k;
+  g.fillStyle='rgba(30,40,20,0.25)'; g.beginPath(); g.ellipse(x+s*0.03*k,y+s*0.14*k,s*0.13*k,s*0.04*k,0,0,6.284); g.fill();
+  g.fillStyle='#6b4423'; g.beginPath(); g.moveTo(x-s*0.03*k,y+s*0.14*k); g.lineTo(x-s*0.018*k+sw,y-s*0.04*k); g.lineTo(x+s*0.018*k+sw,y-s*0.04*k); g.lineTo(x+s*0.03*k,y+s*0.14*k); g.closePath(); g.fill();
+  var cx=x+sw*1.6, cy=y-s*0.1*k, leaf=blossom?['#e9a3bd','#f4c6d6','#fbe3ec']:['#2f6b2c','#3f8a38','#6cb04f'];
+  g.fillStyle=leaf[0]; g.beginPath(); g.arc(cx-s*0.06*k,cy+s*0.02*k,s*0.09*k,0,6.284); g.arc(cx+s*0.06*k,cy+s*0.02*k,s*0.09*k,0,6.284); g.fill();
+  g.fillStyle=leaf[1]; g.beginPath(); g.arc(cx,cy-s*0.04*k,s*0.11*k,0,6.284); g.fill();
+  g.fillStyle=leaf[2]; g.beginPath(); g.arc(cx-s*0.03*k,cy-s*0.08*k,s*0.05*k,0,6.284); g.fill();
+  if(!blossom){ g.fillStyle='#d9332b'; for(var j=0;j<4;j++){ var aa=j*1.7+ph; g.beginPath(); g.arc(cx+Math.cos(aa)*s*0.075*k,cy-s*0.01*k+Math.sin(aa)*s*0.06*k,Math.max(0.9,s*0.022*k),0,6.284); g.fill(); }
+    g.fillStyle='rgba(255,255,255,0.6)'; g.beginPath(); g.arc(cx+Math.cos(ph)*s*0.075*k-s*0.006,cy-s*0.015*k+Math.sin(ph)*s*0.06*k,Math.max(0.4,s*0.007),0,6.284); g.fill(); }
+}
+function artBeauty(g,x,y,s,n,t,col){
+  if(REDUCED) t=0;                                               // animations off: the garden stands still
+  g.save();
+  if(s<12){                                                     // from far off: a small golden rosette, brighter for finer squares
+    g.globalAlpha=0.35+0.06*n; g.fillStyle=n>=10?'#ffd970':'#e8c25a'; g.beginPath(); g.arc(x+s*0.45,y+s*0.4,Math.max(1.2,s*(0.08+0.012*n)),0,6.284); g.fill(); g.restore(); return;
+  }
+  var lw=Math.max(1,s*0.035), i, j, a, k;
+  if(n>=10){                                                    // royal gardens: a warm golden light over the whole square
+    var pu0=0.75+0.25*Math.sin(t*1.6), ag=g.createRadialGradient(x,y,s*0.1,x,y,s*0.95);
+    ag.addColorStop(0,'rgba(255,226,140,'+(0.22*pu0).toFixed(3)+')'); ag.addColorStop(1,'rgba(255,226,140,0)');
+    g.fillStyle=ag; hexPath(x,y,s*0.92); g.fill();
+  }
+  if(n>=6){                                                     // a clipped hedge all round, bush by bush
+    for(i=0;i<6;i++){ var a1=(60*i-30)*Math.PI/180, a2=(60*i+30)*Math.PI/180, R=s*0.8;
+      var x1=x+R*Math.cos(a1), y1=y+R*Math.sin(a1), x2=x+R*Math.cos(a2), y2=y+R*Math.sin(a2);
+      for(j=0;j<5;j++){ k=j/5; var hx=x1+(x2-x1)*k, hy=y1+(y2-y1)*k, br=s*(0.075+0.012*Math.sin(i*5+j*2.3));
+        if(hy>y+s*0.45 && Math.abs(hx-x)<s*0.34 && n>=3) continue;       // a gap where the fence and gate stand
+        g.fillStyle='#2c5a26'; g.beginPath(); g.arc(hx,hy+s*0.015,br,0,6.284); g.fill();
+        g.fillStyle='#3f7d35'; g.beginPath(); g.arc(hx,hy,br*0.88,0,6.284); g.fill();
+        g.fillStyle='rgba(140,200,100,0.55)'; g.beginPath(); g.arc(hx-br*0.3,hy-br*0.35,br*0.35,0,6.284); g.fill(); }
+    }
+  }
+  function bed(fx,fy,pal,ph){                                   // a raised bed of nodding flowers
+    g.fillStyle='#6a4a2c'; g.beginPath(); g.ellipse(fx,fy+s*0.025,s*0.19,s*0.075,0,0,6.284); g.fill();
+    g.fillStyle='#3e6e2e'; g.beginPath(); g.ellipse(fx,fy,s*0.17,s*0.06,0,0,6.284); g.fill();
+    for(var q=0;q<6;q++){ var ox=(q-2.5)*s*0.055, oy=((q%2)?-1:1)*s*0.02-s*0.02, sway=Math.sin(t*2.2+ph+q*0.9)*s*0.012;
+      g.strokeStyle='#4f8a3a'; g.lineWidth=Math.max(0.7,s*0.012); g.beginPath(); g.moveTo(fx+ox,fy+oy+s*0.03); g.lineTo(fx+ox+sway,fy+oy-s*0.03); g.stroke();
+      bzFlower(g,fx+ox+sway,fy+oy-s*0.035,Math.max(1.3,s*0.035),pal[q%pal.length],'#f7d64a',t*0.4+q); }
+  }
+  if(n>=1) bed(x+s*0.38,y+s*0.36,['#e2574c','#f4f0e6','#ef8fb1'],0);
+  if(n>=2){
+    bed(x-s*0.38,y+s*0.36,['#c86bd0','#f2c84b','#6f8de0'],1.7);
+    var bfx=x-s*0.2+Math.sin(t*0.9)*s*0.28, bfy=y+s*0.1+Math.sin(t*1.7)*s*0.12, fl=Math.abs(Math.sin(t*14));   // a butterfly over the beds
+    g.save(); g.translate(bfx,bfy); g.fillStyle='#f39a2a';
+    g.beginPath(); g.ellipse(-s*0.03*fl,0,s*0.03*fl+0.3,s*0.022,0.4,0,6.284); g.ellipse(s*0.03*fl,0,s*0.03*fl+0.3,s*0.022,-0.4,0,6.284); g.fill();
+    g.fillStyle='#2a2016'; g.fillRect(-0.6,-s*0.02,1.2,s*0.04); g.restore();
+  }
+  if(n>=3){                                                     // a white picket fence with a little gate
+    var fy=y+s*0.62, x0=x-s*0.3, x9=x+s*0.3;
+    g.fillStyle='rgba(30,30,20,0.18)'; g.fillRect(x0,fy+s*0.05,x9-x0,s*0.025);
+    g.strokeStyle='#ece3cc'; g.lineWidth=Math.max(1,s*0.022);
+    g.beginPath(); g.moveTo(x0,fy-s*0.02); g.lineTo(x9,fy-s*0.02); g.moveTo(x0,fy+s*0.03); g.lineTo(x9,fy+s*0.03); g.stroke();
+    g.fillStyle='#f6f0e0'; g.strokeStyle='rgba(90,80,60,0.6)'; g.lineWidth=0.6;
+    for(i=0;i<9;i++){ if(i===4) continue; var px=x0+s*0.012+i*s*0.0725, pw=s*0.03;
+      g.beginPath(); g.moveTo(px,fy+s*0.06); g.lineTo(px,fy-s*0.07); g.lineTo(px+pw/2,fy-s*0.1); g.lineTo(px+pw,fy-s*0.07); g.lineTo(px+pw,fy+s*0.06); g.closePath(); g.fill(); g.stroke(); }
+    var gs=0.5+0.5*Math.sin(t*0.7);                             // the gate swings a touch
+    g.strokeStyle='#c9a86a'; g.lineWidth=Math.max(1,s*0.02); g.beginPath(); g.moveTo(x-s*0.03,fy-s*0.07); g.lineTo(x-s*0.03+s*0.06*(0.6+0.4*gs),fy-s*0.05); g.lineTo(x-s*0.03+s*0.06*(0.6+0.4*gs),fy+s*0.05); g.lineTo(x-s*0.03,fy+s*0.06); g.stroke();
+  }
+  if(n>=4) bzTree(g,x+s*0.58,y-s*0.02,s,1.05,t,0.3,false);
+  if(n>=5){ bzTree(g,x-s*0.58,y-s*0.02,s,1.05,t,1.9,true); bzTree(g,x-s*0.42,y+s*0.12,s,0.75,t,3.1,false);
+    for(i=0;i<4;i++){ k=((t*0.18+i/4)%1); var px2=x-s*0.58+Math.sin(t*1.1+i*2)*s*0.12+k*s*0.25, py2=y-s*0.12+k*s*0.5;   // blossom drifting down
+      g.save(); g.globalAlpha=(1-k)*0.9; g.fillStyle='#f7c2d4'; g.translate(px2,py2); g.rotate(t*2+i); g.beginPath(); g.ellipse(0,0,Math.max(0.8,s*0.022),Math.max(0.5,s*0.012),0,0,6.284); g.fill(); g.restore(); }
+  }
+  if(n>=7){                                                     // a two-tier stone fountain, its water arcing and rippling
+    var fx=x+s*0.3, fb=y-s*0.46;
+    g.fillStyle='rgba(30,40,30,0.25)'; g.beginPath(); g.ellipse(fx,fb+s*0.05,s*0.17,s*0.05,0,0,6.284); g.fill();
+    g.fillStyle='#a59e8c'; g.beginPath(); g.ellipse(fx,fb+s*0.02,s*0.16,s*0.07,0,0,6.284); g.fill();
+    g.fillStyle='#d8d2c0'; g.beginPath(); g.ellipse(fx,fb,s*0.16,s*0.065,0,0,6.284); g.fill();
+    var wg=g.createLinearGradient(fx,fb-s*0.05,fx,fb+s*0.05); wg.addColorStop(0,'#7fc4ea'); wg.addColorStop(1,'#3d8cc4');
+    g.fillStyle=wg; g.beginPath(); g.ellipse(fx,fb,s*0.13,s*0.048,0,0,6.284); g.fill();
+    for(i=0;i<2;i++){ k=((t*0.6+i*0.5)%1); g.strokeStyle='rgba(230,248,255,'+(0.8*(1-k)).toFixed(3)+')'; g.lineWidth=Math.max(0.6,s*0.012); g.beginPath(); g.ellipse(fx,fb,s*0.03+k*s*0.1,s*0.011+k*s*0.036,0,0,6.284); g.stroke(); }
+    g.fillStyle='#bdb6a3'; g.fillRect(fx-s*0.018,fb-s*0.12,s*0.036,s*0.12);
+    g.fillStyle='#d8d2c0'; g.beginPath(); g.ellipse(fx,fb-s*0.12,s*0.06,s*0.022,0,0,6.284); g.fill();
+    for(i=0;i<8;i++){ k=((t*0.9+i/8)%1); var dir=(i%2?1:-1)*(0.5+0.5*((i>>1)%2)), dx=fx+dir*k*s*0.1, dy=fb-s*0.13-Math.sin(k*Math.PI)*s*0.09+k*s*0.1;   // droplets on their arcs
+      g.fillStyle='rgba(200,236,255,'+(0.95-0.5*k).toFixed(3)+')'; g.beginPath(); g.arc(dx,dy,Math.max(0.6,s*0.013),0,6.284); g.fill(); }
+    var jh=s*(0.06+0.02*Math.sin(t*5)); g.strokeStyle='rgba(220,245,255,0.95)'; g.lineWidth=Math.max(0.8,s*0.016); g.beginPath(); g.moveTo(fx,fb-s*0.13); g.lineTo(fx,fb-s*0.13-jh); g.stroke();
+    if(Math.sin(t*3.3)>0.7){ g.fillStyle='rgba(255,255,255,0.9)'; g.beginPath(); g.arc(fx+s*0.05,fb-s*0.01,Math.max(0.6,s*0.012),0,6.284); g.fill(); }
+  }
+  if(n>=8){                                                     // iron lanterns on posts, flickering, with fireflies about them
+    var LP=[[-0.48,-0.42],[0.66,0.3],[-0.66,0.3]];
+    for(i=0;i<3;i++){ var lx=x+LP[i][0]*s, ly=y+LP[i][1]*s, fl2=0.72+0.18*Math.sin(t*7+i*1.7)+0.1*Math.sin(t*13+i);
+      var rg=g.createRadialGradient(lx,ly-s*0.16,0,lx,ly-s*0.16,s*0.2); rg.addColorStop(0,'rgba(255,206,100,'+(0.55*fl2).toFixed(3)+')'); rg.addColorStop(1,'rgba(255,206,100,0)');
+      g.fillStyle=rg; g.beginPath(); g.arc(lx,ly-s*0.16,s*0.2,0,6.284); g.fill();
+      g.strokeStyle='#2f2a24'; g.lineWidth=Math.max(1,s*0.022); g.beginPath(); g.moveTo(lx,ly+s*0.06); g.lineTo(lx,ly-s*0.12); g.stroke();
+      g.fillStyle='#2f2a24'; g.beginPath(); g.moveTo(lx-s*0.035,ly-s*0.2); g.lineTo(lx,ly-s*0.24); g.lineTo(lx+s*0.035,ly-s*0.2); g.closePath(); g.fill();
+      g.fillStyle='rgba(255,'+Math.round(200+40*fl2)+',120,1)'; g.fillRect(lx-s*0.025,ly-s*0.2,s*0.05,s*0.07);
+      g.strokeStyle='#2f2a24'; g.lineWidth=Math.max(0.6,s*0.01); g.strokeRect(lx-s*0.025,ly-s*0.2,s*0.05,s*0.07); }
+    for(i=0;i<5;i++){ var ffx=x+Math.sin(t*0.7+i*2.1)*s*0.5, ffy=y+Math.cos(t*0.9+i*1.3)*s*0.35, on=0.5+0.5*Math.sin(t*4+i*3);
+      var fg=g.createRadialGradient(ffx,ffy,0,ffx,ffy,s*0.05); fg.addColorStop(0,'rgba(230,255,140,'+(0.9*on).toFixed(3)+')'); fg.addColorStop(1,'rgba(230,255,140,0)');
+      g.fillStyle=fg; g.beginPath(); g.arc(ffx,ffy,s*0.05,0,6.284); g.fill(); }
+  }
+  if(n>=9){                                                     // two tall poles flying swallowtail banners, and bunting strung between them
+    var PX=[x-s*0.22,x+s*0.04], top=y-s*0.86, base=y-s*0.5;
+    g.strokeStyle='rgba(60,40,20,0.9)'; g.lineWidth=Math.max(0.6,s*0.008); g.beginPath(); g.moveTo(PX[0],top+s*0.06); g.quadraticCurveTo((PX[0]+PX[1])/2,top+s*0.16,PX[1],top+s*0.06); g.stroke();
+    var bunt=['#e2574c','#f2c84b','#ffffff',col,'#6f8de0'];
+    for(i=1;i<6;i++){ k=i/6; var ux=PX[0]+(PX[1]-PX[0])*k, uy=top+s*0.06+Math.sin(k*Math.PI)*s*0.05+Math.sin(t*3+i)*s*0.005;
+      g.fillStyle=bunt[i%bunt.length]; g.beginPath(); g.moveTo(ux-s*0.018,uy); g.lineTo(ux+s*0.018,uy); g.lineTo(ux+Math.sin(t*3+i)*s*0.008,uy+s*0.045); g.closePath(); g.fill(); }
+    for(i=0;i<2;i++){ var bx=PX[i], dirn=i?1:1;
+      g.strokeStyle='#5a3b1e'; g.lineWidth=Math.max(1,s*0.022); g.beginPath(); g.moveTo(bx,base); g.lineTo(bx,top); g.stroke();
+      g.fillStyle='#e8c25a'; g.beginPath(); g.arc(bx,top,Math.max(1,s*0.022),0,6.284); g.fill();
+      var segs=8, L=s*0.22, H2=s*0.1; g.fillStyle=col; g.beginPath(); g.moveTo(bx,top+s*0.02);
+      for(j=0;j<=segs;j++){ k=j/segs; g.lineTo(bx+dirn*L*k,top+s*0.02+Math.sin(t*4-k*5+i)*s*0.025*k); }
+      g.lineTo(bx+dirn*L*0.78,top+s*0.02+H2*0.5+Math.sin(t*4-4+i)*s*0.02);
+      for(j=segs;j>=0;j--){ k=j/segs; g.lineTo(bx+dirn*L*k,top+s*0.02+H2+Math.sin(t*4-k*5+i)*s*0.025*k); }
+      g.closePath(); g.fill(); g.strokeStyle='#e8c25a'; g.lineWidth=Math.max(0.7,s*0.012); g.stroke(); }
+  }
+  if(n>=10){                                                    // royal gardens: a gilded edge with light running round it, a floating crown and rising golden motes
+    g.strokeStyle='rgba(212,168,60,0.95)'; g.lineWidth=Math.max(1.5,s*0.05); hexPath(x,y,s*0.9); g.stroke();
+    var per=6*s*0.9; g.setLineDash([per*0.12,per*0.88]); g.lineDashOffset=-(t*per*0.18)%per; g.strokeStyle='rgba(255,248,210,0.95)'; g.lineWidth=Math.max(2,s*0.06); hexPath(x,y,s*0.9); g.stroke();
+    g.lineDashOffset=-(t*per*0.18)%per+per*0.5; g.stroke(); g.setLineDash([]); g.lineDashOffset=0;
+    for(i=0;i<8;i++){ k=((t*0.22+i/8)%1); var mx=x+Math.sin(i*2.3+t*0.6)*s*0.6, my=y+s*0.5-k*s*1.2, mr=Math.max(0.8,s*0.028)*(1-k*0.5);
+      g.fillStyle='rgba(255,230,140,'+(0.9*Math.sin(k*Math.PI)).toFixed(3)+')'; g.beginPath(); g.moveTo(mx,my-mr*2); g.lineTo(mx+mr*0.6,my); g.lineTo(mx,my+mr*2); g.lineTo(mx-mr*0.6,my); g.closePath(); g.fill(); }
+    var cx=x+s*0.52, cy=y-s*0.62+Math.sin(t*1.8)*s*0.03, cw=s*0.13, ch=s*0.09, pu=0.7+0.3*Math.sin(t*2.4);
+    var cg=g.createRadialGradient(cx,cy,0,cx,cy,s*0.2); cg.addColorStop(0,'rgba(255,225,120,'+(0.6*pu).toFixed(3)+')'); cg.addColorStop(1,'rgba(255,225,120,0)'); g.fillStyle=cg; g.beginPath(); g.arc(cx,cy,s*0.2,0,6.284); g.fill();
+    var gg=g.createLinearGradient(cx,cy-ch,cx,cy+ch*0.6); gg.addColorStop(0,'#fff0a8'); gg.addColorStop(1,'#c8901e');
+    g.fillStyle=gg; g.strokeStyle='#7a5410'; g.lineWidth=Math.max(0.6,s*0.01);
+    g.beginPath(); g.moveTo(cx-cw,cy+ch*0.5); g.lineTo(cx-cw,cy-ch*0.4); g.lineTo(cx-cw*0.5,cy); g.lineTo(cx,cy-ch); g.lineTo(cx+cw*0.5,cy); g.lineTo(cx+cw,cy-ch*0.4); g.lineTo(cx+cw,cy+ch*0.5); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle='#d9332b'; g.beginPath(); g.arc(cx,cy+ch*0.18,Math.max(0.8,s*0.018),0,6.284); g.fill();
+    g.fillStyle='#3a78d8'; g.beginPath(); g.arc(cx-cw*0.55,cy+ch*0.2,Math.max(0.6,s*0.012),0,6.284); g.arc(cx+cw*0.55,cy+ch*0.2,Math.max(0.6,s*0.012),0,6.284); g.fill();
+    var gl=(t*0.5)%1; if(gl<0.25){ g.fillStyle='rgba(255,255,255,'+(0.9*Math.sin(gl*4*Math.PI)).toFixed(3)+')'; g.beginPath(); g.arc(cx-cw*0.7+gl*4*cw*1.4,cy-ch*0.1,Math.max(0.8,s*0.02),0,6.284); g.fill(); }
+  }
+  g.restore();
+}
+
 function artCaravan(g,x,y,s,col,t,face){
   var z=s*0.62, walk=t?Math.sin(t*6):0;
   g.save(); g.translate(x,y); g.scale(face,1);
@@ -948,8 +1192,8 @@ function artCaravan(g,x,y,s,col,t,face){
   artPerson(g,x+face*(-z*0.95),y+z*0.32,Math.max(7,s*0.36),col,{face:face, ph:(t||0)*7});
 }
 
-var DUR={"w1":1.91,"w2":5.96,"w3":4.76,"w4":3.19,"w5":2.07,"k1":3.86,"k2":5.34,"k3":4.12,"s1":2.18,"s2":3.1,"s3":5.28,"s4":6.59,"s5":4.32,"l1":3.79,"l2":3.97,"l3":5.89,"l4":2.95,"u1":3.43,"u2":4.72,"u3":4.55,"u4":3.06,"u5":4.04,"r1":3.99,"r2":4.58,"r3":2.49,"r4":4.22,"r5":4.28,"d1":5.4,"d2":4.27,"d3":5.44,"d4":3.75,"d5":4.29,"b1":4.27,"b2":3.15,"b3":5.35,"b4":3.96,"b5":3.73,"b6":4.72,"f1":4.97,"f2":3.94,"f3":5.16,"f4":3.4,"f5":4.67,"t1":3.43,"t2":3.71,"t3":3.28,"t4":3.47,"t5":4.67,"o1":2.52,"o2":4.77,"o3":3.59,"o4":5.44,"c1":4.67,"c2":3.33,"c3":4.9,"c4":5.18,"h1":2.24,"h2":3.54,"h3":3.08,"h4":2.75,"h5":3.7,"x1":6.8,"x2":6.5,"x3":2.76,"v1":3.58,"v2":6.09,"v3":4.76,"v4":4.09,"v5":3.69,"n1":2.92,"n2":3.87,"n3":4.1,"n4":5.11,"n5":3.99,"j1":6.4,"j2":3.48,"j3":3.92,"q1":2.89,"q2":5.23,"q3":4.18,"q4":2.85,"z1":2.82,"z2":3.45,"z3":2.87,"z4":2.25};
-var TEXT={"w1":"Hear me, wanderer!","w2":"In this land, your legs are your treasury. Every step you walk becomes ground you rule.","w3":"Raise a keep. Muster your warriors. Shove your border across the world!","w4":"Rivals will rise. Bridges will burn.","w5":"This... is Marchland!","k1":"You begin with one keep, and a scrap of dirt around it.","k2":"The map is one great board, shared by all. It is not the real world.","k3":"Your rivals start far away. March out, and find them!","s1":"Your steps are your coin.","s2":"Once a day, read your step count, and claim it.","s3":"The game turns steps into marches. Ten thousand steps earns fourteen.","s4":"Walk more, earn more. But each extra mile pays a little less, so the slow ones stay in the fight!","s5":"Miss a day, and those steps are gone. Nothing carries over.","l1":"Each march takes one square, right beside your own.","l2":"Your border creeps outward. No leaping across the map!","l3":"Forests give timber. Quarries give stone. Mines give iron. Farms give grain.","l4":"Every four hours, your land pays you.","u1":"But hear this. Land gives nothing on its own.","u2":"A square pays only if unbroken ground leads home to your castle.","u3":"Let an enemy cut the neck, and everything beyond it goes dark.","u4":"You keep the land. You lose the harvest.","u5":"Cut a supply line, and you starve a kingdom without a fight.","r1":"Rivers cut the land. No one marches into water.","r2":"To cross, build a bridge. One march, some timber, and some stone.","r3":"It takes a full day to build.","r4":"Then it is plain ground, and your border runs right across.","r5":"But guard it! An enemy band can smash a bridge to splinters.","d1":"Marches claim empty ground. To take a rival's ground, you need soldiers.","d2":"Muster them at your castle. Each one costs iron, and grain.","d3":"They stand together as a band, and walk where you send them. Three hours a square.","d4":"A band that stands still guards every square around it.","d5":"And remember. Soldiers eat. Every one of them, day and night.","b1":"Now, blood! Stand your band beside an enemy square, and strike.","b2":"It costs two marches, win or lose.","b3":"Your men fight their line one duel at a time. Walls first. Then the guards.","b4":"Before you charge, a scroll shows your odds. Read it!","b5":"Win, and you take the square, and a share of their stores.","b6":"Even one man can beat five. But do not bet your kingdom on it.","f1":"So defend what is yours! Stone builds walls, three courses high.","f2":"Every course is one more duel the enemy must win.","f3":"A tower needs no men inside. It makes every attack near it harder.","f4":"But a tower eats grain, and it can be broken.","f5":"Change your mind? Tear down your own works, and half the cost comes back.","t1":"And here is how you break things. The trebuchet!","t2":"Build it at a castle. It hurls stone three squares.","t3":"It batters walls, towers, even castles.","t4":"You fire it yourself, once every four hours.","t5":"But it cannot fight. Leave it unguarded, and it dies like a goat.","o1":"Roads make your warriors swift.","o2":"Off the road, a band walks three hours a square. On it, only one.","o3":"A road costs a march, and takes a day to build.","o4":"But it must lead back to a standing castle. Cut it off, and it is only dirt.","c1":"One keep is not a kingdom. But a second castle is hard won.","c2":"First, hold all six squares around the site.","c3":"It takes a day to rise. Then one of your soldiers walks in to hold it.","c4":"Your castles may not crowd together. And each one costs more than the last.","h1":"A castle must be fed.","h2":"Link it, by your own ground, to a farm you hold.","h3":"Cut it off from every farm, and it starves.","h4":"In five days, it falls to ruin.","h5":"And whoever seizes the ruin wins fifty marches!","x1":"No castle standing, and no soldiers left? Then you are finished. Your land crumbles to dust.","x2":"And do not grow lazy! Stay away three days, and your empty land slips away, one square a day.","x3":"Open the game, and the rot stops.","v1":"Not every neighbor is an enemy. Send a caravan!","v2":"It carries stone, timber, iron or grain to another warrior, and costs no marches.","v3":"The wagon takes time on the road, and eats a little grain as it goes.","v4":"It can carry a sealed letter, too. Only they can read it.","v5":"You can even give away land, one square at a time.","n1":"Now. There are no liars in Marchland.","n2":"Every claim goes on a public log, for all to see.","n3":"Attach a screenshot of your step count, and your claim stands.","n4":"No proof? For one day, any warrior may dispute it. Then the others vote.","n5":"Lose the vote, and those marches come off your next claim.","j1":"No stranger walks in alone. A new warrior needs a sponsor, someone already in the game.","j2":"The sponsor vouches for them, by their real name.","j3":"Vouch for cheats, and you lose the right to vouch at all.","q1":"This November only: the crusade!","q2":"Proclaim one against a rival. For three days, others may join your banner.","q3":"Crusaders beside the same square strike as one army.","q4":"Losses are shared. So are the spoils.","z1":"Now you know the ways of Marchland.","z2":"Walk far. Choose your ground. Feed your castles.","z3":"And when the borders meet, show no mercy!","z4":"Now go. Walk, warrior!"};
+var DUR={"g1":2.14,"g2":4.98,"g3":4.19,"g4":4.19,"a1":5.42,"a2":2.47,"a3":3.88,"a4":4.22,"a5":3.54,"e1":2.27,"e2":6.05,"e3":5.36,"e4":2.85,"p1":3.86,"p2":4.01,"p3":5.9,"p4":3.66,"p5":4.85,"i1":2.37,"i2":4.36,"i3":5.68,"i4":3.31,"i5":3.73,"i6":2.76,"y1":2.25,"y2":3.44,"y3":4.81,"y4":4.43,"y5":2.37,"w1":1.91,"w2":5.96,"w3":4.76,"w4":3.19,"w5":2.07,"k1":3.86,"k2":5.34,"k3":4.12,"s1":2.18,"s2":3.1,"s3":5.28,"s4":6.59,"s5":4.32,"l1":3.79,"l2":3.97,"l3":5.89,"l4":2.95,"u1":3.43,"u2":4.72,"u3":4.55,"u4":3.06,"u5":4.04,"r1":3.99,"r2":4.58,"r3":2.49,"r4":4.22,"r5":4.28,"d1":5.4,"d2":4.27,"d3":5.44,"d4":3.75,"d5":4.29,"b1":4.27,"b2":3.15,"b3":5.35,"b4":3.96,"b5":3.73,"b6":4.72,"f1":4.97,"f2":3.94,"f3":5.16,"f4":3.4,"f5":4.67,"t1":3.43,"t2":3.71,"t3":3.28,"t4":3.47,"t5":4.67,"o1":2.52,"o2":4.77,"o3":3.59,"o4":5.44,"c1":4.67,"c2":3.33,"c3":4.9,"c4":5.18,"h1":2.24,"h2":3.54,"h3":3.08,"h4":2.75,"h5":3.7,"x1":6.8,"x2":6.5,"x3":2.76,"v1":3.58,"v2":6.09,"v3":4.76,"v4":4.09,"v5":3.69,"n1":2.92,"n2":3.87,"n3":4.1,"n4":5.11,"n5":3.99,"j1":6.4,"j2":3.48,"j3":3.92,"q1":2.89,"q2":5.23,"q3":4.18,"q4":2.85,"z1":2.82,"z2":3.45,"z3":2.87,"z4":2.25};
+var TEXT={"g1":"Want to do more? Tap a square!","g2":"A scroll opens. It lists everything you can do there, and what it costs.","g3":"Grey means, not yet. Read the small words. They tell you why.","g4":"Empty land is quicker. One tap, one march, and it is yours.","a1":"Some targets, you must aim at yourself. Enemy trebuchets, and standing armies.","a2":"Set the weight. Heavier throws farther.","a3":"Hold, to swing the arm. Let go, and the stone flies!","a4":"A direct hit smashes a trebuchet, or fells two soldiers.","a5":"Practice first! The target button by the map is free.","e1":"Even a warrior may love a garden.","e2":"Spend timber, and your land blooms. Flowers first. Then trees, a fountain, and lanterns.","e3":"There are ten steps, up to royal gardens. Each one adds a little to the harvest.","e4":"But lose the square, and you lose the garden.","p1":"Now, the church. Raise one on a bare square of your own.","p2":"Your first priest comes free. Train more with grain, and marches.","p3":"At home, priests bring you grain. Send them out, and they walk over any ground, even rivers.","p4":"A priest can bless your band, so it fights like a bigger one.","p5":"But he carries no sword. If an enemy band reaches him alone, he dies.","i1":"Sometimes, the gods send a plague.","i2":"A sick square looks healthy for one whole day. But already, it spreads.","i3":"Then, the skull appears. For three days it gives half its harvest, and kills your men.","i4":"Send a priest to heal it. Build walls to slow it.","i5":"Or burn it! The sickness dies. But the land is gone.","i6":"Do nothing, and you may lose the land anyway.","y1":"Last, the buttons beside the map.","y2":"This one takes you home. This one finds your next band.","y3":"This one lists every player. This one marks who is friend, and who is enemy.","y4":"The question mark is for when you are lost. It tells you what to do next.","y5":"And the book opens this guide again.","w1":"Hear me, wanderer!","w2":"In this land, your legs are your treasury. Every step you walk becomes ground you rule.","w3":"Raise a keep. Muster your warriors. Shove your border across the world!","w4":"Rivals will rise. Bridges will burn.","w5":"This... is Marchland!","k1":"You begin with one keep, and a scrap of dirt around it.","k2":"The map is one great board, shared by all. It is not the real world.","k3":"Your rivals start far away. March out, and find them!","s1":"Your steps are your coin.","s2":"Once a day, read your step count, and claim it.","s3":"The game turns steps into marches. Ten thousand steps earns fourteen.","s4":"Walk more, earn more. But each extra mile pays a little less, so the slow ones stay in the fight!","s5":"Miss a day, and those steps are gone. Nothing carries over.","l1":"Each march takes one square, right beside your own.","l2":"Your border creeps outward. No leaping across the map!","l3":"Forests give timber. Quarries give stone. Mines give iron. Farms give grain.","l4":"Every four hours, your land pays you.","u1":"But hear this. Land gives nothing on its own.","u2":"A square pays only if unbroken ground leads home to your castle.","u3":"Let an enemy cut the neck, and everything beyond it goes dark.","u4":"You keep the land. You lose the harvest.","u5":"Cut a supply line, and you starve a kingdom without a fight.","r1":"Rivers cut the land. No one marches into water.","r2":"To cross, build a bridge. One march, some timber, and some stone.","r3":"It takes a full day to build.","r4":"Then it is plain ground, and your border runs right across.","r5":"But guard it! An enemy band can smash a bridge to splinters.","d1":"Marches claim empty ground. To take a rival's ground, you need soldiers.","d2":"Muster them at your castle. Each one costs iron, and grain.","d3":"They stand together as a band, and walk where you send them. Three hours a square.","d4":"A band that stands still guards every square around it.","d5":"And remember. Soldiers eat. Every one of them, day and night.","b1":"Now, blood! Stand your band beside an enemy square, and strike.","b2":"It costs two marches, win or lose.","b3":"Your men fight their line one duel at a time. Walls first. Then the guards.","b4":"Before you charge, a scroll shows your odds. Read it!","b5":"Win, and you take the square, and a share of their stores.","b6":"Even one man can beat five. But do not bet your kingdom on it.","f1":"So defend what is yours! Stone builds walls, three courses high.","f2":"Every course is one more duel the enemy must win.","f3":"A tower needs no men inside. It makes every attack near it harder.","f4":"But a tower eats grain, and it can be broken.","f5":"Change your mind? Tear down your own works, and half the cost comes back.","t1":"And here is how you break things. The trebuchet!","t2":"Build it at a castle. It hurls stone three squares.","t3":"It batters walls, towers, even castles.","t4":"You fire it yourself, once every four hours.","t5":"But it cannot fight. Leave it unguarded, and it dies like a goat.","o1":"Roads make your warriors swift.","o2":"Off the road, a band walks three hours a square. On it, only one.","o3":"A road costs a march, and takes a day to build.","o4":"But it must lead back to a standing castle. Cut it off, and it is only dirt.","c1":"One keep is not a kingdom. But a second castle is hard won.","c2":"First, hold all six squares around the site.","c3":"It takes a day to rise. Then one of your soldiers walks in to hold it.","c4":"Your castles may not crowd together. And each one costs more than the last.","h1":"A castle must be fed.","h2":"Link it, by your own ground, to a farm you hold.","h3":"Cut it off from every farm, and it starves.","h4":"In five days, it falls to ruin.","h5":"And whoever seizes the ruin wins fifty marches!","x1":"No castle standing, and no soldiers left? Then you are finished. Your land crumbles to dust.","x2":"And do not grow lazy! Stay away three days, and your empty land slips away, one square a day.","x3":"Open the game, and the rot stops.","v1":"Not every neighbor is an enemy. Send a caravan!","v2":"It carries stone, timber, iron or grain to another warrior, and costs no marches.","v3":"The wagon takes time on the road, and eats a little grain as it goes.","v4":"It can carry a sealed letter, too. Only they can read it.","v5":"You can even give away land, one square at a time.","n1":"Now. There are no liars in Marchland.","n2":"Every claim goes on a public log, for all to see.","n3":"Attach a screenshot of your step count, and your claim stands.","n4":"No proof? For one day, any warrior may dispute it. Then the others vote.","n5":"Lose the vote, and those marches come off your next claim.","j1":"No stranger walks in alone. A new warrior needs a sponsor, someone already in the game.","j2":"The sponsor vouches for them, by their real name.","j3":"Vouch for cheats, and you lose the right to vouch at all.","q1":"This November only: the crusade!","q2":"Proclaim one against a rival. For three days, others may join your banner.","q3":"Crusaders beside the same square strike as one army.","q4":"Losses are shared. So are the spoils.","z1":"Now you know the ways of Marchland.","z2":"Walk far. Choose your ground. Feed your castles.","z3":"And when the borders meet, show no mercy!","z4":"Now go. Walk, warrior!"};
 
 /* ═══ the stage ═════════════════════════════════════════════════════════
    The tutorial is always firelit: one dark palette, whatever the device theme.
@@ -1115,7 +1359,7 @@ function cellBase(q,r,c,now){
         ctx.save(); ctx.globalAlpha=0.35*Math.sin(ph*Math.PI); ctx.strokeStyle='#DFF3FA'; ctx.lineWidth=1.6; ctx.lineCap='round';
         var gy=y-S*0.55+ph*S*1.1, gx=x+(artHash(q,r,9)-0.5)*S*0.6; ctx.beginPath(); ctx.moveTo(gx-7,gy); ctx.quadraticCurveTo(gx,gy-3,gx+7,gy); ctx.stroke(); ctx.restore(); }
     }
-  } else if(!(c && (c.k || c.cb!=null))){
+  } else if(!(c && (c.k || c.ch || c.cb!=null))){
     ctx.save(); ctx.globalAlpha*= col ? (c.dark?0.4:1) : 0.5;
     stampTerrain(ctx,terrainOf(q,r),x,y,s,v); ctx.restore();
   }
@@ -1139,6 +1383,11 @@ function cellTop(q,r,c,now){
     ctx.strokeStyle='#0A0C0C'; ctx.lineWidth=2; ctx.lineCap='round'; ctx.beginPath();
     ctx.moveTo(x-S*0.3,y-S*0.3); ctx.lineTo(x-S*0.12,y-S*0.02); ctx.lineTo(x-S*0.24,y+S*0.2); ctx.moveTo(x+S*0.28,y-S*0.2); ctx.lineTo(x+S*0.12,y+S*0.08); ctx.lineTo(x+S*0.2,y+S*0.34); ctx.stroke();
   } else if(c.k){ (c.k==='castle'?artCastle:artTower)(ctx,x,y-s*0.06,s,col,now); }
+  if(c.bu) artBeauty(ctx,x,y,s,c.bu,now,col);
+  if(c.ch) artChurch(ctx,x,y,s,col,now,{k:c.ch<1?c.ch:null,cand:c.cand});
+  if(c.sick){ ctx.save(); ctx.globalAlpha*=Math.min(1,c.sick); artMiasma(ctx,x,y,S,now,q*0.7+r*1.3); ctx.restore(); }
+  if(c.well) artRecover(ctx,x,y,S,now);
+  if(c.halo) artBlessing(ctx,x,y,S,now);
   if(c.hp!=null && c.k) bar(x,y-S*0.98,S*0.8,c.hp,c.hp>0.5?'#5FCB7A':c.hp>0.2?GOLD:'#E0523A');
   if(c.treb) drawTreb(x-S*0.08,y+S*0.42,S*0.78,col,c.arm==null?-0.55:c.arm);
   if(c.b) drawBand(x,y,c.b,col,!!c.k||!!c.treb);
@@ -1453,6 +1702,72 @@ function banner(x,y,h,k){                                  /* the crusade's bann
   ctx.fillRect(cx-s*0.12,cy-s*0.5,s*0.24,s); ctx.fillRect(cx-s*0.4,cy-s*0.22,s*0.8,s*0.24); ctx.restore();
 }
 function badge(q,r,kind,k){ if(k<=0) return; var sc=back(k); ctx.save(); ctx.translate(hx(q,r),hy(q,r)); ctx.scale(sc,sc); icon(kind,0,0,S*0.5); ctx.restore(); }
+/* ── small helpers shared by the film and the picture guide below it ──── */
+function hand(x,y,s,press){                                /* a pointing finger, its tip at (x,y); press 0–1 pushes it in */
+  ctx.save(); ctx.translate(x,y+(1-(press||0))*s*0.16); ctx.rotate(-0.32); ctx.scale(s,s);
+  ctx.lineJoin='round'; ctx.lineWidth=0.055; ctx.strokeStyle='#2A1C10'; ctx.fillStyle='#F2D3B0';
+  ctx.beginPath(); ctx.moveTo(-0.1,0.1); ctx.quadraticCurveTo(-0.1,0,0,0); ctx.quadraticCurveTo(0.1,0,0.1,0.1); ctx.lineTo(0.1,0.5);
+  ctx.lineTo(0.36,0.56); ctx.quadraticCurveTo(0.5,0.6,0.48,0.76); ctx.lineTo(0.42,1.08); ctx.lineTo(-0.16,1.08); ctx.lineTo(-0.36,0.74); ctx.quadraticCurveTo(-0.42,0.58,-0.28,0.6); ctx.lineTo(-0.1,0.72); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0.23,0.55); ctx.lineTo(0.23,0.74); ctx.moveTo(0.1,0.5); ctx.lineTo(0.1,0.72); ctx.stroke();
+  ctx.fillStyle=T.p0; ctx.beginPath(); ctx.rect(-0.2,1.06,0.68,0.26); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+function tapRing(x,y,s,k){ if(k<=0||k>=1) return; ctx.save(); ctx.globalAlpha*=1-k; ctx.strokeStyle=GOLD2; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(x,y,s*(0.2+k),0,6.284); ctx.stroke(); ctx.restore(); }
+/* the menu that opens beside a square. rows: [name, cost, why not]; hi: the row lit up (or -1) */
+function menuScroll(x,y,w,rh,title,rows,k,hi,fs){
+  fs=fs||rh*0.42; var h=rh*(rows.length+1)+rh*0.35;
+  parchment(x,y,w,h,k); if(k<0.9) return h;
+  text(title,x+w/2,y+rh*0.62,fs*0.86,'#7A5A2A','center','800 '+(fs*0.86)+'px '+FD);
+  rows.forEach(function(r,i){
+    var yy=y+rh*(i+1)+rh*0.55, off=!!r[2];
+    if(i===hi){ ctx.fillStyle='rgba(224,160,50,0.38)'; ctx.fillRect(x+7,yy-rh*0.5,w-14,rh); }
+    ctx.save(); if(off) ctx.globalAlpha*=0.5;
+    text(r[0],x+14,yy-(off?rh*0.16:0),fs,INKP,'left','600 '+fs+'px '+FU); text(r[1],x+w-14,yy-(off?rh*0.16:0),fs*0.84,'#7A3A1A','right','600 '+(fs*0.84)+'px '+FU);
+    if(off){ ctx.strokeStyle=INKP; ctx.lineWidth=1.5; ctx.font='600 '+fs+'px '+FU; var tw=ctx.measureText(r[0]).width; ctx.beginPath(); ctx.moveTo(x+12,yy-rh*0.15); ctx.lineTo(x+16+tw,yy-rh*0.18); ctx.stroke(); }
+    ctx.restore();
+    if(off) text(r[2],x+14,yy+rh*0.24,fs*0.72,'#A3241C','left','italic 600 '+(fs*0.72)+'px '+FU);
+  });
+  return h;
+}
+function sx(q,r){ return (hx(q,r)-cam.x)*cam.z+W/2; }
+function sy(q,r){ return (hy(q,r)-cam.y)*cam.z+H/2; }
+/* the round-cornered buttons that stand beside the map */
+var MAPBTN=[['\u25CE','My keep'],['shield','Next band'],['\u2691','Find a player'],['\u2630','All players'],['swords','Friends and enemies'],['?','What now?'],['book','This guide']];
+function mapBtn(x,y,s,kind,on){
+  ctx.save(); rrect(x-s/2,y-s/2,s,s,s*0.18); ctx.fillStyle=on?'#F3E6BF':'#1B2629'; ctx.fill(); ctx.strokeStyle=on?'#FFD66B':'#56666A'; ctx.lineWidth=on?s*0.07:s*0.035; ctx.stroke();
+  var c=on?'#3A2716':'#D8DED6';
+  if(kind==='shield') icon('shield',x,y,s*0.62);
+  else if(kind==='swords'){ if(on) blob(ctx,x,y,s*0.4,s*0.4,'#3A2716'); ctx.save(); ctx.translate(x,y); icon('sword',0,0,s*0.62); ctx.scale(-1,1); icon('sword',0,0,s*0.62); ctx.restore(); }
+  else if(kind==='target'){ [[0.36,'#C7402C'],[0.25,'#F4EBD6'],[0.13,'#C7402C']].forEach(function(r){ blob(ctx,x,y,s*r[0],s*r[0],r[1]); }); }
+  else if(kind==='book'){ ctx.strokeStyle=c; ctx.fillStyle=on?'#FFF8E4':'#C9402F'; ctx.lineWidth=s*0.045; ctx.lineJoin='round';
+    [-1,1].forEach(function(d){ ctx.beginPath(); ctx.moveTo(x,y-s*0.18); ctx.quadraticCurveTo(x+d*s*0.16,y-s*0.3,x+d*s*0.32,y-s*0.22); ctx.lineTo(x+d*s*0.32,y+s*0.2); ctx.quadraticCurveTo(x+d*s*0.16,y+s*0.12,x,y+s*0.24); ctx.closePath(); ctx.fill(); ctx.stroke(); }); }
+  else text(kind,x,y+s*0.03,s*0.56,c,'center','700 '+(s*0.56)+'px '+FU);
+  ctx.restore();
+}
+/* a priest walking a path of cells, one square at a time, over any ground */
+function pilgrim(path,t0,secs,col,now,aside){
+  var k=clamp((now-t0)/secs,0,1), L=path.length-1, u=k*L, i=Math.min(L-1,Math.floor(u)), f=u-i, A=path[i], B=path[i+1];
+  artPriest(ctx,lerp(hx(A[0],A[1]),hx(B[0],B[1]),f)+(i===L-1?f:0)*(aside||0)*S,lerp(hy(A[0],A[1]),hy(B[0],B[1]),f)+S*0.4,S*0.85,col,{face:hx(B[0],B[1])>=hx(A[0],A[1])?1:-1,ph:k<1?now*9:0,glow:1});
+  return k;
+}
+/* the aiming range, drawn in the 520 × 440 box: a: arm swing 0–1, w: weight 0–1, u: the stone along its flight 0–1 */
+function rangeAt(w,u){ var x1=lerp(300,436,w), hgt=lerp(120,205,w); return [lerp(112,x1,u),lerp(226,300,u)-4*hgt*u*(1-u)]; }
+function aimRange(now,o){
+  var g=ctx.createLinearGradient(0,0,0,310); g.addColorStop(0,'#2B4058'); g.addColorStop(1,'#A8875C'); ctx.save(); rrect(0,20,520,330,14); ctx.clip(); ctx.fillStyle=g; ctx.fillRect(0,20,520,330);
+  blob(ctx,250,330,200,70,'#3B5040'); ctx.fillStyle='#4E6A3E'; ctx.fillRect(0,300,520,60); ctx.fillStyle='#3E5632'; ctx.fillRect(0,326,520,40);
+  drawTreb(92,302,104,T.p0,lerp(-0.55,-2.35,o.a||0));
+  if(!o.smashed) drawTreb(436,302,o.men?60:76,T.p1,-0.55); else drawFire(436,306,54,now);
+  if(o.men) for(var i=0;i<3;i++) artPerson(ctx,350+i*22,304,34,T.p1,{face:-1,ph:0});
+  if(o.arc){ ctx.setLineDash([3,9]); ctx.lineCap='round'; ctx.strokeStyle='#FFF3CF'; ctx.lineWidth=3.5; ctx.beginPath(); for(var j=0;j<=24;j++){ var p=rangeAt(o.w,j/24); if(j) ctx.lineTo(p[0],p[1]); else ctx.moveTo(p[0],p[1]); } ctx.stroke(); ctx.setLineDash([]); }
+  if(o.u>0&&o.u<1){ var s=rangeAt(o.w,o.u); blob(ctx,s[0],s[1],9,9,'#26221A'); blob(ctx,s[0]-1,s[1]-1,7.5,7.5,NAT.rockHi); }
+  ctx.restore();
+  /* the slider and the big red button */
+  rrect(0,364,236,62,12); ctx.fillStyle='#1B2629'; ctx.fill(); ctx.strokeStyle=o.hi==='w'?'#FFD66B':'#4A585C'; ctx.lineWidth=o.hi==='w'?4:1.5; ctx.stroke();
+  text('Weight',18,382,15,T['ink-2'],'left','700 15px '+FU); ctx.strokeStyle='#5F6F73'; ctx.lineWidth=6; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(24,406); ctx.lineTo(212,406); ctx.stroke();
+  rrect(24+188*o.w-11,392,22,28,5); ctx.fillStyle=GOLD; ctx.fill();
+  rrect(256,364,264,62,12); ctx.fillStyle=o.down?'#6E1512':'#A3241C'; ctx.fill(); ctx.strokeStyle=o.hi==='b'?'#FFD66B':'#5E1310'; ctx.lineWidth=o.hi==='b'?4:1.5; ctx.stroke();
+  text(o.down?'Swinging\u2026':'Hold, then let go',388,396,20,'#FFF3D6','center','800 20px '+FU);
+}
+
 function homeLand(q,r,owner){ put(q,r,{o:owner,k:'castle'}); ring(q,r).forEach(function(p){ put(p[0],p[1],{o:owner}); }); }
 
 /* ── 0 · the opening ──────────────────────────────────────────────────── */
@@ -1683,6 +1998,35 @@ chapter({
   }
 });
 
+/* ── tapping a square ─────────────────────────────────────────────────── */
+var TAPROWS=[['Build a wall','30 stone'],['Raise a tower','40 stone, 30 timber'],['Build a road','1 march'],['Found a castle','260 timber','Needs all six squares around it']];
+chapter({
+  id:'taps', tag:'Tap a square', title:'Tap a Square to Act',
+  facts:['<b>Tap</b> any square for its menu','The <b>cost</b> is on the right','<b>Grey</b> = not yet, and it says why'],
+  init:function(){ M=blank(); homeLand(0,0,'you'); put(2,-1,{o:'you'}); hud([['Marches','5']]); cam.rate=2.4; shot(1.2,0,6.4,4.3,true); },
+  lines:[
+    ['g1',function(n,d){ M.tap=n+d*0.62; later(M.tap,function(){ sfx.pop(); }); }],
+    ['g2',function(n,d){ M.menu=n; sfx.whoosh(); M.run=[n+d*0.32,d*0.6]; }],
+    ['g3',function(n){ M.run=null; M.grey=n; sfx.buzz(); }],
+    ['g4',function(n,d){ M.shut=n; M.tap2=n+d*0.4; later(M.tap2,function(t){ sfx.pop(); claimTo(2,0,'you',t-0.2,[1,0],function(t2){ hud([['Marches','4']]); floatUp(2,0,'\u22121',GOLD2,t2,{icon:'march',dy:-16}); }); }); }]
+  ],
+  draw:function(now){
+    if(M.tap!=null && M.tap2==null && now>=M.tap) spot(1,-1,now,GOLD2,1);
+    if(M.shut!=null) drawCandidates(frontier('you'),now,T.p0,clamp((now-M.shut)/0.4,0,1)*0.8);
+  },
+  over:function(now){
+    var f=NARROW?1.5:1, a=LT('g1');
+    if(M.menu!=null){ var k=win(now,M.menu,M.shut==null?1e9:M.shut+0.4,0.4), w=290*f, hi=-1;
+      if(M.run) hi=clamp(Math.floor((now-M.run[0])/M.run[1]*3),-1,2); if(M.grey!=null) hi=3;
+      if(k>0) menuScroll(NARROW?(W-w)/2:W-w-34,NARROW?H-42*f*5.35-34:64,w,42*f,'YOUR GROUND (FOREST)',TAPROWS,k,hi,17*f); }
+    var q=M.tap2!=null?2:1, r=M.tap2!=null?0:-1, t0=M.tap2!=null?M.tap2:M.tap, s=70*f;
+    if(t0==null) return;
+    var fade=M.tap2!=null?win(now,M.tap2-0.7,M.tap2+1.1,0.25):win(now,a,M.tap+0.7,0.25); if(fade<=0) return;
+    var u=clamp((now-(t0-0.7))/0.6,0,1), x=sx(q,r), y=sy(q,r);
+    ctx.save(); ctx.globalAlpha=fade; hand(x+(1-ease(u))*80,y+(1-ease(u))*90,s,Math.abs(now-t0)<0.15?1:0); ctx.restore(); tapRing(x,y,s,(now-t0)/0.6);
+  }
+});
+
 /* ── 4 · supply ───────────────────────────────────────────────────────── */
 chapter({
   id:'supply', tag:'Supply', title:'Only Connected Land Pays',
@@ -1900,6 +2244,30 @@ chapter({
   }
 });
 
+/* ── aiming the trebuchet yourself ────────────────────────────────────── */
+chapter({
+  id:'aim', tag:'Take aim', title:'Aim This One Yourself', screen:true,
+  facts:['Targets: <b>trebuchets</b> and <b>armies</b>','Reach: <b>3 squares</b>','<b>1 stone</b>, hit or miss','Practice is <b>free</b>'],
+  init:function(){ M=blank(); M.wild=true; M.w=0.15; cam.rate=0.2; shot(1,1,9,6,true); },
+  lines:[
+    ['a1',function(n,d){ M.look=n+d*0.5; later(M.look,function(){ sfx.pop(); }); }],
+    ['a2',function(n,d){ M.look=null; M.slide=[n+0.2,d*0.8]; for(var i=0;i<6;i++) later(n+0.3+i*d*0.12,function(){ sfx.tick(); }); }],
+    ['a3',function(n,d){ M.press=n+0.1; M.go=n+d*0.58; later(M.press,function(){ sfx.thump(); }); later(M.go,function(){ sfx.whoosh(); }); }],
+    ['a4',function(n){ M.go=Math.min(M.go,n-1.1); M.hit=n+0.12; later(M.hit,function(){ sfx.thud(); sfx.crack(); sfx.crash(); shake(10); }); }],
+    ['a5',function(n){ M.free=n; sfx.chime(); }]
+  ],
+  draw:function(now){
+    var w=M.slide?lerp(0.15,1,easeIO((now-M.slide[0])/M.slide[1])):0.15, down=M.press!=null&&now>=M.press&&now<M.go, a=0, u=0;
+    if(down) a=0.25*(0.5-0.5*Math.cos((now-M.press)*4)); else if(M.go!=null&&now>=M.go){ var g=now-M.go; a=g<0.2?lerp(0.2,1,g/0.2):lerp(1,0,easeIO((g-0.2)/0.9)); u=(g-0.1)/((M.hit!=null?M.hit:LT('a4')+0.12)-M.go-0.1); }
+    aimRange(now,{w:w,a:a,u:u,men:1,arc:M.slide&&!(u>0),down:down,smashed:M.hit!=null&&now>=M.hit,hi:M.slide&&M.press==null?'w':down?'b':null});
+    if(M.look!=null){ var p=0.5+0.5*Math.sin(now*5), la=clamp((now-M.look)/0.3,0,1); ctx.save(); ctx.globalAlpha=la; ctx.strokeStyle='#FF7A5E'; ctx.lineWidth=4; ctx.setLineDash([10,8]); ctx.lineDashOffset=-now*20;
+      ctx.beginPath(); ctx.arc(436,276,46+3*p,0,6.284); ctx.stroke(); ctx.beginPath(); ctx.arc(372,286,36+3*p,0,6.284); ctx.stroke(); ctx.restore(); }
+    if(M.press!=null && now<M.go+0.3) hand(392,404,64,down?1:0); else if(M.slide&&M.press==null) hand(24+188*w,412,56,1);
+    if(M.hit!=null){ var hk=(now-M.hit); label(420,190-ease(hk/1.2)*14,'Direct hit!',30,GOLD2,clamp(hk/0.15,0,1)*(M.free!=null?clamp(1-(now-M.free)/0.3,0,1):1)); }
+    if(M.free!=null){ var k=back((now-M.free)/0.35); ctx.save(); ctx.translate(260,150); ctx.scale(k,k); mapBtn(0,0,110,'target',true); ctx.restore(); label(260,232,'Free practice',26,GOLD2,(now-M.free-0.2)/0.3); }
+  }
+});
+
 /* ── 10 · roads ───────────────────────────────────────────────────────── */
 var ROAD_TOP=[[-3,0],[-2,0],[-1,0],[0,0],[1,0],[2,0],[3,0]], ROAD_LOW=[[-3,0],[-3,1],[-2,1],[-1,1],[0,1],[1,1],[2,1]];
 chapter({
@@ -2005,6 +2373,70 @@ chapter({
     if(M.flow!=null){ var a2=clamp((now-M.flow)/0.4,0,1); flow([[2,0],[1,0],[0,0]],now,GOLD2,a2); spot(2,0,now,GOLD2,a2); label(hx(2,0),hy(2,0)-S*1.15,'Your farm',14,GOLD2,a2); }
     if(M.days){ var k=clamp((now-M.days[0])/(M.days[1]-M.days[0]),0,1), c=cell(0,0); if(c) c.hp=1-k; M.night=0.4*Math.pow(Math.sin(k*Math.PI*5),2); } else M.night=0;
     if(M.walk!=null) trek([[1,0],[0,0]],M.walk,1.1,3,T.p1,now);
+  }
+});
+
+/* ── a finer square ───────────────────────────────────────────────────── */
+var BLOOMS=['Flower bed','Second flower bed','Picket fence','Fruit tree','Little orchard','Hedgerow','Fountain','Lanterns','Banners','Royal gardens'], BLOOM_COST=[10,20,30,45,60,80,105,135,170,210];
+chapter({
+  id:'beauty', tag:'Beautify', title:'Make Your Land Beautiful',
+  facts:['<b>10 tiers</b>, bought with timber','First tier: <b>10 timber</b>','<b>+1%</b> harvest a tier','Lost if the square is <b>taken</b>'],
+  init:function(){ M=blank(); homeLand(0,0,'you'); hud([['Beauty','none']]); cam.rate=1.8; shot(0.9,0,4.4,3,true); },
+  lines:[
+    ['e1',function(){ sfx.chime(); }],
+    ['e2',function(n,d){ shot(1,0,2.9,2.1); [0.28,0.4,0.52,0.62,0.7,0.77,0.84,0.93].forEach(function(f,i){ later(n+d*f,function(t){ cell(1,0).bu=i+1; sfx.pop(); burst('gold',hx(1,0),hy(1,0),10); hud([['Beauty','tier '+(i+1)+' of 10']]); floatUp(1,0,'\u2212'+BLOOM_COST[i],GOLD2,t,{icon:'timber',dy:-18,size:9,life:0.7}); }); }); }],
+    ['e3',function(n,d){ later(n+d*0.12,function(){ cell(1,0).bu=9; sfx.pop(); }); later(n+d*0.4,function(t){ cell(1,0).bu=10; sfx.chime(); sfx.drum(0.6); burst('gold',hx(1,0),hy(1,0),40); hud([['Beauty','royal gardens'],['Harvest','+10%']]); }); }],
+    ['e4',function(n,d){ shot(1.2,0,4.4,3); put(2,0,{o:'rival',b:4},n); fight([1,0],[2,0],'rival',n+0.1-0.6,{def:'you',left:3,then:function(t){ cell(1,0).bu=0; hud([['Beauty','gone']]); floatUp(1,0,'Garden lost','#FF9C88',t,{dy:-20,size:15,life:2}); }}); }]
+  ]
+});
+
+/* ── the church and its priests ───────────────────────────────────────── */
+var RIVF=[[3,-4],[3,-3],[2,-2],[2,-1],[1,0],[1,1],[0,2],[0,3]];
+chapter({
+  id:'church', tag:'Priests', title:'The Church and Its Priests',
+  facts:['Church: <b>60 stone</b>, <b>40 timber</b>, 12 hours','Priest: <b>30 grain</b>, <b>5 marches</b>, a day','Walks <b>1 hour</b> a square, any ground','<b>No weapon</b>: keep him safe'],
+  init:function(){
+    M=blank(); M.river={}; RIVF.forEach(function(p){ M.river[key(p[0],p[1])]=1; });
+    homeLand(-2,0,'you'); [[0,-1],[0,0]].forEach(function(p){ put(p[0],p[1],{o:'you'}); }); [[2,0],[3,-1],[3,0]].forEach(function(p){ put(p[0],p[1],{o:'you'}); }); cell(2,0).b=3;
+    M.terrain={'0_0':PLAIN}; hud([['Priests','none']]); cam.rate=1.8; shot(-0.9,-0.1,5.2,3.5,true);
+  },
+  lines:[
+    ['p1',function(n,d){ grab('raise',[0,0],[-1,0],n+2.3,{bk:'tower'}); later(n+2.3,function(t){ put(0,0,{o:'you',ch:1},t); sfx.drum(0.7); burst('dust',hx(0,0),hy(0,0)+16,10); hud([['Church','standing']]); }); }],
+    ['p2',function(n,d){ shot(0,-0.1,3.8,2.6); later(n+0.3,function(t){ cell(0,0).cand=1; M.pr=1; sfx.chime(); hud([['Priests','1 of 3']]); });
+      later(n+d*0.55,function(t){ M.pr=2; cell(0,0).cand=2; sfx.pop(); hud([['Priests','2 of 3']]); floatUp(0,0,'\u221230',GOLD2,t,{icon:'grain',dx:-26,dy:-26,size:11}); floatUp(0,0,'\u22125',GOLD2,t+0.3,{icon:'march',dx:26,dy:-26,size:11}); }); }],
+    ['p3',function(n,d){ shot(0.9,-0.1,5,3.4); later(n+0.3,function(t){ floatUp(0,0,'+5',GOLD2,t,{icon:'grain',dy:-28}); sfx.chime(); }); M.walk=[n+d*0.36,d*0.62]; later(n+d*0.36,function(){ M.pr=1; cell(0,0).cand=1; }); }],
+    ['p4',function(n,d){ shot(1.9,0,3.8,2.6); M.bl=n+d*0.22; later(M.bl,function(t){ cell(2,0).halo=1; sfx.chime(); burst('gold',hx(2,0),hy(2,0)-10,24); floatUp(2,0,'+2 in the fight',GOLD2,t,{dy:-34,size:12,life:2.4}); hud([['Your band','3, fights like 5']]); }); }],
+    ['p5',function(n,d){ shot(2,0,4.6,3.1); M.walk=null; M.bl=null; M.lone=n; cell(2,0).b=0; cell(2,0).halo=0; hud([['Your priest','alone']]);
+      put(3,1,{o:'rival',b:0},n); put(3,0,{o:'rival',b:3},n);
+      later(n+d*0.4,function(t){ grab('battle',[2,0],[3,0],t+2.0,{col:T.p1,dcol:T.p0}); later(t+1.6,function(t2){ M.lone=null; M.cross=t2; sfx.clash(); sfx.thud(); shake(5); hud([['Your priest','dead']]); }); }); }]
+  ],
+  draw:function(now){
+    for(var i=0;i<(M.pr||0);i++) artPriest(ctx,hx(0,0)+S*(0.62+i*0.34)-S*0.1,hy(0,0)+S*0.58,S*0.62,T.p0,{face:-1});
+    if(M.walk) pilgrim([[0,0],[1,0],[2,0]],M.walk[0],M.walk[1],T.p0,now,-0.62);
+    if(M.lone!=null) artPriest(ctx,hx(2,0),hy(2,0)+S*0.42,S*0.9,T.p0,{face:1});
+    if(M.cross!=null){ ctx.save(); ctx.globalAlpha=clamp((now-M.cross)/0.4,0,1); ctx.strokeStyle='#E8DFC8'; ctx.lineWidth=4; ctx.lineCap='round'; var x=hx(2,0), y=hy(2,0); ctx.beginPath(); ctx.moveTo(x,y-S*0.3); ctx.lineTo(x,y+S*0.4); ctx.moveTo(x-S*0.2,y-S*0.08); ctx.lineTo(x+S*0.2,y-S*0.08); ctx.stroke(); ctx.restore(); }
+  }
+});
+
+/* ── the plague ───────────────────────────────────────────────────────── */
+chapter({
+  id:'plague', tag:'The plague', title:'When the Plague Comes',
+  facts:['Hides for <b>1 day</b>, then shows for <b>3</b>','Sick land: <b>half</b> the harvest','Priest <b>heals</b>, wall <b>slows</b>, fire <b>ends</b>','Left alone: <b>1 in 5</b> the land is lost'],
+  init:function(){ M=blank(); homeLand(0,0,'you'); [[2,0],[2,-1],[3,-1],[3,0],[1,1],[2,1],[3,-2],[4,-1]].forEach(function(p){ put(p[0],p[1],{o:'you'}); }); cell(2,1).b=3; hud([['Sick squares','0']]); cam.rate=1.8; shot(1.8,-0.1,6.2,4.1,true); },
+  lines:[
+    ['i1',function(n,d){ M.night=0.35; sfx.rumble(); sfx.horn(); shake(4); }],
+    ['i2',function(n,d){ shot(2.3,-0.2,4.8,3.2); M.day=[n+d*0.2,n+d]; M.hid=[[3,-1]]; later(n+d*0.72,function(){ M.hid=[[3,-1],[3,0],[2,0]]; sfx.tick(); }); }],
+    ['i3',function(n,d){ M.day=null; M.hid=null; cell(3,-1).sick=1; sfx.crack(); shake(6); hud([['Sick squares','1']]);
+      later(n+0.7,function(){ cell(3,0).sick=1; cell(2,0).sick=1; cell(2,1).sick=1; sfx.thud(); hud([['Sick squares','4']]); });
+      later(n+d*0.42,function(t){ floatUp(3,0,'half harvest','#D6E08A',t,{dy:-20,size:12,life:1.8}); }); later(n+d*0.78,function(t){ cell(2,1).b=2; floatUp(2,1,'\u22121 soldier','#FF9C88',t,{dy:-26,size:12}); sfx.thud(); }); }],
+    ['i4',function(n,d){ M.priest=[n,d*0.4]; later(n+d*0.42,function(t){ cell(3,0).sick=0; cell(3,0).well=1; sfx.chime(); burst('gold',hx(3,0),hy(3,0),20); hud([['Sick squares','3']]); }); later(n+d*0.72,function(t){ cell(1,0).w=3; sfx.thud(); burst('dust',hx(1,0),hy(1,0)+16,6); }); }],
+    ['i5',function(n,d){ later(n+0.35,function(t){ cell(3,-1).fire=1; sfx.crash(); shake(5); }); later(n+d*0.62,function(t){ drop(3,-1); sfx.thud(); burst('smoke',hx(3,-1),hy(3,-1),14); burst('ember',hx(3,-1),hy(3,-1),20); hud([['Sick squares','2'],['Land','1 square burned']]); }); }],
+    ['i6',function(n,d){ later(n+d*0.55,function(t){ drop(2,0); sfx.rumble(); burst('dust',hx(2,0),hy(2,0),12); floatUp(2,0,'Land lost','#FF9C88',t,{dy:-16,size:16,life:2}); hud([['Land','another square lost']]); }); }]
+  ],
+  draw:function(now){
+    if(M.day){ dial(hx(3,-1),hy(3,-1)-S*1.05,15,(now-M.day[0])/(M.day[1]-M.day[0]),''); label('looks healthy',hx(3,-1),hy(3,-1)+S*0.68,13,T.ink,1); }
+    (M.hid||[]).forEach(function(c){ var x=hx(c[0],c[1]), y=hy(c[0],c[1]); ctx.save(); ctx.setLineDash([5,6]); ctx.lineDashOffset=-now*12; ctx.strokeStyle='#B4CF4B'; ctx.lineWidth=2.5; hexPath(x,y,S*0.8); ctx.stroke(); ctx.restore(); label(x,y,'?',22,'#D6E08A',1); });
+    if(M.priest) pilgrim([[4,-1],[4,0],[3,0]],M.priest[0]-0.2,M.priest[1]+0.2,T.p0,now);
   }
 });
 
@@ -2159,9 +2591,31 @@ chapter({
   }
 });
 
+/* ── the buttons beside the map ───────────────────────────────────────── */
+chapter({
+  id:'tools', tag:'The buttons', title:'The Buttons Beside the Map', screen:true,
+  facts:['<b>?</b> tells you what to do next','The <b>shield</b> finds your bands','The <b>book</b> opens this guide'],
+  init:function(){ M=blank(); M.wild=true; cam.rate=0.2; shot(0,0,9,6,true); M.on={}; },
+  lines:[
+    ['y1',function(){ sfx.pop(); }],
+    ['y2',function(n,d){ M.on[0]=n+0.1; M.on[1]=n+d*0.52; [0,1].forEach(function(i){ later(M.on[i],function(){ sfx.tick(); }); }); }],
+    ['y3',function(n,d){ M.on[3]=n+0.1; M.on[4]=n+d*0.45; [3,4].forEach(function(i){ later(M.on[i],function(){ sfx.tick(); }); }); }],
+    ['y4',function(n){ M.on[5]=n+0.1; later(n+0.1,function(){ sfx.chime(); }); }],
+    ['y5',function(n){ M.on[6]=n+0.1; later(n+0.1,function(){ sfx.chime(); }); }]
+  ],
+  draw:function(now){
+    var last=-1, t=-1; for(var j in M.on) if(now>=M.on[j]&&M.on[j]>t){ t=M.on[j]; last=+j; }
+    MAPBTN.forEach(function(b,i){
+      var k=back((now-LT('y1')-i*0.12)/0.35), y=36+i*61, on=i===last, x=on?96:80; if(k<=0) return;
+      ctx.save(); ctx.translate(x,y); ctx.scale(k,k); mapBtn(0,0,on?56:46,b[0],on); ctx.restore();
+      text(b[1],on?146:124,y+1,on?31:23,on?GOLD2:T['ink-2'],'left',(on?'700 31px ':'600 23px ')+FU,k);
+    });
+  }
+});
+
 /* ── 17 · crusades ────────────────────────────────────────────────────── */
 var CRU=[['you',0,0,4],['kit',1,-1,3],['gold',0,1,2]];
-chapter({
+if(new Date().getMonth()===10) chapter({
   id:'crusade', tag:'Crusades', title:'November Only: The Crusade',
   facts:['Proclaimed against <b>one</b> player','Open for <b>72 hours</b>','Bands at one square strike <b>together</b>','Ends <b>1 December</b>'],
   init:function(){
@@ -2276,7 +2730,7 @@ var sfx=(function(){
    chapter's clips are fetched ahead of time, so a line starts the instant
    its picture does; the clock waits a moment for a clip that is still on
    its way, and for a voice that has fallen behind the picture. */
-var AUD='audio/', VER='6', clips={}, voiceEl=new Audio(), voiceOn=true, lineNow=null, unlocked=false;
+var AUD='audio/', VER='7', clips={}, voiceEl=new Audio(), voiceOn=true, lineNow=null, unlocked=false;
 voiceEl.preload='auto';
 var SILENCE='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function clip(id){
@@ -2486,6 +2940,319 @@ ui();
 try{ if(document.fonts && document.fonts.load){ document.fonts.load('800 30px Cinzel'); document.fonts.load('400 20px "Crimson Pro"'); document.fonts.load('italic 400 20px "Crimson Pro"'); } }catch(e){}
 requestAnimationFrame(frame);
 window.__marchland={start:start, pause:function(){ setPlaying(false); }, plan:PLAN, chapters:SC, at:function(){ return [cur,t,playing]; }, seek:function(x){ var dt=0.05; while(t<x && !ended){ t+=dt; runTodos(); camStep(dt); stepParticles(dt); if(M.dimT!=null) M.dim+=(M.dimT-M.dim)*(1-Math.exp(-dt*2.6)); } }};
+window.GUIDE_MORE={
+ "Steps to marches": "Claim once a day, for that day only, up to 30,000 steps. 4,000 steps earn 9 marches, 10,000 earn 14, 20,000 earn 19, 30,000 earn 24. Days you don&rsquo;t claim are lost.",
+ "Empty square": "1 march, beside a square you already hold.",
+ "Enemy square": "2 marches, win or lose, with a band of yours standing beside it. Your soldiers face the defenders one duel at a time: wall courses, guarding soldiers, castle guns, tower units and trebuchets. A scroll shows your chance before you commit, and how many soldiers pass 70%. Win and you carry off a share of the loser&rsquo;s stores.",
+ "Harvest": "Every 4 hours: forest 2 timber, quarry 2 stone, iron mine 1 iron, farm 3 grain. Only squares joined to one of your castles by your own ground pay. Up to 3 days bank while you are away.",
+ "Soldier": "25 iron and 40 grain at a castle. Eats grain every 4 hours. Moving is free over your own ground: 3 hours a square, 1 hour a square along a live road. A band standing still guards its own square and the six around it.",
+ "River and bridge": "Rivers can&rsquo;t be marched into. A bridge costs 1 march, 40 timber and 20 stone and takes 24 hours. A band beside a bridge can break it for 2 marches.",
+ "Earthquakes and lava": "Now and then the gods split the earth to make room. A crack winds from the top of the world to the bottom, through wild land and between rivals, and the land east of it is pushed aside: every kingdom keeps every square it had. The gap fills with new land, molten at first: nobody can claim or cross lava. It cools from the middle outwards, the middle after a day and the edges after two, and then it is anyone&rsquo;s. New players are given land in the cooled middle. Rivers the crack cut flow on across the new land. If a quake ever cuts a bare square off from its castles, the square is cleared and its owner is paid that many marches and 10 more.",
+ "Wall": "30 stone a course, up to three. Each course is one more duel for an attacker.",
+ "Tower": "40 stone and 30 timber. Health 10, 20 or 30 by level; eats 1, 2 or 3 grain every 4 hours; makes attacks within 1, 2 or 3 squares harder. Mends 1 health every 4 hours for 1 stone.",
+ "How a battle is fought": "The defenders stand in a line, always in this order: wall courses, then guarding soldiers (the defender&rsquo;s bands on the square and on the six around it), then castle guns, then tower units, then trebuchets. Your soldiers go one at a time against the unit at the front. Each duel has a chance: <b>65%<\/b> against a wall course, <b>50%<\/b> a soldier, <b>60%<\/b> a castle gun, <b>55%<\/b> a tower unit, <b>90%<\/b> a trebuchet. Win it and that unit is gone; lose it and your soldier dies and the unit stays. You take the square only if the whole line falls; if your band runs out first, every man in it is dead. Units you brought down stay down either way. Towers in range lower every one of those chances (see below), but no duel ever drops below 10%.",
+ "Upgrading a tower": "Level II costs 80 stone and 60 timber, level III 120 stone and 90 timber, on top of what was already paid. A tower still being raised can&rsquo;t be upgraded. Each level does four things. <b>Health<\/b>: 10, then 20, then 30; a damaged tower keeps its damage and gains 10. <b>Reach<\/b>: it covers squares 1, then 2, then 3 away. <b>Strength<\/b>: every duel fought inside its reach is harder for the attacker by 3, then 4, then 5 points (55% becomes 52%, 51%, 50%). <b>Upkeep<\/b>: 1, then 2, then 3 grain every 4 hours.",
+ "Attacking the tower itself": "A tower fights as one unit for every 10 health it has left, rounded up: 1 unit at level I, 2 at II, 3 at III when whole. So a level III tower is three duels where a level I is one, and each duel is a little harder too. Alone on its square, with no walls or soldiers near, your chance of taking it is: <b>level I<\/b> 52% with 1 soldier, 77% with 2, 89% with 3; <b>level II<\/b> 26% with 1, 51% with 2, 70% with 3, 90% with 5; <b>level III<\/b> 13% with 1, 31% with 2, 50% with 3, 77% with 5, 95% with 8. To pass 70% you need 2, 3 and 5 soldiers. Walls and guards stand in front of the tower and must fall first, at the tower&rsquo;s lowered odds: a level III tower behind three wall courses takes 7 soldiers to pass 70%. Each tower unit you bring down takes 10 health off, and it stays off if you are beaten back (it mends 1 every 4 hours for 1 stone). A tower never changes hands: when its last unit falls it collapses, so winning the square leaves you bare ground. Trebuchets on the square stand behind the tower and fall last.",
+ "Tower or the square beside it?": "A bare square inside a tower&rsquo;s reach, with no wall and no defender&rsquo;s soldiers on it or next to it, has nobody to fight: it is taken for certain, tower or no tower. The tower only matters when there is a line to fight, and then it weakens every duel in it. Three guarding soldiers take 5 attackers to pass 70% with no tower, still 5 under a level I tower (72% instead of 77%), and 6 under a level III. So a tower is strongest together with walls and bands, and attacking it head-on costs more than going round it only because of its own extra duels.",
+ "Several towers": "Every standing tower of the defender that reaches the square counts, and they add up: two level III towers take 10 points off each duel. Towers on other squares can take off 20 points at most between them; a tower on the attacked square adds its own 3, 4 or 5 on top of that. At the full 25, a soldier duel falls from 50% to 25% and a wall course from 65% to 40%. A tower being raised, or at zero health, counts for nothing. The battle scroll always shows the towers reaching the square, the total taken off, your true chance and how many soldiers pass 70%.",
+ "Wearing a tower down": "A trebuchet stone takes 2 health off a tower and never misses, so 5 stones remove one unit and 15 flatten a whole level III. A tower at 11 to 20 health fights as 2 units whatever its level, and at 1 to 10 as 1, but it keeps its full reach and strength until it falls.",
+ "Upgrading a castle": "Level II costs 160 timber and 120 stone and needs 3 men inside; level III costs 240 timber and 180 stone and needs 6. The extra men are taken from your nearest bands and locked in for good. A castle&rsquo;s health is 30 at every level, so upgrading does not make it harder to batter down or starve. What it buys is <b>guns<\/b>: 1, then 2, then 3, covering the squares 1, 1, then 2 away.",
+ "Castle guns in defence": "Each gun is one more duel (60%) in the line of every square the castle covers, behind the soldiers and in front of any tower. Guns can&rsquo;t be killed for good: they are back for the next attack. With nothing else defending, a covered square takes 2 soldiers to pass 70% against 1 gun (60% with one man, 84% with two), 3 against 2 guns (36%, 65%, 82%), and 4 against 3 guns (22%, 48%, 68%, then 90% with five). A castle with no men inside, or a fallen one, fires nothing. Guns from two castles add up, and towers in reach make gun duels harder as well. A standing castle itself can never be stormed, at any level: only trebuchets or cutting it off from its farms bring it down.",
+ "Trebuchet": "240 timber, 160 iron and 120 stone, built at a castle; eats 2 grain every 4 hours. Fired by hand at an enemy wall, tower or castle up to 3 squares away: 1 stone a shot, 2 damage, once every 4 hours. It moves with your bands and almost always dies if caught alone. Choose the target from the trebuchet&rsquo;s own square, or tap the enemy tower, wall or castle itself and choose <b>Fire<\/b>.",
+ "Trebuchets against trebuchets and armies": "Fire at an enemy trebuchet or a standing army up to 3 squares away and you aim the stone yourself: set the counterweight, hold to swing the arm, let go to throw, and mind the wind and the hill. A direct hit destroys a trebuchet or fells 2 soldiers; a near one stops a trebuchet firing for 4 hours or fells 1. It costs 1 stone and that trebuchet&rsquo;s throw, hit or miss, and nothing throws back. The farther off the target, the harder the shot; the ground between the same two squares never changes. Practise free with the &#127919; button by the map.",
+ "Road": "1 march, 20 timber and 10 stone, a day to build. Roads only change speed, and only while they join a standing castle.",
+ "Beautifying a square": "Tap any square of your own (not a river) and choose <b>Beautify<\/b> to spend timber making it finer. There are <b>10 tiers<\/b>, bought one at a time: flower bed 10 timber, second flower bed 20, picket fence 30, fruit tree 45, little orchard 60, hedgerow 80, fountain 105, lanterns 135, banners 170, royal gardens 210 (865 timber in all). Each tier shows on the map and adds <b>1%<\/b> to what the square itself yields, so royal gardens on a farm give 10% more grain there. It is done at once and costs no marches. If the square is <b>taken, given away or burned<\/b>, its beauty is lost and the timber with it. A beautiful square may also bring <b>unforeseen benefits<\/b>. To do many squares in a row, use the <b>Beautify<\/b> button by the map: it stays on, and each tap on a square of yours buys its next tier.",
+ "Raising a tower": "A tower takes 12 hours to raise. It stands on its square at once and its materials are paid then, but until it is ready it can be attacked, makes no attack on your ground harder, and cannot be upgraded. Tap it to see when it will be ready.",
+ "Tearing down": "Walls, towers, bridges and roads of your own, at once and for no marches: half the cost comes back. Castles can&rsquo;t be torn down.",
+ "New castle": "All six squares around the site must be yours (river squares count). It takes a day, needs a soldier in the field to garrison it, and you pay when it stands: 260 timber, 200 stone and 60 iron for the second, twice that for the third, and so on. Castles stand at least 7 squares apart, never on a farm.",
+ "Feeding a castle": "A castle must be joined by your own ground to a farm you hold. Cut off, it loses health and falls after 5 days; rejoined, it heals at the same rate. A castle that falls, starved or battered down, stays fallen for a full day; after that a connected farm raises it again from 1 health. Whoever seizes a ruin gets 50 marches.",
+ "Out of the game": "No castle standing and no soldiers anywhere: your name comes off the list and your squares are destroyed. You may start again with a fresh keep.",
+ "Staying away": "After 3 days without opening the game you lose one bare square a day, outermost first. Anything built on a square keeps it safe.",
+ "Caravan": "A gift of stone, timber, iron or grain, with or without a sealed letter of up to 280 characters. No marches. You choose which of your standing castles it leaves from and which of theirs it goes to. It takes 40 minutes a square between the two (6 hours at least, 2 days at most) and costs you 1 grain every 4 hours on the road.",
+ "Gifting land": "A bare square of yours that touches the other player&rsquo;s ground. Free, instant, and it can&rsquo;t be taken back.",
+ "Claims": "Every claim is public. With a screenshot of your step count it stands. Without one, anyone may dispute it for 24 hours and the others vote for 24 more: more than half of at least 3 votes voids it, and the marches come off your next claim.",
+ "Joining": "A newcomer picks a sponsor already playing, who vouches for them by real name. Three strikes and a sponsor can vouch no more.",
+ "Crusade": "November only. Proclaimed against one player for 72 hours; crusaders&rsquo; bands beside the same square strike as one, share losses and spoils, and can pay marches into a shared treasury.",
+ "Church": "60 stone and 40 timber, on a bare square of your own (not a river, castle or tower, and not a sick square). It takes 12 hours to raise and eats 1 grain every 4 hours. You may have up to 3, and each holds up to 3 priests. Its first priest comes free. Churches never catch the plague. Castles and towers do, and a sick castle can be lost like any square, except your last standing castle, which the plague never takes.",
+ "Priests": "Train one at a finished church for 30 grain and 5 marches; he is ready in a day. A new priest has the church&rsquo;s wisdom, 10 at best. Each priest of a church who dies lowers it by 2 for every priest trained there after (never below 2); studying at the church (40 grain, 5 marches, 2 days) wins 1 back. Priests walk barefoot and unarmed, 1 square an hour over any ground, rivers too. An enemy band on his square kills him.",
+ "What a priest does": "At home, your priests give a tithe: their wisdom added up, divided by 4, in grain every 4 hours. Standing with a band, he can <b>bless<\/b> it for 1 grain: it fights as if wisdom &divide; 5 soldiers stronger (2 at wisdom 10) for a day or until its next battle; if that battle is lost, 1 chance in 4 he dies. On a square with crosses he can <b>bury<\/b> the fallen, 1 iron each.",
+ "The plague: how it starts": "The gods let it loose on 10 random bare squares at once and do not say where. Every square that catches it, at the start or later, <b>looks healthy for a day<\/b> while it already spreads to its neighbours; nobody can see it, cure it or burn it yet. Then it shows: green mist and a skull.",
+ "The plague: a sick square": "For 3 days it gives <b>half its harvest<\/b>, and a band on it loses 1 soldier every 8 hours (each one a corpse for its owner). When the 3 days run out uncured there is <b>1 chance in 5 the land is lost<\/b> (never a player&rsquo;s last standing castle): it becomes nobody&rsquo;s and any band on it dies. Otherwise it recovers, and a recovered or cured square can&rsquo;t catch it again for 2 days.",
+ "The plague: the counter": "Once the plague has begun, a <b>&#9763; Plague<\/b> box sits beside your marches above the map. It counts every square in Marchland where the sickness shows right now, everyone&rsquo;s land, and says how many of them are yours (the number turns red when any are). Sickness still hiding is not counted. Tap it to turn the plague view on or off.",
+ "The plague: how it spreads": "Every 4 hours each carrier, hidden or showing, gives it to each bare neighbour with a 20% chance, or 35% from road to road. A wall cuts that to half, a third or a quarter by its courses. It weakens a little with distance from the nearest outbreak, but never below 40% of full strength. It never ends by itself: only the gods end it.",
+ "The plague: sick bands": "Soldiers who leave a square that carries the plague, hidden or showing, take it with them: marching away does not make them safe. The band stays sick until that square&rsquo;s sickness would have ended. Every 4 hours the square it stands on catches the plague (unless it is recovering or burning), and once the sickness shows the band loses 1 soldier every 8 hours wherever it is. Sick men who join another band make the whole band sick, and a sick band that wins a battle carries it onto the square it takes. A priest in reach keeps the men from dying, lowers the chance the ground catches it, and can cure the band as he cures a square.",
+ "The plague: priests": "A priest guards his own square and the six around it, wherever he stands (at home in his church too); where priests overlap, the wisest counts. He cuts the spread into those squares by wisdom &times; 8% (80% at wisdom 10), cures each sick square there with the same chance every 4 hours, and keeps the soldiers on it from dying. But each sick square in his reach is a 4% chance every 4 hours that he dies of it, 30% at most.",
+ "The plague: fire": "Burn any square of your own (not a castle), sick or not, to make a firebreak. Burn a sick one and the sickness is gone for certain, but so is the square: it burns to the ground and is no longer yours, with anything built on it; soldiers standing there step off onto the nearest ground of yours. Nothing can catch it on the ashes for 2 days, even if someone takes the ground back. Tearing down a sick bridge is no cheaper cure: it gives nothing back, and the men on it carry the sickness off with them.",
+ "The Siege of Caffa": "While the plague rages, a ready trebuchet can hurl a corpse (you can keep up to 10, from your own soldiers who died of it) for 1 stone at an enemy square up to 3 away. That square and its six neighbours catch it, hidden for a day like any other. The gods name the one who did it a plague-bringer for 3 days.",
+ "How it fits together": "Because a square hides the plague for a day, by the time you see one sick square its neighbours may already carry it. Walls and priests slow it before it shows; a priest on the spot cures it after; fire ends it at the price of the land. Churches feed you a tithe and keep priests safe at home, but a priest is only useful near the sickness, and every one who dies there makes the next one trained at his church weaker. Sick land halves your harvest, and a farm lost to it can cut a castle off from its grain: guard the farms that feed your keeps first.",
+ "The map": "One board for everyone, 120 squares across, wrapping at every edge.",
+ "Undo": "After you take land, build, muster soldiers, send a caravan or beautify, an <b>Undo<\/b> button shows for 5 minutes and gives back what you paid. Fights, firing, tearing down, gifts, moving soldiers and claiming steps can&rsquo;t be undone, and neither can a move that something has happened to since.",
+ "Small kingdoms": "The gods bless the small: while you hold <b>fewer than 100 squares<\/b>, your land gives <b>double<\/b>. A golden banner above the map tells you when the blessing is on you.",
+ "River names": "Tap a river and choose <b>Name this river<\/b>. It costs 1 march. You must hold more than half of the claimed squares near that stretch of river, and at least 12 of them.",
+ "The chronicle": "The &#128220; button shows what happened to you in the last day. If you were away for an hour or more it opens by itself, and <b>Show me where<\/b> takes you to the latest loss.",
+ "Friends and enemies": "The &#9876; button opens a board where you mark each player as an ally, neutral or an enemy. Everyone can see the marks. They change no rules: an ally can still attack you.",
+ "Hush votes": "Tap the &#129323; beside a message to vote to quiet its writer. Three votes from three players within an hour close a mouth for 10 minutes the first time, and longer each time after, up to 4 hours. Everyone starts with 2 votes and earns more by fighting.",
+ "Honest numbers": "The step count in your picture must be easy to read. You may round to the nearest hundred and no further: 9,449 is 9,400 and 9,450 is 9,500. If you are not sure, type the exact number."
+};
+/* ═══ the picture guide ═════════════════════════════════════════════════
+   Every part of the game in small pictures, below the film. Each picture is
+   painted once with the film's own artwork the first time it comes near the
+   screen. A picture: v = the patch of board it frames [q, r, cells wide, rows
+   high]; m puts the board together; w paints on the map; g paints on top, in
+   a 300 × 220 box. Keep the captions short and plain: the pictures come first. */
+var GW=300, GH=220, GNOW=3.1;
+function paintPic(cvs,o){
+  var keep=[ctx,cam,W,H,KS,M,P], c2=Math.max(1,Math.min(window.devicePixelRatio||1,2)), wide=Math.max(cvs.clientWidth||GW,GW);
+  cvs.width=Math.round(wide*c2); cvs.height=Math.round(wide*c2*GH/GW);
+  try{
+    ctx=cvs.getContext('2d'); W=GW; H=GH; KS=cvs.width/GW; P=[]; cam={x:0,y:0,z:1,tx:0,ty:0,tz:1,sh:0,last:null,rate:2};
+    M=blank(); M.L={}; M.wild=!!o.wild; if(o.v) shot(o.v[0],o.v[1],o.v[2],o.v[3],true); if(!o.v&&!o.bare) shot(0,0,7,5,true);
+    if(o.m) o.m(); toWorld(); if(!o.bare) drawBoard(GNOW); else { toScreen(); var bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#24343A'); bg.addColorStop(1,'#33474A'); ctx.fillStyle=bg; ctx.fillRect(0,0,W,H); toWorld(); }
+    if(o.w) o.w(GNOW); toScreen(); if(o.dim){ ctx.fillStyle='rgba(6,9,10,'+o.dim+')'; ctx.fillRect(0,0,W,H); } if(o.g) o.g(GNOW);
+  }catch(e){ if(window.console) console.error('guide picture',e); }
+  ctx=keep[0]; cam=keep[1]; W=keep[2]; H=keep[3]; KS=keep[4]; M=keep[5]; P=keep[6];
+}
+/* pieces the pictures share */
+function own(list,o){ list.forEach(function(p){ put(p[0],p[1],{o:o||'you'}); }); }
+function tag(x,y,s,col,size){                                /* a word on a dark plate, so it reads on any ground */
+  size=size||22; ctx.save(); ctx.font='800 '+size+'px '+FU; var w=ctx.measureText(s).width+size*0.9; x=clamp(x,w/2+5,W-w/2-5);
+  rrect(x-w/2,y-size*0.75,w,size*1.5,size*0.4); ctx.fillStyle='rgba(8,12,13,0.88)'; ctx.fill(); ctx.strokeStyle=rgba(col||GOLD2,0.7); ctx.lineWidth=1.5; ctx.stroke();
+  text(s,x,y+1,size,col||GOLD2,'center','800 '+size+'px '+FU); ctx.restore();
+}
+function at(q,r,s,col,size,dy){ tag(sx(q,r),sy(q,r)+(dy||0),s,col,size); }
+function arrow(x0,y0,x1,y1,col,w){
+  w=w||6; var a=Math.atan2(y1-y0,x1-x0), h=w*2.6; ctx.save(); ctx.lineCap='round'; ctx.strokeStyle='rgba(6,9,10,0.85)'; ctx.lineWidth=w+5; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1-Math.cos(a)*h*0.8,y1-Math.sin(a)*h*0.8); ctx.stroke();
+  ctx.strokeStyle=col||GOLD2; ctx.lineWidth=w; ctx.stroke(); ctx.fillStyle=col||GOLD2; ctx.translate(x1,y1); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-h*1.25,-h*0.78); ctx.lineTo(-h*1.25,h*0.78); ctx.closePath(); ctx.strokeStyle='rgba(6,9,10,0.85)'; ctx.lineWidth=2.5; ctx.stroke(); ctx.fill(); ctx.restore();
+}
+function hop(a,b,col){ var x0=sx(a[0],a[1]), y0=sy(a[0],a[1]), x1=sx(b[0],b[1]), y1=sy(b[0],b[1]); arrow(lerp(x0,x1,0.2),lerp(y0,y1,0.2),lerp(x0,x1,0.86),lerp(y0,y1,0.86),col); }
+function mark(q,r,kind,s,dx,dy){ icon(kind,sx(q,r)+(dx||0),sy(q,r)+(dy||0),s||44); }
+function hours(x,y,t,r){ ctx.save(); r=r||26; ctx.beginPath(); ctx.arc(x,y,r,0,6.284); ctx.fillStyle='#F3E6BF'; ctx.fill(); ctx.strokeStyle='#3A2716'; ctx.lineWidth=3.5; ctx.stroke(); ctx.lineCap='round'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x,y-r*0.62); ctx.lineTo(x,y); ctx.lineTo(x+r*0.42,y+r*0.2); ctx.stroke(); ctx.restore(); if(t) tag(x,y+r+18,t,GOLD2,20); }
+function hexRing(q,r,rad,col){ ctx.save(); ctx.setLineDash([10,8]); ctx.strokeStyle=col||GOLD2; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(hx(q,r),hy(q,r),S*(1.73*rad+0.85),0,6.284); ctx.stroke(); ctx.restore(); }
+function graveAt(x,y,s){ ctx.save(); ctx.strokeStyle='#E8DFC8'; ctx.lineWidth=s*0.16; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x,y-s*0.5); ctx.lineTo(x,y+s*0.5); ctx.moveTo(x-s*0.3,y-s*0.18); ctx.lineTo(x+s*0.3,y-s*0.18); ctx.stroke(); ctx.restore(); }
+function phoneFrame(x,y,w,h){ rrect(x,y,w,h,16); ctx.fillStyle='#0C1214'; ctx.fill(); ctx.strokeStyle='#8C9A9A'; ctx.lineWidth=4; ctx.stroke(); }
+function button(x,y,w,h,s,col){ rrect(x-w/2,y-h/2,w,h,h*0.3); ctx.fillStyle=col||GOLD; ctx.fill(); text(s,x,y+1,h*0.5,'#1A1206','center','800 '+(h*0.5)+'px '+FU); }
+function duelRow(items,y){ items.forEach(function(it,i){ var x=150+(i-(items.length-1)/2)*56; icon(it[0],x,y,44); text(it[1],x,y+42,21,GOLD2,'center','800 21px '+FU); }); }
+function base(q,r){ return function(){ homeLand(q||0,r||0,'you'); }; }
+var ALLY='kit';
+function frontG(){ own([[-1,0],[0,-1],[-1,1],[0,0]]); own([[1,0],[1,-1],[2,-1],[2,0],[1,1]],'rival'); cell(0,0).b=3; }
+
+var GUIDE=[
+{h:'Start here'},
+{id:'idea',t:'What is Marchland?',ic:'march',film:'welcome',s:'You walk in real life. Your steps win you land in the game.',p:[
+  [{bare:1,g:function(){ ctx.strokeStyle='#4A585C'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(20,186); ctx.lineTo(280,186); ctx.stroke(); for(var i=0;i<3;i++) blob(ctx,40+i*34,180-i*2,9-i,6-i,'rgba(200,195,180,0.25)'); artPerson(ctx,160,186,136,T.p0,{face:1,ph:1.3}); }},'<b>Walk.</b> Go outside. Every step counts.'],
+  [{bare:1,g:function(){ tag(150,46,'10,000 steps',T.ink,28); arrow(150,76,150,116,GOLD2,8); for(var i=0;i<14;i++) icon('march',48+(i%7)*34,146+Math.floor(i/7)*36,30); }},'Your steps turn into <b>marches</b>. Marches are your money.'],
+  [{v:[0,0,5.6,4],m:function(){ homeLand(0,0,'you'); own([[2,-1],[-2,1],[1,1],[2,0]]); own([[3,-1],[3,-2],[2,1]],'rival'); }},'Spend marches to <b>take land</b>. Grow bigger than your rivals.']]},
+{id:'steps',t:'Claim your steps',ic:'steps',film:'steps',s:'Do this <b>once every day</b>. A day you miss is gone.',p:[
+  [{bare:1,g:function(){ phoneFrame(92,12,116,196); text('STEPS',150,50,18,T['ink-2'],'center','800 18px '+FU); text('8,200',150,92,36,GOLD2,'center','800 36px '+FU); [30,48,40,62,54].forEach(function(h,i){ ctx.fillStyle=i===4?GOLD:'#41545A'; ctx.fillRect(110+i*17,186-h,12,h); }); }},'<b>1.</b> Look at your step count on your phone.'],
+  [{bare:1,g:function(){ rrect(24,38,252,58,10); ctx.fillStyle='#F3E6BF'; ctx.fill(); text('8,200',42,68,32,'#2A1C10','left','700 32px '+FU); button(150,140,210,60,'Claim'); hand(196,152,58,1); }},'<b>2.</b> Type the number. Press <b>Claim</b>.'],
+  [{bare:1,g:function(){ [[4,9],[10,14],[20,19],[30,24]].forEach(function(r,i){ var y=34+i*50; text(r[0]+',000',92,y,24,T.ink,'right','700 24px '+FU); ctx.fillStyle=GOLD; rrect(104,y-15,r[1]*5.6,30,6); ctx.fill(); text(String(r[1]),114+r[1]*5.6,y+1,28,GOLD2,'left','800 28px '+FU); }); }},'<b>3.</b> You get marches. More steps, more marches.'],
+  [{bare:1,g:function(){ phoneFrame(56,18,96,160); text('8,200',104,84,26,GOLD2,'center','800 26px '+FU); icon('ok',206,98,92); }},'<b>4.</b> Add a <b>screenshot</b>. Then nobody can say you lied.']],
+  cl:'Limit',c:['clock:once a day','steps:30,000 steps at most'],more:['Steps to marches','Claims']},
+{id:'taps',t:'Tap a square',ic:'hand',film:'taps',s:'Everything starts with a tap on the map.',p:[
+  [{v:[0.7,0.1,4.4,3.1],m:base(),w:function(n){ drawCandidates([[2,-1],[2,0],[1,1]],n,T.p0,1); },g:function(){ tapRing(sx(2,0),sy(2,0),50,0.4); hand(sx(2,0),sy(2,0),76,1); }},'<b>Empty land:</b> one tap takes it.'],
+  [{v:[0.7,0.1,4.4,3.1],m:base(),dim:0.45,g:function(){ menuScroll(20,12,260,44,'YOUR GROUND',[['Build a wall','30 stone'],['Raise a tower',''],['Build a road','1 march']],1,0,22); }},'<b>Other squares:</b> a menu opens. Tap what you want.'],
+  [{v:[0.7,0.1,4.4,3.1],m:base(),dim:0.6,g:function(){ menuScroll(20,44,260,64,'NOT YET',[['Found a castle','','Needs a soldier']],1,-1,26); }},'<b>Grey</b> means not yet. The red words say why.']]},
+{id:'tools',t:'The buttons by the map',ic:'shield',film:'tools',s:'Lost? Tap the <b>?</b> button. It tells you what to do next. On a phone, tap <b>\u22EF</b> first.',btns:1,more:['The map','The chronicle','Friends and enemies']},
+{id:'undo',t:'Made a mistake? Undo it',ic:'undo',s:'After most moves, an <b>Undo</b> button shows for <b>5 minutes</b>.',p:[
+  [{v:[0.4,0,4.4,3.1],m:function(){ homeLand(0,0,'you'); put(-2,1,{o:'you'}); },dim:0.3,g:function(){ button(150,172,170,54,'\u21B6 Undo','#F3E6BF'); hand(206,184,50,1); }},'Tap <b>Undo</b>. You get back what you paid.'],
+  [{v:[1,0,3.6,2.6],m:function(){ frontG(); },w:function(){ artSpark(ctx,hx(0.5,0),hy(0,0),S*0.8,0.45); },g:function(){ icon('x',250,50,58); }},'You <b>cannot</b> undo fights, shots, gifts or walks.']],more:['Undo']},
+
+{h:'Your land'},
+{id:'goods',t:'Land gives you goods',ic:'timber',film:'land',s:'Every <b>4 hours</b> your land pays you.',four:1,p:[
+  [{v:[0,0,1.5,1.25],m:function(){ M.terrain={'0_0':FOREST}; own([[0,0]]); },g:function(){ icon('timber',52,178,52); tag(228,180,'+2',GOLD2,34); }},'<b>Forest</b> gives timber.'],
+  [{v:[0,0,1.5,1.25],m:function(){ M.terrain={'0_0':QUARRY}; own([[0,0]]); },g:function(){ icon('stone',52,178,52); tag(228,180,'+2',GOLD2,34); }},'<b>Quarry</b> gives stone.'],
+  [{v:[0,0,1.5,1.25],m:function(){ M.terrain={'0_0':VEIN}; own([[0,0]]); },g:function(){ icon('iron',52,178,48); tag(228,180,'+1',GOLD2,34); }},'<b>Mine</b> gives iron.'],
+  [{v:[0,0,1.5,1.25],m:function(){ M.terrain={'0_0':FIELD}; own([[0,0]]); },g:function(){ icon('grain',52,178,52); tag(228,180,'+3',GOLD2,34); }},'<b>Farm</b> gives grain.']],
+  more:['Harvest','Small kingdoms']},
+{id:'land',t:'Take empty land',ic:'march',film:'land',s:'Land must touch land you already have.',p:[
+  [{v:[0.7,0,4.6,3.2],m:base(),w:function(n){ drawCandidates([[2,-1],[2,0],[1,1],[2,-2],[1,-2]],n,T.p0,1); },g:function(){ mark(2,0,'ok',46); mark(2,-1,'ok',46); }},'Take a square <b>next to</b> yours.'],
+  [{v:[1.7,0,5.6,4],m:base(),g:function(){ mark(4,-1,'x',58); }},'<b>No jumping.</b> Far squares are too far.']],
+  c:['march:1'],more:['Empty square']},
+{id:'supply',t:'Keep your land joined up',ic:'link',film:'supply',s:'Land only pays if it is joined to your castle.',p:[
+  [{v:[1.5,0,5.2,3.6],m:function(){ homeLand(0,0,'you'); own([[2,0],[3,0],[3,-1]]); },w:function(n){ flow([[3,0],[2,0],[1,0],[0,0]],n,GOLD2,1); },g:function(){ icon('ok',266,34,48); }},'<b>Joined:</b> it pays you.'],
+  [{v:[1.5,0,5.2,3.6],m:function(){ homeLand(0,0,'you'); own([[3,0],[3,-1],[4,-1]]); own([[2,0],[2,1],[2,-1]],'rival'); cell(2,0).b=3; markSupply('you'); },g:function(){ icon('x',40,34,48); at(3.3,-0.5,'0',"#FF9C88",32,-34); }},'<b>Cut off:</b> it goes dark and pays nothing.']]},
+{id:'rivers',t:'Cross a river',ic:'bridge',film:'rivers',s:'Nobody can walk into water. Build a bridge.',p:[
+  [{v:[0.7,0,4,2.8],m:function(){ M.river={}; [[1,-2],[1,-1],[1,0],[0,1],[0,2]].forEach(function(p){ M.river[key(p[0],p[1])]=1; }); own([[0,0],[0,-1],[-1,0],[-1,1]]); },g:function(){ mark(1,0,'x',52); }},'A river <b>stops</b> you.'],
+  [{v:[0.7,0,4,2.8],m:function(){ M.river={}; [[1,-2],[1,-1],[1,0],[0,1],[0,2]].forEach(function(p){ M.river[key(p[0],p[1])]=1; }); own([[0,0],[0,-1],[-1,0],[-1,1]]); put(1,0,{o:'you',f:1}); },g:function(){ hours(246,48,'1 day'); }},'Tap it. Build a <b>bridge</b>. Wait a day.'],
+  [{v:[0.9,0,4,2.8],m:function(){ M.river={}; [[1,-2],[1,-1],[1,0],[0,1],[0,2]].forEach(function(p){ M.river[key(p[0],p[1])]=1; }); own([[0,0],[0,-1],[-1,0],[-1,1],[1,0],[2,0],[2,-1]]); },g:function(){ hop([0,0],[2,0]); }},'Now you can <b>cross</b>.']],
+  c:['march:1','timber:40','stone:20','clock:1 day'],more:['River and bridge','River names']},
+{id:'roads',t:'Roads make you fast',ic:'road',film:'roads',s:'Soldiers walk <b>3 times faster</b> on a road.',p:[
+  [{v:[0,0,4.6,3.2],m:function(){ own([[-1,0],[0,0],[1,0]]); },w:function(){ trek([[-1,0],[0,0],[1,0]],GNOW-0.55,1,3,T.p0,GNOW); },g:function(){ hours(150,40,null,24); tag(214,40,'3 h',"#FF9C88",28); }},'<b>No road:</b> 3 hours a square.'],
+  [{v:[0,0,4.6,3.2],m:function(){ put(-1,0,{o:'you',k:'castle'}); own([[0,0],[1,0]]); cell(0,0).rd=1; cell(1,0).rd=1; },w:function(){ trek([[-1,0],[0,0],[1,0]],GNOW-0.7,1,3,T.p0,GNOW); },g:function(){ hours(150,40,null,24); tag(214,40,'1 h',"#8FE0B0",28); }},'<b>Road:</b> 1 hour a square.'],
+  [{v:[0,0,4.6,3.2],m:function(){ own([[-1,0],[0,0],[1,0]]); [[-1,0],[0,0],[1,0]].forEach(function(p){ cell(p[0],p[1]).rd=1; }); },g:function(){ icon('x',150,38,48); }},'A road must join <b>your castle</b>, or it does not work.']],
+  c:['march:1','timber:20','stone:10','clock:1 day'],more:['Road']},
+{id:'hunger',t:'Feed your castle',ic:'grain',film:'hunger',s:'A castle needs a farm. No farm, no castle.',p:[
+  [{v:[1,0,4,2.8],m:function(){ M.terrain={'2_0':FIELD,'1_0':PLAIN}; put(0,0,{o:'you',k:'castle'}); own([[1,0],[2,0]]); },w:function(n){ flow([[2,0],[1,0],[0,0]],n,GOLD2,1); },g:function(){ icon('ok',264,36,48); }},'Join it to a <b>farm</b> with your own land.'],
+  [{v:[1,0,4,2.8],m:function(){ M.terrain={'2_0':FIELD}; put(0,0,{o:'you',k:'castle',hp:0.3}); own([[2,0]]); own([[1,0],[1,-1],[0,1],[1,1]],'rival'); },g:function(){ hours(256,42,'5 days'); }},'<b>Cut off</b>, it starves. It falls in 5 days.'],
+  [{v:[0.4,0,3.4,2.4],m:function(){ put(0,0,{o:'you',k:'castle',ruin:1}); put(1,0,{o:'rival',b:3}); },g:function(){ tag(76,34,'+50',GOLD2,32); icon('march',136,34,36); }},'Whoever takes the <b>ruin</b> wins 50 marches.']],more:['Feeding a castle']},
+{id:'castles',t:'Build a new castle',ic:'castle',film:'castles',s:'You can have more than one. Each costs more than the last.',p:[
+  [{v:[0,0,4,3.1],m:function(){ own([[0,0]].concat(ring(0,0))); M.terrain={'0_0':PLAIN}; },w:function(n){ spot(0,0,n,GOLD2,1); },g:function(){ ring(0,0).forEach(function(p,i){ text(String(i+1),sx(p[0],p[1]),sy(p[0],p[1])+1,30,GOLD2,'center','800 30px '+FU); }); }},'Hold all <b>6 squares</b> around the spot.'],
+  [{v:[0,0,4,3.1],m:function(){ own([[0,0]].concat(ring(0,0))); cell(0,0).cb=0.6; cell(-1,0).b=1; },g:function(){ hours(252,42,'1 day'); }},'Wait a day. Keep <b>1 soldier</b> ready to guard it.'],
+  [{v:[3.5,0,9.4,6.6],m:function(){ homeLand(0,0,'you'); homeLand(7,0,'you'); own([[2,0],[3,0],[4,0],[5,0]]); },g:function(){ arrow(150,64,sx(0,0)+10,64,GOLD2,5); arrow(150,64,sx(7,0)-10,64,GOLD2,5); tag(150,40,'7 squares',GOLD2,24); }},'Castles must stand <b>7 squares</b> apart.']],
+  c:['timber:260','stone:200','iron:60','clock:1 day'],more:['New castle','Upgrading a castle']},
+{id:'beauty',t:'Make your land beautiful',ic:'flower',film:'beauty',s:'Spend timber on gardens. There are 10 steps.',p:[
+  [{v:[0,0,1.7,1.4],m:function(){ own([[0,0]]); cell(0,0).bu=1; M.terrain={'0_0':PLAIN}; }},'Start with <b>flowers</b>. 10 timber.'],
+  [{v:[0,0,1.7,1.4],m:function(){ own([[0,0]]); cell(0,0).bu=7; M.terrain={'0_0':PLAIN}; }},'Add trees, a hedge, a <b>fountain</b>.'],
+  [{v:[0,-0.1,1.7,1.4],m:function(){ own([[0,0]]); cell(0,0).bu=10; M.terrain={'0_0':PLAIN}; },g:function(){ tag(236,190,'+10%',GOLD2,28); }},'<b>Royal gardens!</b> This square gives 10% more.']],
+  c:['timber:10 to 210'],more:['Beautifying a square']},
+{id:'last',t:'Do not stay away too long',ic:'sleep',film:'last',s:'Open the game at least every <b>3 days</b>.',p:[
+  [{v:[0,0,4.4,3.1],m:base(),g:function(){ ['z','z','Z'].forEach(function(z,i){ label(178+i*26,60-i*18,z,28+i*8,T.ink,1,'italic 800 '); }); tag(70,34,'3 days',"#FF9C88",26); }},'Away for 3 days? Trouble starts.'],
+  [{v:[0,0,4.4,3.1],m:function(){ homeLand(0,0,'you'); drop(1,0); drop(0,1); drop(1,-1); cell(-1,0).w=2; put(0,-1,{o:'you',k:'tower'}); },g:function(){ mark(1,0,'x',40); mark(0,1,'x',40); mark(1,-1,'x',40); }},'You lose <b>one empty square a day</b>. Squares with a building stay.'],
+  [{v:[0,0,4.4,3.1],m:function(){ put(0,0,{o:'you',k:'castle',ruin:1}); },dim:0.25,g:function(){ stamp('OUT',150,110,48,'#FF7A5E',1,-0.12); }},'No castle and no soldiers? You are <b>out</b>. You may start again.']],more:['Staying away','Out of the game']},
+
+{h:'Fighting'},
+{id:'soldiers',t:'Get soldiers',ic:'sword',film:'soldiers',s:'You need soldiers to take land from other players.',p:[
+  [{v:[0,0,2.8,2],m:function(){ homeLand(0,0,'you'); cell(0,0).b=1; },g:function(){ tag(62,34,'    25',GOLD2,26); icon('iron',38,34,34); tag(62,84,'    40',GOLD2,26); icon('grain',38,84,36); }},'Tap your <b>castle</b>. Choose <b>Muster a soldier</b>.'],
+  [{v:[0.6,0,4.2,3],m:function(){ homeLand(0,0,'you'); own([[2,0]]); },w:function(){ trek([[0,0],[1,0],[2,0]],GNOW-0.6,1,3,T.p0,GNOW); },g:function(){ arrow(sx(0,0)+30,sy(0,0)+44,sx(2,0),sy(0,0)+44); }},'Tap them, tap <b>Move</b>, tap where to go. Walking is <b>free</b>.'],
+  [{v:[0,0,4.6,3.4],m:function(){ own([[0,0]].concat(ring(0,0))); cell(0,0).b=3; },w:function(){ hexRing(0,0,1); },g:function(){ ring(0,0).forEach(function(p){ mark(p[0],p[1],'shield',30); }); }},'Standing still, they <b>guard</b> the squares around them.'],
+  [{bare:1,g:function(){ for(var i=0;i<3;i++) artPerson(ctx,60+i*42,170,82,T.p0,{face:1,ph:0}); arrow(206,120,178,120,GOLD2,7); icon('grain',244,118,78); }},'Soldiers <b>eat grain</b>. Run out, and they leave you.']],
+  c:['iron:25','grain:40'],more:['Soldier']},
+{id:'battle',t:'Attack!',ic:'swords',film:'battle',s:'Put your soldiers <b>next to</b> the square you want.',p:[
+  [{v:[0.6,0,3.8,2.7],m:frontG,g:function(){ hop([0,0],[1,0],'#FF7A5E'); }},'<b>1.</b> Stand beside it. Tap it. Choose <b>Take this square</b>.'],
+  [{v:[0.6,0,3.8,2.7],m:frontG,dim:0.6,g:function(){ parchment(46,30,208,158,1); text('YOUR CHANCE',150,62,20,'#7A5A2A','center','800 20px '+FU); text('77%',150,114,64,INKP,'center','800 64px '+FD); text('to win',150,162,24,INKP,'center','600 24px '+FU); }},'<b>2.</b> Read your <b>chance</b> first. Over 70% is good.'],
+  [{bare:1,g:function(){ text('They stand in a line',150,34,22,T.ink,'center','700 22px '+FU); duelRow([['wall','65%'],['sword','50%'],['gun','60%'],['tower','55%'],['treb','90%']],98); text('your chance in each fight',150,184,19,T['ink-2'],'center','600 19px '+FU); }},'<b>3.</b> Your men fight them <b>one at a time</b>.'],
+  [{v:[0.6,0,3.8,2.7],m:function(){ frontG(); put(1,0,{o:'you',b:2}); cell(0,0).b=0; },g:function(){ icon('ok',42,40,52); tag(200,38,'+ goods',GOLD2,26); }},'<b>Win:</b> the land is yours, and some of their goods.'],
+  [{v:[0.6,0,3.8,2.7],m:function(){ frontG(); cell(0,0).b=0; cell(1,0).b=2; },g:function(){ icon('x',42,40,52); [-28,0,28].forEach(function(d){ graveAt(sx(0,0)+d,sy(0,0)+4,28); }); }},'<b>Lose:</b> all the men you sent die.']],
+  c:['march:2, win or lose'],more:['Enemy square','How a battle is fought']},
+{id:'walls',t:'Walls and towers',ic:'wall',film:'walls',s:'Make your land hard to take.',p:[
+  [{v:[0,0,2.6,1.9],m:function(){ own([[0,0]]); cell(0,0).w=3; },g:function(){ tag(150,28,'up to 3 high',GOLD2,24); }},'<b>Wall:</b> each layer is one more fight for them.'],
+  [{v:[0,0,4.6,3.4],m:function(){ homeLand(0,0,'you'); put(0,0,{o:'you',k:'tower',hp:1}); },w:function(){ hexRing(0,0,1); }},'<b>Tower:</b> all attacks near it get harder.'],
+  [{bare:1,g:function(){ [1,2,3].forEach(function(l,i){ artTower(ctx,56+i*94,120,48+i*8,T.p0,0); text(['I','II','III'][i],56+i*94,192,30,GOLD2,'center','800 30px '+FD); }); }},'<b>Upgrade</b> it. It gets stronger and reaches further.']],
+  c:['stone:30 for a wall','stone:40','timber:30 for a tower','clock:12 hours'],more:['Wall','Tower','Raising a tower','Upgrading a tower','Several towers','Tower or the square beside it?','Attacking the tower itself','Wearing a tower down','Castle guns in defence','Tearing down']},
+{id:'treb',t:'Trebuchets',ic:'treb',film:'treb',s:'A big stone thrower. It breaks walls, towers and castles.',p:[
+  [{v:[0.4,0,2.8,2],m:function(){ homeLand(0,0,'you'); cell(1,0).treb=1; }},'Build it at your <b>castle</b>.'],
+  [{v:[1.4,-0.1,5.4,3.8],m:function(){ own([[0,0],[-1,0],[0,-1]]); cell(0,0).treb=1; own([[1,0],[2,0],[3,-1],[2,-1],[3,0]],'rival'); put(3,0,{o:'rival',k:'castle',hp:0.6}); put(2,-1,{o:'rival',k:'tower',hp:0.5}); },g:function(){ ctx.strokeStyle='#FFF3CF'; ctx.setLineDash([4,9]); ctx.lineWidth=4; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(sx(0,0),sy(0,0)-20); ctx.quadraticCurveTo(sx(1.5,0),10,sx(3,0),sy(3,0)-24); ctx.stroke(); ctx.setLineDash([]); tag(150,196,'3 squares',GOLD2,24); }},'Tap an enemy building and choose <b>Fire</b>. It never misses.'],
+  [{v:[0,0,2.8,2],m:function(){ own([[0,0],[-1,0],[1,0]]); cell(0,0).treb=1; },g:function(){ hours(248,46,'4 hours'); }},'Then wait <b>4 hours</b> to fire again.'],
+  [{v:[0.5,0,2.8,2],m:function(){ own([[0,0]]); put(1,0,{o:'rival',b:2}); cell(0,0).treb=1; },g:function(){ hop([1,0],[0,0],'#FF7A5E'); }},'It <b>cannot fight</b>. Keep soldiers with it.']],
+  c:['timber:240','iron:160','stone:120','stone:1 a shot'],more:['Trebuchet']},
+{id:'aim',t:'Aim at armies and trebuchets',ic:'target',film:'aim',s:'You throw this stone yourself. You can miss!',p:[
+  [{bare:1,g:function(n){ ctx.save(); ctx.translate(8,-6); ctx.scale(0.545,0.52); aimRange(n,{w:0.8,a:0,u:0,men:1,arc:1,hi:'w'}); ctx.restore(); }},'<b>1.</b> Slide the <b>weight</b>. Heavier goes further.'],
+  [{bare:1,g:function(n){ ctx.save(); ctx.translate(8,-6); ctx.scale(0.545,0.52); aimRange(n,{w:1,a:0.5,u:0.45,men:1,down:1,hi:'b'}); ctx.restore(); hand(222,206,40,1); }},'<b>2.</b> <b>Hold</b> the red button. <b>Let go</b> to throw.'],
+  [{bare:1,g:function(n){ ctx.save(); ctx.translate(8,-6); ctx.scale(0.545,0.52); aimRange(n,{w:1,a:0,u:1,men:1,smashed:1}); ctx.restore(); tag(170,34,'Smashed!',GOLD2,28); }},'<b>3.</b> A hit breaks a trebuchet or kills <b>2 soldiers</b>.'],
+  [{bare:1,g:function(){ mapBtn(150,92,120,'target',true); tag(150,188,'Free practice',GOLD2,26); }},'<b>Practise</b> with this button by the map. It is free.']],
+  c:['stone:1, hit or miss','clock:4 hours to reload'],more:['Trebuchets against trebuchets and armies']},
+
+{h:'Church and plague'},
+{id:'church',t:'Build a church, train priests',ic:'church',film:'church',s:'Priests help your soldiers and heal the plague.',p:[
+  [{v:[0,0.05,2.3,1.7],m:function(){ M.terrain={'0_0':PLAIN}; own([[0,0],[1,0],[-1,0]]); cell(0,0).ch=1; },g:function(){ hours(250,46,'12 hours'); }},'Tap a bare square of yours. <b>Build a church</b>.'],
+  [{bare:1,g:function(){ [0,1,2].forEach(function(i){ ctx.save(); ctx.globalAlpha=1; artPriest(ctx,62+i*84,170,120,T.p0,{face:1,glow:i===0}); ctx.restore(); }); tag(62,196,'free',"#8FE0B0",22); }},'It holds <b>3 priests</b>. The first one is free.'],
+  [{v:[-0.3,0,2.8,2],m:function(){ M.terrain={'0_0':PLAIN}; own([[0,0],[1,0],[-1,0]]); cell(0,0).ch=1; cell(0,0).cand=3; },g:function(){ arrow(182,96,216,96); icon('grain',252,96,58); }},'At home, priests bring you <b>grain</b>.']],
+  c:['stone:60','timber:40','grain:30 a priest','march:5 a priest'],more:['Church','Priests']},
+{id:'priests',t:'What priests do',ic:'priest',film:'church',s:'Tap any square and choose <b>Send a priest here</b>.',p:[
+  [{v:[1,0,4.2,3],m:function(){ M.river={}; [[1,-2],[1,-1],[1,0],[0,1],[0,2]].forEach(function(p){ M.river[key(p[0],p[1])]=1; }); own([[0,0],[2,0],[2,-1],[-1,0]]); },w:function(){ pilgrim([[0,0],[1,0],[2,0]],GNOW-1,2,T.p0,GNOW); },g:function(){ hours(46,40,null,24); tag(108,40,'1 h',"#8FE0B0",28); }},'<b>Walk:</b> 1 hour a square. Even over rivers.'],
+  [{v:[0,-0.05,2.4,1.8],m:function(){ own([[0,0],[1,0],[-1,0]]); cell(0,0).b=3; cell(0,0).halo=1; },w:function(){ artPriest(ctx,hx(0,0)+S*0.95,hy(0,0)+S*0.42,S*0.8,T.p0,{face:-1,bless:1}); },g:function(){ tag(62,36,'+2',GOLD2,32); }},'<b>Bless</b> soldiers beside him. They fight like 2 more men.'],
+  [{v:[0.5,0,2.8,2],m:function(){ own([[0,0]]); put(1,0,{o:'rival',b:3}); },w:function(){ artPriest(ctx,hx(0,0),hy(0,0)+S*0.42,S*0.95,T.p0,{face:1}); },g:function(){ hop([1,0],[0.15,0],'#FF7A5E'); icon('x',40,36,46); }},'<b>Danger:</b> enemy soldiers kill him if he is alone.']],
+  c:['grain:1 a blessing'],more:['What a priest does']},
+{id:'plague',t:'The plague',ic:'skull',film:'plague',s:'A sickness that spreads from square to square.',note:'<b>Good news:</b> the gods have stopped the plague for now. It does not spread today, but it may come back.',p:[
+  [{v:[0,0,3.6,2.7],m:function(){ own([[0,0]].concat(ring(0,0))); },g:function(){ text('?',sx(0,0),sy(0,0),60,'#D6E08A','center','800 60px '+FU); tag(236,32,'1 day',GOLD2,26); }},'First it <b>hides</b> for a day. The land looks fine.'],
+  [{v:[0,0,2.6,1.9],m:function(){ own([[0,0],[1,0],[-1,0]]); cell(0,0).sick=1; },g:function(){ tag(232,32,'3 days',GOLD2,26); }},'Then you see the <b>skull</b>. Half the harvest. Soldiers there die.'],
+  [{v:[0,0,3.8,2.9],m:function(){ own([[0,0]].concat(ring(0,0))); [[0,0],[1,0],[0,-1],[-1,1]].forEach(function(p){ cell(p[0],p[1]).sick=1; }); },g:function(){ [[1,0],[0,-1],[-1,1]].forEach(function(p){ hop([0,0],p,'#D6E08A'); }); }},'It <b>spreads</b> to the squares next to it.'],
+  [{v:[0,0,2.6,1.9],m:function(){ own([[1,0],[-1,0]]); },g:function(){ mark(0,0,'x',70); tag(150,192,'1 in 5',"#FF9C88",28); }},'Do nothing, and you may <b>lose the land</b>.']],
+  more:['The plague: how it starts','The plague: a sick square','The plague: how it spreads','The plague: sick bands','The plague: the counter']},
+{id:'cure',t:'Fight the plague',ic:'fire',film:'plague',s:'Three things help.',p:[
+  [{v:[0,0,3.2,2.4],m:function(){ own([[0,0]].concat(ring(0,0))); cell(1,0).sick=1; cell(0,-1).sick=1; },w:function(){ hexRing(0,0,1); artPriest(ctx,hx(0,0),hy(0,0)+S*0.42,S*0.95,T.p0,{face:1,glow:1}); }},'<b>Priest:</b> heals his square and the 6 around it.'],
+  [{v:[0.5,0,2.8,2],m:function(){ own([[0,0],[1,0]]); cell(1,0).sick=1; cell(0,0).w=3; },g:function(){ tag(150,28,'slower',GOLD2,26); }},'<b>Wall:</b> slows it down.'],
+  [{v:[0,0,2.6,1.9],m:function(){ own([[0,0],[1,0],[-1,0]]); cell(0,0).fire=1; },g:function(){ tag(150,28,'land is gone',"#FF9C88",26); }},'<b>Fire:</b> ends it for sure. But you lose the square.']],
+  more:['The plague: priests','The plague: fire','The Siege of Caffa','How it fits together']},
+
+{h:'Other players'},
+{id:'caravans',t:'Send a gift by caravan',ic:'cart',film:'caravans',s:'Send goods to a friend. It costs <b>no marches</b>.',p:[
+  [{v:[0.5,0.05,2.6,1.9],m:function(){ own([[0,0],[1,0],[-1,0],[2,0]]); },w:function(){ artCaravan(ctx,hx(0.5,0)+8,hy(0,0)+S*0.2,S*1.05,T.p0,0.4,1); },g:function(){ ['stone','timber','iron','grain'].forEach(function(g,i){ icon(g,60+i*60,32,40); }); }},'Load <b>stone, timber, iron or grain</b>.'],
+  [{v:[2.5,0,7,5],m:function(){ homeLand(0,0,'you'); homeLand(5,0,ALLY); },g:function(){ hop([0.4,0],[4.8,0]); hours(150,44,null,24); }},'It goes from <b>your castle to theirs</b>. It takes 6 hours to 2 days.'],
+  [{bare:1,g:function(){ ctx.fillStyle=PARCH; ctx.fillRect(66,50,168,116); ctx.strokeStyle='#8E6A40'; ctx.lineWidth=3; ctx.strokeRect(66,50,168,116); ctx.beginPath(); ctx.moveTo(66,50); ctx.lineTo(150,118); ctx.lineTo(234,50); ctx.stroke(); seal(150,118,22,1); }},'You can add a <b>secret letter</b>.']],
+  c:['grain:1 every 4 hours'],more:['Caravan']},
+{id:'gift',t:'Give land away',ic:'gift',film:'caravans',s:'Give a bare square to a neighbour. It is free.',p:[
+  [{v:[0.5,0,3.8,2.7],m:function(){ own([[-1,0],[0,0],[0,-1]]); own([[1,0],[2,0],[1,-1]],ALLY); },g:function(){ hop([0,0],[1,0]); }},'It must <b>touch</b> their land.'],
+  [{v:[0.5,0,3.8,2.7],m:function(){ own([[-1,0],[0,-1]]); own([[0,0],[1,0],[2,0],[1,-1]],ALLY); },w:function(n){ spot(0,0,n,GOLD2,1); }},'Now it is <b>theirs</b>. You cannot take it back.']],more:['Gifting land']},
+{id:'chat',t:'Talk to the others',ic:'chat',s:'Open the chat at the bottom of the screen.',p:[
+  [{bare:1,g:function(){ [['swords',T.p1],['sword',T.p0]].forEach(function(b,i){ var y=40+i*88; rrect(i?92:24,y,184,64,16); ctx.fillStyle=i?'#1F4A40':'#4A2620'; ctx.fill(); }); text('We attack at dawn!',116,73,19,T.ink,'center','600 19px '+FU); text('I am with you!',184,161,20,T.ink,'center','600 20px '+FU); }},'<b>War room:</b> talk about the game.'],
+  [{bare:1,g:function(){ [-1,1].forEach(function(d){ ctx.save(); ctx.translate(150+d*46,120); ctx.rotate(d*-0.16); rrect(-32,-46,64,96,8); ctx.fillStyle='#A77B4F'; ctx.fill(); ctx.strokeStyle='#5E4023'; ctx.lineWidth=4; ctx.stroke(); ctx.lineWidth=9; ctx.strokeStyle='#A77B4F'; ctx.beginPath(); ctx.arc(d*-38,2,22,0,6.284); ctx.globalCompositeOperation='destination-over'; ctx.stroke(); ctx.globalCompositeOperation='source-over'; blob(ctx,-16,-48,20,14,'#FBF3DC'); blob(ctx,14,-50,22,15,'#FBF3DC'); ctx.restore(); }); }},'<b>Tavern:</b> talk about anything else.']],more:['Hush votes']},
+{id:'honest',t:'No cheating',ic:'scales',film:'honest',s:'Everyone can see every step claim.',p:[
+  [{bare:1,g:function(){ phoneFrame(50,22,92,156); text('8,200',96,96,25,GOLD2,'center','800 25px '+FU); stamp('OK',214,100,46,'#5FCB7A',1,-0.12); }},'With a <b>clear picture</b>, your claim stands.'],
+  [{bare:1,g:function(){ tag(150,34,'30,000 ???',"#FF9C88",28); [0,1,2].forEach(function(i){ artPerson(ctx,72+i*78,200,96,[T.p1,T.steel,T.brass][i],{face:i<2?1:-1,ph:0}); }); }},'<b>No picture?</b> Others may question it.'],
+  [{bare:1,g:function(){ ['x','x','ok'].forEach(function(k,i){ icon(k,70+i*80,72,62); }); icon('march',108,166,46); tag(196,166,'taken',"#FF9C88",28); }},'They <b>vote</b>. Lose, and your marches are taken back.']],more:['Claims','Honest numbers']},
+{id:'join',t:'Bring a friend',ic:'friend',film:'join',s:'A new player needs someone in the game to <b>vouch</b> for them.',p:[
+  [{bare:1,g:function(){ artPerson(ctx,92,184,116,T.p0,{face:1,ph:0}); artPerson(ctx,212,184,116,'#B98AE0',{face:-1,ph:0}); tag(92,34,'You',"#8FE0B0",24); tag(212,34,'New',"#D8B8F5",24); }},'They pick <b>you</b> when they sign up.'],
+  [{bare:1,g:function(){ parchment(50,26,200,164,1); text('I know them.',150,76,24,INKP,'center','italic 600 24px '+FB); text('Real name, too.',150,108,24,INKP,'center','italic 600 24px '+FB); seal(208,156,24,1); }},'You say you know them, by their <b>real name</b>.'],
+  [{bare:1,g:function(){ [0,1,2].forEach(function(i){ icon('shield',70+i*80,104,72); icon('x',70+i*80,104,46); }); }},'If they cheat, you get a strike. <b>3 strikes</b> and you cannot vouch.']],more:['Joining']},
+
+{h:'Good to know'},
+{id:'world',t:'The world can grow',ic:'lava',s:'Sometimes the gods split the earth and new land appears.',p:[
+  [{v:[0,0,5,3.6],wild:1,m:function(){ own([[-2,0],[-2,1],[-1,-1]]); own([[2,0],[2,-1],[1,1]],'rival'); },w:function(){ ctx.save(); ctx.lineJoin='round'; [['#5E1A0A',34],['#E2541E',20],['#FFC45A',7]].forEach(function(l){ ctx.strokeStyle=l[0]; ctx.lineWidth=l[1]; ctx.beginPath(); ctx.moveTo(20,-170); ctx.lineTo(-14,-90); ctx.lineTo(16,-30); ctx.lineTo(-18,40); ctx.lineTo(12,100); ctx.lineTo(-8,180); ctx.stroke(); }); ctx.restore(); }},'The new ground is <b>lava</b> at first. Nobody can go in.'],
+  [{v:[0,0,5,3.6],wild:1,m:function(){ own([[-2,0],[-2,1],[-1,-1]]); own([[2,0],[2,-1],[1,1]],'rival'); },w:function(n){ drawCandidates([[0,-1],[-1,0],[0,0],[1,0],[-1,1],[0,1],[1,-1]],n,GOLD2,1); },g:function(){ tag(150,34,'1 to 2 days',GOLD2,26); }},'When it <b>cools</b>, anyone can take it.']],more:['Earthquakes and lava']},
+{id:'crusade',t:'Crusades (November only)',ic:'cross',s:'In November, players can join forces against one rival. There are none right now.',p:[
+  [{v:[0.6,0,3.8,2.9],m:function(){ own([[1,0],[2,0],[2,-1]],'rival'); own([[0,0]]); put(1,-1,{o:'kit',b:3}); put(0,1,{o:'gold',b:2}); cell(0,0).b=4; },w:function(){ [[0,0],[1,-1],[0,1]].forEach(function(p){ banner(hx(p[0],p[1])-S*0.7,hy(p[0],p[1])+S*0.3,S*0.8,1); }); },g:function(){ tag(222,190,'4+3+2 = 9',GOLD2,24); }},'Friends beside the same square <b>attack together</b>.']],more:['Crusade']}
+];
+var ICONS={
+  steps:function(){ [[-0.18,0.16,-0.1],[0.18,-0.16,0.1]].forEach(function(p){ ctx.save(); ctx.translate(p[0],p[1]); ctx.rotate(p[2]); blob(ctx,0,-0.08,0.13,0.19,GOLD2); blob(ctx,0,0.2,0.1,0.09,GOLD2); ctx.restore(); }); },
+  hand:function(){ hand(-0.06,-0.42,0.72,1); },
+  undo:function(){ ctx.strokeStyle=GOLD2; ctx.lineWidth=0.12; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(0.02,0.06,0.28,-2.6,1.6); ctx.stroke(); ctx.fillStyle=GOLD2; ctx.beginPath(); ctx.moveTo(-0.46,-0.08); ctx.lineTo(-0.1,-0.02); ctx.lineTo(-0.3,-0.4); ctx.fill(); },
+  link:function(){ ctx.strokeStyle=GOLD2; ctx.lineWidth=0.11; [-0.17,0.17].forEach(function(d){ ctx.beginPath(); ctx.ellipse(d,0,0.24,0.15,0,0,6.284); ctx.stroke(); }); },
+  bridge:function(){ ctx.fillStyle='#3F9EC6'; ctx.fillRect(-0.45,0.14,0.9,0.24); ctx.strokeStyle='#A77B4F'; ctx.lineWidth=0.13; ctx.beginPath(); ctx.arc(0,0.34,0.4,Math.PI*1.08,Math.PI*1.92); ctx.stroke(); },
+  road:function(){ poly(ctx,[[-0.4,0.42],[-0.1,-0.42],[0.1,-0.42],[0.4,0.42]],'#A39271','#655941',0.05); ctx.fillStyle='#F3E6BF'; ctx.fillRect(-0.03,0.16,0.06,0.18); ctx.fillRect(-0.025,-0.14,0.05,0.16); },
+  castle:function(){ big(function(){ artCastle(ctx,0,2,30,T.p0,0); }); }, church:function(){ big(function(){ artChurch(ctx,0,6,30,T.p0,0,{}); }); },
+  priest:function(){ big(function(){ artPriest(ctx,0,24,40,T.p0,{}); }); }, treb:function(){ drawTrebS(); },
+  gun:function(){ ctx.fillStyle='#8C948F'; ctx.save(); ctx.rotate(-0.35); ctx.fillRect(-0.3,-0.13,0.7,0.24); ctx.restore(); blob(ctx,-0.12,0.2,0.2,0.2,'#7C5B3B'); blob(ctx,-0.12,0.2,0.07,0.07,'#2A1C10'); },
+  flower:function(){ ctx.fillStyle='#4F8A3A'; ctx.fillRect(-0.03,0,0.06,0.46); bzFlower(ctx,0,-0.08,0.36,'#EF8FB1','#F7D64A',0); },
+  sleep:function(){ text('Zz',0,0.02,0.7,T.ink,'center','italic 800 0.66px '+FU); },
+  swords:function(){ icon('sword',0,0,1); ctx.scale(-1,1); icon('sword',0,0,1); },
+  target:function(){ [[0.46,'#C7402C'],[0.32,'#F4EBD6'],[0.17,'#C7402C']].forEach(function(r){ blob(ctx,0,0,r[0],r[0],r[1]); }); },
+  skull:function(){ ctx.fillStyle='#E8E2CF'; blob(ctx,0,-0.08,0.36,0.34,'#E8E2CF'); ctx.fillRect(-0.18,0.1,0.36,0.3); blob(ctx,-0.14,-0.04,0.1,0.12,'#2A2616'); blob(ctx,0.14,-0.04,0.1,0.12,'#2A2616'); ctx.fillStyle='#2A2616'; ctx.fillRect(-0.03,0.1,0.06,0.09); ctx.fillRect(-0.08,0.27,0.03,0.13); ctx.fillRect(0.05,0.27,0.03,0.13); },
+  fire:function(){ ctx.fillStyle='#E2681F'; ctx.beginPath(); ctx.moveTo(0,-0.48); ctx.bezierCurveTo(0.1,-0.15,0.42,-0.05,0.32,0.24); ctx.bezierCurveTo(0.24,0.5,-0.24,0.5,-0.32,0.24); ctx.bezierCurveTo(-0.4,0,-0.12,-0.12,0,-0.48); ctx.fill(); blob(ctx,0,0.26,0.15,0.18,'#FFD36B'); },
+  cart:function(){ ctx.fillStyle='#A77B4F'; ctx.fillRect(-0.4,-0.02,0.8,0.24); ctx.fillStyle='#F1E8D2'; ctx.beginPath(); ctx.arc(0,-0.02,0.36,Math.PI,0); ctx.fill(); [-0.22,0.22].forEach(function(x){ blob(ctx,x,0.28,0.14,0.14,'#59402A'); blob(ctx,x,0.28,0.05,0.05,'#C79A6A'); }); },
+  gift:function(){ ctx.fillStyle=T.p0; ctx.fillRect(-0.34,-0.12,0.68,0.5); ctx.fillStyle=GOLD2; ctx.fillRect(-0.07,-0.12,0.14,0.5); ctx.fillRect(-0.4,-0.2,0.8,0.12); ctx.strokeStyle=GOLD2; ctx.lineWidth=0.08; ctx.beginPath(); ctx.ellipse(-0.13,-0.3,0.13,0.09,0.5,0,6.284); ctx.moveTo(0.26,-0.3); ctx.ellipse(0.13,-0.3,0.13,0.09,-0.5,0,6.284); ctx.stroke(); },
+  chat:function(){ rrect(-0.44,-0.36,0.88,0.56,0.14); ctx.fillStyle=T.p0; ctx.fill(); ctx.beginPath(); ctx.moveTo(-0.2,0.16); ctx.lineTo(-0.26,0.42); ctx.lineTo(0.06,0.18); ctx.fill(); [-0.2,0,0.2].forEach(function(x){ blob(ctx,x,-0.08,0.055,0.055,'#0B0F11'); }); },
+  scales:function(){ ctx.strokeStyle=GOLD2; ctx.lineWidth=0.07; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(0,-0.4); ctx.lineTo(0,0.38); ctx.moveTo(-0.36,-0.26); ctx.lineTo(0.36,-0.26); ctx.moveTo(-0.2,0.4); ctx.lineTo(0.2,0.4); ctx.stroke(); ctx.fillStyle=GOLD2; [-0.34,0.34].forEach(function(x){ ctx.beginPath(); ctx.arc(x,0.02,0.16,0,Math.PI); ctx.fill(); }); },
+  friend:function(){ [[-0.17,T.p0],[0.2,'#B98AE0']].forEach(function(p){ blob(ctx,p[0],-0.2,0.15,0.16,'#E0B48E'); ctx.fillStyle=p[1]; ctx.beginPath(); ctx.arc(p[0],0.3,0.24,Math.PI,0); ctx.fill(); }); },
+  lava:function(){ poly(ctx,[[-0.44,0.4],[-0.14,-0.24],[0.14,-0.24],[0.44,0.4]],'#5B5D65','#2A2C30',0.04); poly(ctx,[[-0.14,-0.24],[0.14,-0.24],[0.08,0.02],[0.02,-0.08],[-0.05,0.16]],'#E2541E'); blob(ctx,0,-0.34,0.09,0.11,'#FFC45A'); },
+  cross:function(){ ctx.fillStyle='#F7EBC0'; rrect(-0.38,-0.4,0.76,0.8,0.08); ctx.fill(); ctx.fillStyle='#8E1B1B'; ctx.fillRect(-0.07,-0.3,0.14,0.6); ctx.fillRect(-0.24,-0.14,0.48,0.14); },
+  clock:function(){ blob(ctx,0,0,0.44,0.44,'#F3E6BF'); ctx.strokeStyle='#3A2716'; ctx.lineWidth=0.08; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(0,-0.26); ctx.lineTo(0,0); ctx.lineTo(0.18,0.08); ctx.stroke(); }
+};
+function big(f){ ctx.save(); ctx.scale(0.02,0.02); f(); ctx.restore(); }   /* the map art wants whole pixels, not fractions of one */
+function drawTrebS(){ big(function(){ drawTreb(0,20,46,T.p0,-0.55); }); }
+var iconFilm=icon;
+icon=function(kind,x,y,s){ if(!ICONS[kind]) return iconFilm(kind,x,y,s); ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.lineJoin='round'; ICONS[kind](); ctx.restore(); };
+var icoUrl={};
+function icoSrc(kind){                                       /* a little picture as an image address, painted once */
+  if(icoUrl[kind]) return icoUrl[kind];
+  var c=document.createElement('canvas'), keep=ctx, ks=KS; c.width=c.height=88; ctx=c.getContext('2d'); KS=1;
+  try{ ctx.translate(44,44); icon(kind,0,0,78); }catch(e){ if(window.console) console.error('icon',kind,e); }
+  ctx=keep; KS=ks; return (icoUrl[kind]=c.toDataURL());
+}
+function ico(kind,cls){ return '<img class="'+(cls||'ico')+'" src="'+icoSrc(kind)+'" alt="'+(GOOD_ALT[kind]||'')+'" width="24" height="24">'; }
+var GOOD_ALT={timber:'timber',stone:'stone',iron:'iron',grain:'grain',march:'marches',clock:'time'};
+var BTNS=[['\u25CE','My keep','Goes to your castle.'],['shield','Next band','Jumps to your soldiers, one band at a time.'],['\u2691','Find a player','Shows you a rival.'],['target','Take the Shot','Practise aiming. Free.'],['\u2630','Players','A list of everyone. Tap a name to go there.'],['swords','Diplomacy','Mark friends and enemies.'],['\u2620\uFE0E','War ledger','Who took land from whom.'],['grain','Supply','Shows how your castles are fed. Red squares are weak spots.'],['skull','Plague','Shows sick land.'],['scroll','Chronicle','What happened to you in the last day.'],['film','Saga films','Watch the cartoons.'],['book','How to play','Opens this guide.'],['?','What now?','Tells you what to do next.']];
+function btnSrc(kind){
+  var c=document.createElement('canvas'), keep=ctx, ks=KS; c.width=c.height=112; ctx=c.getContext('2d'); KS=1;
+  if(kind==='grain'||kind==='skull'){ mapBtn(56,56,100,'',false); icon(kind,56,56,62); }
+  else if(kind==='scroll'){ mapBtn(56,56,100,'',false); parchment(34,30,44,52,1); }
+  else if(kind==='film'){ mapBtn(56,56,100,'',false); ctx.fillStyle='#F3E6BF'; ctx.fillRect(28,46,56,38); ctx.fillStyle='#2A1C10'; ctx.fillRect(28,30,56,13); ctx.fillStyle='#F3E6BF'; [34,54,74].forEach(function(x){ poly(ctx,[[x,30],[x+8,30],[x+2,43],[x-6,43]],'#F3E6BF'); }); }
+  else mapBtn(56,56,100,kind,false);
+  ctx=keep; KS=ks; return c.toDataURL();
+}
+(function(){
+  var box=$('guide'), nav=$('gnav'), more=window.GUIDE_MORE||{}, seen=[], html='', nv='', grp='';
+  GUIDE.forEach(function(g){
+    if(g.h){ html+=(grp?'</section>':'')+'<section class="ggrp"><h2>'+g.h+'</h2>'; nv+='<h4>'+g.h+'</h4>'; grp=g.h; return; }
+    nv+='<a href="#guide-'+g.id+'">'+ico(g.ic)+'<span>'+g.t+'</span></a>';
+    html+='<article class="gcard" id="guide-'+g.id+'"><header>'+ico(g.ic,'gic')+'<div><h3>'+g.t+'</h3><p>'+g.s+'</p></div>'
+      +(g.film?'<button type="button" class="gwatch" data-film="'+g.film+'" aria-label="Watch the film about this"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Watch</button>':'')+'</header>'
+      +(g.note?'<p class="gnote">'+g.note+'</p>':'');
+    if(g.p) html+='<ol class="gpics'+(g.p.length===2?' even':g.p.length===4?' four':'')+(g.p.length===1?' one':'')+'">'+g.p.map(function(p){ seen.push(p[0]); return '<li><canvas data-pic="'+(seen.length-1)+'" width="300" height="220" aria-hidden="true"></canvas><p>'+p[1]+'</p></li>'; }).join('')+'</ol>';
+    if(g.btns) html+='<ul class="gbtns">'+BTNS.map(function(b){ return '<li><img src="'+btnSrc(b[0])+'" alt="" width="52" height="52"><div><b>'+b[1]+'</b><span>'+b[2]+'</span></div></li>'; }).join('')+'</ul>';
+    if(g.c) html+='<p class="gcost"><b>'+(g.cl||'Cost')+'</b>'+g.c.map(function(c){ var i=c.indexOf(':'); return '<span>'+ico(c.slice(0,i))+c.slice(i+1)+'</span>'; }).join('')+'</p>';
+    if(g.more) html+='<details class="gmore"><summary>More about this</summary><dl>'+g.more.map(function(k){ if(!more[k]&&window.console) console.error('guide: no text for '+k); return '<dt>'+k+'</dt><dd>'+(more[k]||'')+'</dd>'; }).join('')+'</dl></details>';
+    html+='</article>';
+  });
+  nav.innerHTML=nv; box.innerHTML=html+'</section>';
+  var cvs=[].slice.call(box.querySelectorAll('canvas[data-pic]'));
+  function paint(c){ paintPic(c,seen[+c.getAttribute('data-pic')]); }
+  if('IntersectionObserver' in window){ var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ io.unobserve(e.target); paint(e.target); } }); },{rootMargin:'500px 0px'}); cvs.forEach(function(c){ io.observe(c); }); }
+  else cvs.forEach(paint);
+  box.addEventListener('click',function(e){ var b=e.target.closest('[data-film]'); if(!b) return; var id=b.getAttribute('data-film'); for(var i=0;i<SC.length;i++) if(SC[i].id===id){ start(i); window.scrollTo({top:0,behavior:REDUCED?'auto':'smooth'}); return; } });
+  function jump(){ var h=location.hash, el=/^#guide-[a-z]+$/.test(h)&&document.getElementById(h.slice(1)); if(el) el.scrollIntoView(); }
+  window.addEventListener('hashchange',jump); setTimeout(jump,60); window.addEventListener('load',jump);
+})();
 })();
 </script>
 <script>

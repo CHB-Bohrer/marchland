@@ -540,6 +540,10 @@ button.go[aria-disabled="true"]:hover{ background:var(--surface); color:var(--p0
 .coach.flash{ animation:coachflash 2.6s ease-out; }
 @keyframes coachpulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(143,111,28,0); } 35%{ box-shadow:0 0 0 5px rgba(143,111,28,.5); } }
 .coach-pulse{ animation:coachpulse 1.1s ease-out 3; border-color:var(--brass) !important; }
+.howto{ display:inline-flex; align-items:center; gap:10px; padding:9px 14px; border:1px solid var(--brass); border-radius:8px; color:inherit; text-decoration:none; font-size:20px; line-height:1.25; }
+.howto b,.howto i{ display:block; font-size:14px; font-style:normal; }
+.howto i{ font-size:12.5px; opacity:.8; }
+.howto:hover,.howto:focus-visible{ background:rgba(201,166,70,.14); }
 .mapctl .helpme{ font-family:var(--display); font-weight:700; font-size:16px; color:var(--brass); border-color:var(--brass); }
 @media (max-width:560px){
   .coach{ flex-wrap:wrap; gap:6px 10px; }
@@ -782,6 +786,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
     <div class="pad">
       <h2>Enter the march</h2>
       <p class="muted">There is one shared board. Already playing? Pick your name from the list. New here? Type the name the others know you by — the same name on any phone or computer brings back your own ground.</p>
+      <p style="margin:10px 0 0"><a class="howto" href="manual/"><span aria-hidden="true">&#128214;</span><span><b>New here? See how to play</b><i>a short film, then every rule in pictures</i></span></a></p>
       <div class="steps hide" id="known" style="margin-top:12px">
         <div class="field"><label for="known-pick">Already playing?</label><button type="button" id="known-pick" class="spick"></button></div>
       </div>
@@ -910,7 +915,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
           <button id="xmasbtn" class="hide" aria-pressed="true" aria-label="Christmas decorations on or off" title="Christmas on/off">&#127876;</button><!-- CHRISTMAS LAYER -->
           <button id="sagabtn" aria-label="Watch the Marchland Saga cartoons" title="Watch the Marchland Saga cartoons">&#127916;</button>
           <button id="harvestbtn" class="hide" aria-label="Harvest decorations" title="Harvest on/off">&#127810;</button><!-- HARVEST LAYER -->
-          <button id="trebhelp" aria-label="How trebuchets work" title="How trebuchets work">Tr</button>
+          <button id="guidebtn" aria-label="How to play: the guides" title="How to play: the guides">&#128214;</button>
           <button id="helpme" class="helpme" aria-label="What should I do now?" title="What should I do now?">?</button>
         </div>
       </div>
@@ -5060,7 +5065,6 @@ function plagueBringer(pid){ var b=G&&G.pest&&G.pest.br&&G.pest.br[pid]; return 
 function faithActions(q,r,c,A,wet){
   if(!faithOn()) return;
   var pl=me(), now=Date.now(), own=c.o===ME;
-  A('How churches and priests work','a short guide',function(){ faithTutorial(); });
   if(own&&!wet){
     if(isChurch(c)){
       if(c.ch.f>now) A('Church being raised','ready in '+hoursLeft(c.ch.f),function(){ nope('The church is finished in <b>'+hoursLeft(c.ch.f)+'</b>. Then you can train priests and study here.'); },'Wait for it to finish');
@@ -7572,7 +7576,6 @@ function cellActions(q,r){
       var mine=fieldOf(ME);
       if(c.k){
         if(c.k===CASTLE) A('Muster a soldier','25 iron &middot; 40 grain',function(){ muster(q,r); },isRuin(c)?'A fallen castle can&rsquo;t muster':lackText({iron:25,grain:40}));
-        if(c.k===CASTLE) A('How trebuchets work','a short tutorial',function(){ trebTutorial(0); });
         if(c.k===CASTLE) A('Build a trebuchet',costLine(TREB_COST)+' &middot; eats '+TREB_GRAIN+' grain a tick',function(){ buildTreb(q,r); },isRuin(c)?'Nothing is built at a ruin':lackText(TREB_COST));
         var lvl=c.l+1, uc={}; for(var k in SPEC[c.k].cost) uc[k]=SPEC[c.k].cost[k]*lvl;
         A('Upgrade to level '+ROMAN[Math.min(3,lvl)],costLine(uc),function(){ upgrade(q,r); },c.l>=3?'Already level III':(isRuin(c)?'A fallen castle can&rsquo;t be upgraded':lackText(uc)));
@@ -13595,7 +13598,7 @@ function enterGame(isNew){
    after a change never needs telling about it (forNew marks the ones that are for everyone). */
 function chronPic(){                                    // the map with its column of buttons, the chronicle's one lit up
   var g='<svg viewBox="0 0 280 176" width="100%" style="max-width:340px;display:block;margin:6px auto 10px" role="img" aria-hidden="true">'
-    +'<rect x="6" y="4" width="268" height="168" rx="6" fill="#16221d" stroke="#6d5e40" stroke-width="2"/>', i, lab=['+','−','◎','⚑','▶','☰','⚔','☠','🌾','📜','❄','🎬','Tr','?'];
+    +'<rect x="6" y="4" width="268" height="168" rx="6" fill="#16221d" stroke="#6d5e40" stroke-width="2"/>', i, lab=['+','−','◎','⚑','▶','☰','⚔','☠','🌾','📜','❄','🎬','📖','?'];
   [[60,52,'#3f6fb0'],[86,52,'#3f6fb0'],[73,75,'#3f6fb0'],[99,75,'#b8443a'],[125,75,'#b8443a'],[112,98,'#b8443a'],[60,98,'#3f6fb0'],[86,98,'#d0a23a'],[99,121,'#d0a23a'],[138,98,'#b8443a'],[47,75,'#3f6fb0'],[125,121,'#d0a23a']].forEach(function(h,i){ if(!i) g+='<g transform="translate(8,-30) scale(.92)">'; g+=crHex(h[0],h[1],14,h[2]+'55',h[2],1.5); });
   g+='<rect x="66" y="64" width="14" height="13" fill="#cfc4ae" stroke="#1b100b"/><path d="M73 64 V54 l8 3 -8 3" fill="#3f6fb0" stroke="#1b100b" stroke-width=".8"/></g>';
   for(i=0;i<14;i++){ var y=9+i*11.4, on=i===9;
@@ -13689,13 +13692,13 @@ var NOTES=[
      +'<li><b>Priests are the cure.</b> A priest guards his own square and the six around it. At wisdom 10 he cuts the spread there by <b>80%</b>, cures a sick square with an <b>80%</b> chance every 4 hours, and keeps its soldiers alive. But each sick square near him is a risk he dies of it.</li>'
      +'<li><b>Fire is certain, and costly.</b> Burn any square of yours (not a castle) and nothing can catch it there; burn a sick one and the sickness is gone, but <b>so is the square</b>, with anything and anyone on it.</li>'
      +'<li><b>The Siege of Caffa.</b> While it rages, a trebuchet can hurl a plague corpse at an enemy square up to 3 away: it and its neighbours catch it. The gods will name whoever does it.</li></ul>'
-     +'<p><b>Raise a church and train priests now</b> (a church: '+costLine(CHURCH_COST)+', 12 hours). Every number is under <a href="manual/" target="_blank" rel="noopener">How to play</a>, in <i>The exact numbers</i>.</p>', go:'We will be ready'},
+     +'<p><b>Raise a church and train priests now</b> (a church: '+costLine(CHURCH_COST)+', 12 hours). Every number is in <a href="manual/" target="_blank" rel="noopener">How to play</a>, under <i>More about this</i>.</p>', go:'We will be ready'},
   {id:'faith-open', eyebrow:'A new building', title:'The Church comes to Marchland',
    when:function(){ return faithPublic(); },
    html:crSvg(crHex(140,64,46,'#e9dcb6')+fcChurchSvg(120,98,0.85,'#8E1B1B')+fcPriestSvg(214,96,0.8,'#8E1B1B'))+'<p>You can now raise a <b>church</b> on an empty square of yours ('+costLine(CHURCH_COST)+', 12 hours, up to '+CHURCH_MAX+'). Each holds '+CHURCH_SLOTS+' <b>priests</b>, and the first is free.</p>'
      +'<p>Priests walk <b>barefoot and unarmed, a square an hour</b>, over any ground. They can <b>bless</b> a band so it fights as if stronger, <b>bury the fallen</b> and clear their crosses, and give a <b>tithe</b> of grain every tick while they are home. Enemy soldiers kill any priest they catch.</p>'
      +'<p>Priests are wise at first, but each one who dies leaves his church able to teach less. Keep them safe. There are strange sicknesses on the roads, and it is said the priests know what to do about them.</p>'
-     +'<p>Every rule is in the guide: tap any square of yours and choose <b>How churches and priests work</b>.</p>', go:'Got it'},
+     +'<p>Every rule is in the guide: tap the <b>&#128214;</b> button beside the map and choose <b>Churches and priests</b>.</p>', go:'Got it'},
   {id:'faith-tease', eyebrow:'A rumour', title:'Sick pilgrims at the border',
    when:function(){ return !!(G&&G.faith&&G.faith.tease); },
    html:'<p>Pilgrims have been seen at the border, shaking and grey. The gods must be punishing the world for Anna and Lina&rsquo;s evil ways.</p><p>Raise a church and keep your priests near your soldiers.</p>', go:'Got it'},
@@ -13965,7 +13968,7 @@ function aimTutorial(i,done){
   var st=AIM_STEPS[i], last=i===AIM_STEPS.length-1, btns=[];
   if(i) btns.push({label:'Back',value:'back'});
   if(last){ btns.push({label:'Done',value:null}); btns.push({label:'Try a practice shot',value:'try',primary:true}); } else btns.push({label:'Next',value:'next',primary:true});
-  scrollDialog({eyebrow:(i?'Aiming a trebuchet':'New in Marchland')+' &middot; '+(i+1)+' of '+AIM_STEPS.length, title:st.title, html:st.pic()+st.html, cancel:null, buttons:btns}).then(function(res){
+  scrollDialog({eyebrow:(i||!done?'Aiming a trebuchet':'New in Marchland')+' &middot; '+(i+1)+' of '+AIM_STEPS.length, title:st.title, html:st.pic()+st.html, cancel:null, buttons:btns}).then(function(res){
     if(res.value==='next') aimTutorial(i+1,done); else if(res.value==='back') aimTutorial(i-1,done);
     else { if(res.value==='try' && !aimOpen) aimOpen={frame:aimFrame('aim/','Take the Shot'),after:done}; else if(done) done(); }
   });
@@ -15012,7 +15015,18 @@ function drawCoach(now){
   ctx.restore();
 }
 document.getElementById('coach-go').addEventListener('click',function(){ coachShow(false); });
-document.getElementById('trebhelp').addEventListener('click',function(){ trebTutorial(0); });
+/* every guide in one place: the 📖 button beside the map (they used to sit in the menu of a square) */
+function guideMenu(){
+  var pest=-1; if(pestEver()) for(var i=0;i<FAITH_STEPS.length&&pest<0;i++) if(FAITH_STEPS[i].plague) pest=i;
+  var items=[{label:'The whole game, in pictures',cost:'film and guide',value:function(){ window.open('manual/','_blank','noopener'); }}];
+  if(faithOn()) items.push({label:'Churches and priests',cost:'short guide',value:function(){ faithTutorial(0); }});
+  if(faithOn()&&pest>=0) items.push({label:'The plague',cost:'short guide',value:function(){ faithTutorial(pest); }});
+  items.push({label:'Trebuchets',cost:'short guide',value:function(){ trebTutorial(0); }});
+  items.push({label:'Aiming a trebuchet',cost:'short guide',value:function(){ aimTutorial(0); }});
+  if(crusadeOn()) items.push({label:'Crusades',cost:'short guide',value:function(){ crusadeTutorial(0); }});
+  scrollDialog({eyebrow:'How to play',title:'What do you want to learn?',list:items,listLabel:'Guides',cancel:null}).then(function(res){ if(typeof res.value==='function') res.value(); });
+}
+document.getElementById('guidebtn').addEventListener('click',guideMenu);
 document.getElementById('trebaim').addEventListener('click',function(){ if(!aimOpen) aimOpen={frame:aimFrame('aim/','Take the Shot')}; });
 document.getElementById('helpme').addEventListener('click',function(){
   coach.hidden=false; try{ localStorage.removeItem('marchland.tips'); }catch(e){}
@@ -15526,7 +15540,7 @@ function unparkAll(){
   phoneParked=[];
 }
 var MAPCTL_LBL={zin:'Zoom in',zout:'Zoom out',home:'My keep',nextband:'Next band',rival:'Find player',calm:'Animations',namesbtn:'Players',dipbtn:'Diplomacy',
-  ledgerbtn:'War ledger',supplybtn:'Supply',sickbtn:'Plague',chronbtn:'Chronicle',frostbtn:'Frost',xmasbtn:'Christmas',sagabtn:'Saga films',harvestbtn:'Harvest',trebhelp:'Trebuchets',helpme:'What now?'};
+  ledgerbtn:'War ledger',supplybtn:'Supply',sickbtn:'Plague',chronbtn:'Chronicle',frostbtn:'Frost',xmasbtn:'Christmas',sagabtn:'Saga films',harvestbtn:'Harvest',guidebtn:'How to play',helpme:'What now?'};
 function phoneMeasure(){
   var de=document.documentElement, on=!!(phoneShell&&phoneMapOn), top=on?phoneShell.hud.offsetHeight:0, dk=on?phoneShell.dock.offsetHeight:0;
   if(de.style.getPropertyValue('--phud')!==top+'px') de.style.setProperty('--phud',top+'px');
@@ -15538,7 +15552,7 @@ function phoneTip(){                                   // shown once on this dev
   try{ if(localStorage.getItem('marchland.phonetip')==='1') return; }catch(e){ return; }
   if(document.getElementById('ptip')) return;
   var t=document.createElement('div'); t.className='ptip on'; t.id='ptip'; t.setAttribute('role','status');
-  t.innerHTML='<b>This is the phone view.</b><ul><li><b>Top:</b> your marches and goods (swipe it sideways for more).</li><li><b>&#127984; Realm:</b> claim your steps, letters, your holdings and the leaderboard.</li><li><b>Bottom:</b> every tool in one row. Swipe it sideways.</li><li><b>&#8943;</b> opens the other map tools; <b>&#128737;&#xFE0E;</b> jumps between your bands.</li><li>Drag to move the map, pinch to zoom, tap a square for its menu.</li></ul><button type="button">Got it</button>';
+  t.innerHTML='<b>This is the phone view.</b><ul><li><b>Top:</b> your marches and goods (swipe it sideways for more).</li><li><b>&#127984; Realm:</b> claim your steps, letters, your holdings and the leaderboard.</li><li><b>Bottom:</b> every tool in one row. Swipe it sideways.</li><li><b>&#8943;</b> opens the other map tools and <b>&#128214; How to play</b>; <b>&#128737;&#xFE0E;</b> jumps between your bands.</li><li>Drag to move the map, pinch to zoom, tap a square for its menu.</li></ul><button type="button">Got it</button>';
   document.body.appendChild(t);
   t.querySelector('button').addEventListener('click',function(){ try{ localStorage.setItem('marchland.phonetip','1'); }catch(e){} t.parentNode.removeChild(t); });
 }
