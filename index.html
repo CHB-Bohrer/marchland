@@ -9937,10 +9937,11 @@ function draw(){
 
 /* ═══ moves, animations and the replay ═════════════════════════════════
    Every march, battle and bridge is logged as a small event under the board.
-   Your own moves animate as you make them; when you open the game, the moves
-   the others made since you last looked are replayed one by one, with the
-   map showing each cell as it was until its little army arrives. */
-var EVENT_KEEP_MS=7*864e5, MAX_REPLAY=15;
+   Your own moves animate as you make them; when you open the game, what the
+   others did TO YOU since you last looked is replayed one by one, with the
+   map showing each cell as it was until its little army arrives. The rest of
+   the realm's moves are left out (see replayPick). */
+var EVENT_KEEP_MS=7*864e5, MAX_REPLAY=15, REPLAY_BORDER=5, REPLAY_NEAR=2;   // at most 15 moves, of which at most 5 on your borders, within 2 squares of your land
 var REDUCE=false; try{ REDUCE=localStorage.getItem('marchland.calm')==='1'; }catch(e){}   // animations are on unless the player switches them off here
 var BUILD = 'nov24-noreload';   // shown at the foot of the attack scroll, so a stale saved copy of the page is easy to spot
 var CASTLE_NAMES=true;   // each castle carries its owner's name directly above it
@@ -9971,7 +9972,7 @@ function animTick(){
 }
 /* event kinds: m march · b battle · br bridge · w wall · tw tower · cs castle · up upgrade · ms muster
    (claims are not logged twice: the claim log already has them, and replays read it) */
-var ANIM_KIND={aim:'shot',brk:'move',m:'march',b:'battle',br:'build',w:'wall',tw:'raise',cs:'raise',up:'upgrade',ms:'muster',claim:'claim',dm:'raze',duel:'battle',fire:'shot',collapse:'raze',spoils:'loot',tbk:'build',road:'build',roadbreak:'battle',crusade:'loot',crusadejoin:'loot',crusadepay:'loot',crusadestrike:'battle',crusadeend:'loot',burn:'burn'};
+var ANIM_KIND={aim:'shot',brk:'move',m:'march',b:'battle',br:'build',w:'wall',tw:'raise',cs:'raise',up:'upgrade',ms:'muster',claim:'claim',dm:'raze',duel:'battle',fire:'shot',collapse:'raze',spoils:'loot',gift:'loot',tbk:'build',road:'build',roadbreak:'battle',crusade:'loot',crusadejoin:'loot',crusadepay:'loot',crusadestrike:'battle',crusadeend:'loot',burn:'burn'};
 /* replays play only kinds this version knows; anything older (the October guillotine, for one) is skipped quietly */
 var REPLAY_KINDS={aim:1,m:1,b:1,br:1,w:1,tw:1,cs:1,up:1,ms:1,mv:1,brk:1,cv:1,claim:1,dm:1,duel:1,fire:1,collapse:1,spoils:1,tbk:1,road:1,roadbreak:1,crusade:1,crusadejoin:1,crusadepay:1,crusadestrike:1,crusadeend:1,burn:1};
 function replayable(e){ return !!(e && REPLAY_KINDS[e.k] && !e.ex && !e.bt && !e.gs); }
@@ -9980,6 +9981,7 @@ function veilFor(ev){                                // how the cell looked just
     case 'm': case 'br': return {o:null};
     case 'mv': return null;      // (a band's walk is drawn live as it goes, see drawTreks)
     case 'brk': return {o:ev.prev||ev.pid};
+    case 'gift': return {o:ev.prev||null};
     case 'b': case 'duel': case 'crusadestrike': return {o:ev.prev||null, w:ev.pw||0, k:ev.pk||null, l:ev.pl||0, g:ev.pg||0};
     case 'w': return {o:ev.pid, w:(ev.lvl||1)-1, k:ev.bk||null, l:ev.bl||0};
     case 'burn': return {o:ev.pid, w:ev.pw||0, k:ev.pk||null, l:ev.pl||0};   // the square as it stood, until the fire takes it
@@ -10045,7 +10047,7 @@ function describe(e){
   if(e.k==='mv') return who+' sent '+(e.n||'a band of')+' soldier'+((e.n||2)>1?'s':'')+' marching.';
   if(e.k==='brk') return e.prev===ME ? who+' <span class="bad">broke your bridge</span>.' : who+' broke a bridge'+(e.prev?' of '+esc(nameOf(e.prev)):'')+'.';
   if(e.k==='cv'){ var gl=cvWhat({g:e.g,lt:e.lt,hv:e.hv}); return e.to===ME ? who+' <span class="good">sent you a caravan</span> &mdash; '+gl+'.' : who+' sent '+esc(nameOf(e.to))+' a caravan'+(e.lt?' with a sealed letter':'')+'.'; }
-  if(e.k==='gift') return e.to===ME ? who+' <span class="good">gave you a square of land</span>.' : who+' gave a square of land to '+esc(nameOf(e.to))+'.';
+  if(e.k==='gift') return e.to===ME ? who+' <span class="good">gave you '+(e.cnt>1?e.cnt+' squares':'a square')+' of land</span>.' : who+' gave a square of land to '+esc(nameOf(e.to))+'.';
   if(e.k==='m') return who+' marched into new ground.';
   if(e.k==='tbk') return who+' built a trebuchet.';
   if(e.k==='road') return who+' started a road.';
@@ -10078,18 +10080,55 @@ function describe(e){
   else base=e.prev===ME ? who+' <span class="bad">took one of your cells</span>'+lost : who+' took a cell from '+esc(nameOf(e.prev))+lost;
   return base+'.';
 }
+/* does this move concern me: done to my land, sent to me, or part of a crusade I ride in */
+function aboutMe(e){
+  if(e.prev===ME || e.to===ME) return true;
+  var c=e.cid&&G.crusades&&G.crusades[e.cid];
+  return !!(c && (c.by===ME || c.target===ME || (c.members&&c.members[ME])));
+}
+/* what the replay shows, out of everything the others did (oldest first): the moves that concern me, then a few
+   on my borders if there is room. Returns {show, about, against}: what to play, and how many there were in all. */
+var REPLAY_BORDER_KINDS={mv:1,tw:1,cs:1,tbk:1}, REPLAY_WEIGHT={duel:3,b:3,crusadestrike:3,crusade:3,brk:2,roadbreak:2,collapse:2,gift:2,cv:2,fire:1,aim:1};
+function replayPick(list){
+  var about=[], gifts={}, fights={};
+  list.forEach(function(e){ if(e.prev===ME && (e.k==='duel'||e.k==='fire')) (fights[e.pid+'|'+key(e.q,e.r)]||(fights[e.pid+'|'+key(e.q,e.r)]=[])).push(e.t); });
+  list.forEach(function(e){
+    if(!aboutMe(e)) return;
+    if((e.k==='spoils'||e.k==='collapse') && (fights[e.pid+'|'+key(e.q,e.r)]||[]).some(function(t){ return Math.abs(e.t-t)<2000; })) return;   // the fight or the shot already tells it
+    if(e.k==='gift'){                                 // a gift of many squares is one line, not one line a square
+      var g=gifts[e.pid];
+      if(g){ g.cnt++; g.label=g.cnt+' squares given'; return; }
+      g={cnt:1,label:'A gift of land'}; for(var x in e) g[x]=e[x];
+      gifts[e.pid]=g; e=g;
+    }
+    about.push(e);
+  });
+  var against=about.filter(function(e){ return e.prev===ME; }).length;
+  var show=about.slice().sort(function(a,b){ return (REPLAY_WEIGHT[b.k]||0)-(REPLAY_WEIGHT[a.k]||0) || b.t-a.t; }).slice(0,MAX_REPLAY);   // too many: the ones that matter most, newest first
+  var room=Math.min(REPLAY_BORDER,MAX_REPLAY-show.length);
+  if(room>0){
+    var land=[]; for(var k in G.cells) if(G.cells[k]&&G.cells[k].o===ME){ var p=k.split('_'); land.push([parseInt(p[0],10),parseInt(p[1],10)]); }
+    var told={};                                      // four towers by one neighbour is one piece of news: the newest of each kind
+    for(var i=list.length-1;i>=0&&room>0;i--){
+      var e=list[i]; if(told[e.pid+e.k] || !REPLAY_BORDER_KINDS[e.k] || aboutMe(e) || stanceOf(ME,e.pid)==='a') continue;   // (an ally at the border is no news)
+      if(land.some(function(c){ return hexDist(c[0],c[1],e.q,e.r)<=REPLAY_NEAR; })){ show.push(e); told[e.pid+e.k]=1; room--; }
+    }
+  }
+  show.sort(function(a,b){ return a.t-b.t; });
+  return {show:show, about:about.length, against:against};
+}
 function startReplay(since){
   var all=Object.keys(G.events||{});
   var list=all.map(function(id){ return G.events[id]; })
-    .concat(Object.keys(G.claims||{}).map(claimEvent))
-    .filter(function(e){ return replayable(e) && e.pid!==ME && e.t>since && G.players[e.pid]; })
+    .filter(function(e){ return e && (replayable(e) || e.k==='gift'&&e.to===ME) && e.pid!==ME && e.t>since && G.players[e.pid]; })
     .sort(function(a,b){ return a.t-b.t; });
   markAllSeen();
   if(list.length) me().evSeen=Math.max(me().evSeen||0,list[list.length-1].t);
   if(!list.length||REDUCE) return false;
-  var mine=list.filter(function(e){ return e.prev===ME; }).length;
-  replaySummary=list.length+' move'+(list.length>1?'s':'')+' by the others since you were last here'+(mine?', <span class="bad">'+mine+' of them against you</span>':'')+'.';
-  list=list.slice(-MAX_REPLAY);
+  var pick=replayPick(list), mine=pick.against;
+  list=pick.show;
+  if(!list.length) return false;                      // nothing that concerns you: straight to your turn
+  replaySummary=pick.about?pick.about+' move'+(pick.about>1?'s':'')+' concerned you since you were last here'+(mine?', <span class="bad">'+mine+' of them against you</span>':'')+'.':'nobody touched your realm, but there was movement near your borders.';
   replayQ=list.slice(); replayVeil={}; replayN=list.length; replayI=0; replayS=S;
   for(var i=replayQ.length-1;i>=0;i--){ var e=replayQ[i], v=veilFor(e); if(v) replayVeil[key(e.q,e.r)]=v; }
   replaying=true; S=Math.max(S,24); renderCoach();
@@ -10105,7 +10144,7 @@ function nextReplay(){
   replayI++;
   centreOn(e.q,e.r);
   delete replayVeil[key(e.q,e.r)];
-  say('While you were away <span class="muted">('+replayI+' of '+replayN+')</span> &mdash; '+describe(e));
+  say('While you were away <span class="muted">('+replayI+' of '+replayN+')</span> &mdash; '+describe(e)+(aboutMe(e)?'':' <span class="muted">Near your land.</span>'));
   var d=play(e);
   replayTimer=setTimeout(nextReplay,(d+0.5)*1000);
 }
@@ -14843,7 +14882,7 @@ function borderCell(){                                // a cell of mine worth fo
 }
 function coachPlan(){
   if(!G||!me()) return null;
-  if(replaying) return {key:'replay', txt:'Watching what the others did while you were away. Tap the map or <b>Skip replay</b> to start playing.'};
+  if(replaying) return {key:'replay', txt:'Watching what happened to your realm while you were away. Tap the map or <b>Skip replay</b> to start playing.'};
   var pl=me(), R=ratesFor(ME), done=claimedToday(pl);
   var need=Object.keys(G.claims||{}).filter(function(id){ var c=G.claims[id]; if(!c||c.pid===ME||!(c.voters&&c.voters[ME])||(c.votes&&c.votes[ME])) return false; return claimState(c).s==='disputed'; })[0];
   if(need) return {key:'vote', txt:'<b>'+esc(nameOf(G.claims[need].pid))+'</b>&rsquo;s step claim has been disputed and needs your vote.', el:'claims-panel', go:'Take me there'};
