@@ -9641,13 +9641,19 @@ function drawFlakes(now){
 var EDGE_A=null, EDGE_S=0;
 function edgeAngles(){ if(EDGE_S!==S){ EDGE_S=S; EDGE_A=AX.map(function(d){ var p=hexPx(d[0],d[1]); return Math.atan2(p[1],p[0]); }); } return EDGE_A; }
 function drawBorders(edges){                            // edges: {colour:[x,y,side,...]}
-  var A=edgeAngles(), R=S*0.93, h=Math.PI/6;
+  var A=edgeAngles(), R=S*0.93, h=Math.PI/6, pt=lookOn();
   ctx.save(); ctx.lineCap='round';
   for(var col in edges){
     var L=edges[col]; ctx.beginPath();
     for(var i=0;i<L.length;i+=3){ var a=A[L[i+2]]; ctx.moveTo(L[i]+R*Math.cos(a-h),L[i+1]+R*Math.sin(a-h)); ctx.lineTo(L[i]+R*Math.cos(a+h),L[i+1]+R*Math.sin(a+h)); }
+    if(pt && S>=9){                                    // on the painted ground: a dark casing, and a broad band of colour just inside, where a wall does not hide it
+      ctx.strokeStyle='#0d1613'; ctx.globalAlpha=0.45; ctx.lineWidth=S*0.19; ctx.stroke();
+      ctx.save(); ctx.beginPath(); for(i=0;i<L.length;i+=3){ a=A[L[i+2]]; var rb=S*0.74; ctx.moveTo(L[i]+rb*Math.cos(a-h),L[i+1]+rb*Math.sin(a-h)); ctx.lineTo(L[i]+rb*Math.cos(a+h),L[i+1]+rb*Math.sin(a+h)); }
+      ctx.strokeStyle=col; ctx.globalAlpha=0.62; ctx.lineWidth=S*0.22; ctx.stroke(); ctx.restore();
+      ctx.beginPath(); for(i=0;i<L.length;i+=3){ a=A[L[i+2]]; ctx.moveTo(L[i]+R*Math.cos(a-h),L[i+1]+R*Math.sin(a-h)); ctx.lineTo(L[i]+R*Math.cos(a+h),L[i+1]+R*Math.sin(a+h)); }
+    }
     ctx.strokeStyle=col;
-    if(S>=9){ ctx.globalAlpha=0.2; ctx.lineWidth=S*0.3; ctx.stroke(); }
+    if(S>=9 && !pt){ ctx.globalAlpha=0.2; ctx.lineWidth=S*0.3; ctx.stroke(); }
     ctx.globalAlpha=0.95; ctx.lineWidth=Math.max(1.4,S*0.1); ctx.stroke();
   }
   ctx.restore();
@@ -9758,6 +9764,20 @@ function lookGround(){
   var o=toScreen(0,0); MapLook.dark=!!NAT_DARK;
   return MapLook.ground(ctx,{W:W,H:H,S:S,ox:o[0],oy:o[1],t:REDUCE?0:clock(),dark:NAT_DARK,snow:frostOn(),WQ:WQ,WR:WR,epoch:gameCode+'|'+WORLD_EPOCH,groundAt:groundAt});
 }
+/* On the painted ground each realm is dyed in its owner's colour: the hue of the land gives way to his, its light and shade stay, and a
+   wash on top lifts it. One path a colour, so there are no seams between his squares. Land cut off from a castle is dyed faintly. */
+function washRealms(mid,cols,rows,sup,now){
+  var full={}, faint={};
+  for(var dr=-rows;dr<=rows;dr++) for(var dq=-cols;dq<=cols;dq++){
+    var q=mid[0]+dq-Math.round(dr/2), r=mid[1]+dr, p=toScreen(q,r); if(p[0]<-S||p[0]>W+S||p[1]<-S||p[1]>H+S) continue;
+    var k=key(q,r), c=cellOf(q,r), vl=veilOf(k,now), o=vl?vl.o:c.o; if(!o || (RIFTS.length&&lavaState(q,r)===2)) continue;
+    var Q=(!vl && o===ME && !sup[k] && !building(c))?faint:full, col=colorFor(o); (Q[col]||(Q[col]=[])).push(p[0],p[1]);
+  }
+  var X=[], i; for(i=0;i<6;i++){ var a=(60*i-30)*Math.PI/180; X.push([S*1.004*Math.cos(a),S*1.004*Math.sin(a)]); }
+  function dye(Q,hue,wash){ for(var col in Q){ var L=Q[col]; ctx.beginPath(); for(i=0;i<L.length;i+=2){ for(var j=0;j<6;j++) j?ctx.lineTo(L[i]+X[j][0],L[i+1]+X[j][1]):ctx.moveTo(L[i]+X[0][0],L[i+1]+X[0][1]); ctx.closePath(); }
+    ctx.fillStyle=col; ctx.globalCompositeOperation='color'; ctx.globalAlpha=hue; ctx.fill(); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=wash; ctx.fill(); } }
+  ctx.save(); dye(full,.62,S<12?.52:.34); dye(faint,.30,.12); ctx.restore();
+}
 function draw(){
   bandBadgeQ=[]; trekBadgeQ=[];                     // (laid out and drawn at the end, see drawBandBadges)
   if(!G) return;
@@ -9776,6 +9796,7 @@ function draw(){
   var egv=egyptView(); egQ.length=0; egWaterQ.length=0;
   var edgeQ={}, realmQ={}, doEdges=S>=4, frostQ=[], frost=frostOn()&&S>=12, beauQ=[], xmasQ=[], xmas=xmasOn()&&S>=10;   // (xmasQ: the CHRISTMAS LAYER)
   var mid0=viewMid();                                // start from the cell in the middle of the screen (see viewMid)
+  if(nl) washRealms(mid0,cols,rows,sup,now);
   for(var dr=-rows;dr<=rows;dr++) for(var dq=-cols;dq<=cols;dq++){
     var q=mid0[0]+dq-Math.round(dr/2), r=mid0[1]+dr, p=toScreen(q,r);
     if(p[0]<-S||p[0]>W+S||p[1]<-S||p[1]>H+S) continue;
@@ -9789,7 +9810,7 @@ function draw(){
     hexPath(p[0],p[1],S*0.94);
     if(S<12 && c.t!==PLAIN && !nl){ ctx.fillStyle=NAT.ground[c.t][0]; ctx.fill(); }                     // from far off, a flat wash of the same colour
     var cut = !vl && c.o===ME && !sup[key(q,r)] && !building(c);
-    if(c.o){ ctx.save(); ctx.globalAlpha=cut?.08:(nl?.30:detail?.32:.22); ctx.fillStyle=col; ctx.fill(); ctx.restore(); }
+    if(c.o && !nl){ ctx.save(); ctx.globalAlpha=cut?.08:(detail?.32:.22); ctx.fillStyle=col; ctx.fill(); ctx.restore(); }
     if(cut){
       ctx.save(); ctx.clip(); ctx.strokeStyle=T['--ink-2']; ctx.globalAlpha=.55; ctx.lineWidth=1; ctx.beginPath();
       for(var k=-2;k<=2;k++){ ctx.moveTo(p[0]-S+k*S*.45,p[1]+S); ctx.lineTo(p[0]+S+k*S*.45,p[1]-S); }
