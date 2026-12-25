@@ -4,7 +4,9 @@
       wood, hills cast shadows, rivers bend and flow between sandy banks. It works at every zoom and never tiles.
    2. What stands on it. Woods, crags, mines and farms drawn into sprites, a few of each so no two neighbours match.
    index.html calls MapLook.ground(...) at the start of a frame and MapLook.stamp(...) for each square.
-   Where WebGL2 is missing, ground() returns false and the game keeps its old look. */
+   Where WebGL2 is missing, ground() returns false from the very first frame and the game keeps its old look. Once the painted
+   ground has been shown it stays for good: a slow device, or one that takes its graphics memory back, gets the painted ground as
+   a still picture that is moved about with the map and painted afresh only when needed. The map never flips between the looks. */
 (function(){
 "use strict";
 var VS='#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }';
@@ -58,12 +60,12 @@ var FS=['#version 300 es',
 '  float lum=dot(c,vec3(.3,.59,.11)); c=mix(vec3(lum),c,1.04); vec3 nt=mix(vec3(lum),c,.72)*vec3(.27,.35,.47); if(w>sh)nt=nt*1.15+vec3(.0,.015,.03); c=mix(c,nt,uNight);',
 '  o=vec4(clamp(c,0.,1.),1.); }'].join('\n');
 
-var gl=null, cv=null, U={}, dead=false, epoch=null, scale=1, slow=0, frames=0;
+var gl=null, cv=null, U={}, dead=false, epoch=null, scale=1, slow=0, frames=0, still=false, pic=null, fails=0, retryAt=0, lastS=0, lastSAt=0, waker=0, shown=false, paintedAt=-1e9, cost=0;
 var PIX=new Uint8Array(4);
 function boot(){
   cv=document.createElement('canvas');
   gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
-  if(!gl){ dead=true; return; }
+  if(!gl) throw new Error('no WebGL2');
   function sh(t,s){ var x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
   var P=gl.createProgram(); gl.attachShader(P,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(P);
   if(!gl.getProgramParameter(P,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(P));
@@ -74,40 +76,78 @@ function boot(){
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
   [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(function(k){ gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST); });
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  cv.addEventListener('webglcontextlost',function(e){ e.preventDefault(); gl=null; cv=null; epoch=null; });      // the phone took the graphics memory back: start again next frame
-  scale=(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches)?1:Math.min(window.devicePixelRatio||1,1.5);
+  var mine=cv; cv.addEventListener('webglcontextlost',function(e){ e.preventDefault(); if(cv===mine) lost(); });      // the phone took the graphics memory back
+  if(!still) scale=(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches)?1:Math.min(window.devicePixelRatio||1,1.5);
+}
+function lost(){ gl=null; cv=null; epoch=null; still=true; }
+/* one painting of the ground, w by h on screen, with square 0,0 at ox,oy */
+function paint(v,w,h,ox,oy,k){
+  if(gl && gl.isContextLost()) lost();
+  if(!gl) boot();
+  var key=v.epoch+'|'+v.WQ+'|'+v.WR;
+  if(epoch!==key){
+    var d=new Uint8Array(v.WQ*v.WR), hq=v.WQ/2|0, hr=v.WR/2|0;
+    for(var r=0;r<v.WR;r++) for(var q=0;q<v.WQ;q++) d[r*v.WQ+q]=v.groundAt(q-hq,r-hr);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8UI,v.WQ,v.WR,0,gl.RED_INTEGER,gl.UNSIGNED_BYTE,d);
+    gl.uniform2i(U.uSize,v.WQ,v.WR); gl.uniform2i(U.uHalf,hq,hr); gl.uniform1i(U.uMap,0); epoch=key;
+  }
+  var pw=Math.max(1,Math.round(w*k)), ph=Math.max(1,Math.round(h*k));
+  if(cv.width!==pw||cv.height!==ph){ cv.width=pw; cv.height=ph; }
+  gl.viewport(0,0,pw,ph);
+  gl.uniform2f(U.uRes,pw,ph); gl.uniform1f(U.uPx,w/pw); gl.uniform2f(U.uOrg,ox,oy); gl.uniform1f(U.uS,v.S);
+  gl.uniform1f(U.uT,v.t%3600); gl.uniform1f(U.uNight,v.dark?1:0); gl.uniform1f(U.uSnow,v.snow?1:0);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  if(gl.isContextLost()) throw new Error('graphics memory taken back');
+}
+/* keep the painting just made as a plain picture, which outlives the graphics chip's memory */
+function keepPic(v,w,h,mx,my){
+  if(!pic) pic=document.createElement('canvas');
+  if(pic.width!==cv.width||pic.height!==cv.height){ pic.width=cv.width; pic.height=cv.height; }
+  pic.getContext('2d').drawImage(cv,0,0); pic.v={w:w,h:h,ox:v.ox+mx,oy:v.oy+my,S:v.S,look:lookKey(v)};
+}
+function lookKey(v){ return v.epoch+'|'+v.WQ+'|'+v.WR+'|'+(v.dark?1:0)+'|'+(v.snow?1:0); }
+function place(v){ var p=pic.v, z=v.S/p.S; return {x:v.ox-p.ox*z, y:v.oy-p.oy*z, w:p.w*z, h:p.h*z, z:z}; }      // where the kept picture lies on the screen now
+function showPic(ctx,v){ var b=place(v); ctx.drawImage(pic,b.x,b.y,b.w,b.h); }
+function wakeIn(ms){ if(!waker) waker=setTimeout(function(){ waker=0; if(MapLook.redraw) MapLook.redraw(); },ms); }
+/* the ground as a still picture, with room to spare around the screen */
+function stillGround(ctx,v){
+  var now=performance.now(), fits=false, b;
+  if(v.S!==lastS){ lastS=v.S; lastSAt=now; }
+  if(pic && pic.v && pic.v.look===lookKey(v)){
+    b=place(v); fits=b.x<=0.5 && b.y<=0.5 && b.x+b.w>=v.W-0.5 && b.y+b.h>=v.H-0.5 && b.z<2.2;
+    if(fits && b.z!==1){ if(now-lastSAt>220) fits=false; else wakeIn(260); }           // while zooming the picture is stretched; when the fingers rest it is painted sharp
+  }
+  if(!fits && pic && pic.v && pic.v.look===lookKey(v) && now-paintedAt<Math.min(500,2*cost)){ fits=true; wakeIn(120); }      // a slow chip must not spend the whole pinch or drag painting
+  if(!fits && now>=retryAt){
+    try{ var mx=Math.round(v.W*0.25), my=Math.round(v.H*0.25), w=v.W+2*mx, h=v.H+2*my; paint(v,w,h,v.ox+mx,v.oy+my,Math.min(scale,Math.sqrt(1.6e6/(w*h)))); keepPic(v,w,h,mx,my); pic.getContext('2d').getImageData(0,0,1,1); fails=0; paintedAt=performance.now(); cost=paintedAt-now; }
+    catch(e){ lost(); fails++; retryAt=now+Math.min(8000,400*fails); wakeIn(Math.min(8000,400*fails)+20); }
+  }
+  ctx.fillStyle=v.dark?'#2c3a35':v.snow?'#dfe6ea':'#94ad5e'; ctx.fillRect(0,0,v.W,v.H);
+  if(pic && pic.v) showPic(ctx,v);
+  return true;
 }
 /* v: {W,H,S,ox,oy (where square 0,0 stands on screen), t, dark, WQ,WR, epoch, groundAt} */
 function ground(ctx,v){
   if(dead) return false;
+  if(still) return stillGround(ctx,v);
   try{
-    if(!gl) boot();
-    if(dead) return false;
-    var key=v.epoch+'|'+v.WQ+'|'+v.WR;
-    if(epoch!==key){
-      var d=new Uint8Array(v.WQ*v.WR), hq=v.WQ/2|0, hr=v.WR/2|0;
-      for(var r=0;r<v.WR;r++) for(var q=0;q<v.WQ;q++) d[r*v.WQ+q]=v.groundAt(q-hq,r-hr);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.R8UI,v.WQ,v.WR,0,gl.RED_INTEGER,gl.UNSIGNED_BYTE,d);
-      gl.uniform2i(U.uSize,v.WQ,v.WR); gl.uniform2i(U.uHalf,hq,hr); gl.uniform1i(U.uMap,0); epoch=key;
-    }
-    var w=Math.max(1,Math.round(v.W*scale)), h=Math.max(1,Math.round(v.H*scale));
-    if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
-    gl.viewport(0,0,w,h);
-    gl.uniform2f(U.uRes,w,h); gl.uniform1f(U.uPx,v.W/w); gl.uniform2f(U.uOrg,v.ox,v.oy); gl.uniform1f(U.uS,v.S);
-    gl.uniform1f(U.uT,v.t%3600); gl.uniform1f(U.uNight,v.dark?1:0); gl.uniform1f(U.uSnow,v.snow?1:0);
-    var t0=performance.now();
-    gl.drawArrays(gl.TRIANGLES,0,3);
+    var t0=performance.now(); paint(v,v.W,v.H,v.ox,v.oy,scale);
+    if(still) return stillGround(ctx,v);                    // the memory had been taken back since the last frame
     ctx.drawImage(cv,0,0,v.W,v.H);
-    /* a weak graphics chip gets a coarser ground instead of a jerky map, and if even that is slow, the old look. Reading one
+    /* a weak graphics chip gets a coarser ground instead of a jerky map, and if even that is slow, a still one. Reading one
        pixel back waits for the chip to finish, so the time is the true one; it is done on a few frames only */
     if(!window.__lookFull && (++frames<10 || frames%150===0)){
       gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,PIX);
       if(frames>3){ var ms=performance.now()-t0; slow=slow?slow*0.6+ms*0.4:ms;
-        if(frames>6 && slow>26){ if(scale>0.5){ scale=slow>80?0.5:Math.max(0.5,scale*0.7); slow=0; frames=0; } else if(slow>45){ dead=true; return false; } } }
+        if(frames>6 && slow>26){ if(scale>0.5){ scale=slow>80?0.5:Math.max(0.5,scale*0.7); slow=0; frames=0; } else if(slow>45){ still=true; scale=0.75; } } }
     }
-    return true;
-  }catch(e){ dead=true; if(window.console) console.warn('painted ground off:',e&&e.message); return false; }
+    if(!shown || frames%120===0) keepPic(v,v.W,v.H,0,0);
+    shown=true; return true;
+  }catch(e){
+    if(!shown){ dead=true; if(window.console) console.warn('painted ground off:',e&&e.message); return false; }      // it never worked here: the old look, from the first frame on
+    lost(); return stillGround(ctx,v);
+  }
 }
 
 /* ── what stands on the ground ─────────────────────────────────────────── */
@@ -248,5 +288,5 @@ function stamp(ctx,kind,x,y,s,h){                          // h: 0–1, always t
   }
 }
 var MapLook=window.MapLook={ground:ground, stamp:stamp, dark:false, t:null,          // t: the time in seconds while the mills should turn, null when everything stands still
-  ok:function(){ return !dead; }};
+  ok:function(){ return !dead; }, redraw:null, isStill:function(){ return still; }};
 })();

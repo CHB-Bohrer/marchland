@@ -1213,7 +1213,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 </section>
 
 <button type="button" id="undo-pill" class="hide" aria-live="polite"></button>
-<script src="look/ground.js?v=2"></script>
+<script src="look/ground.js?v=3"></script>
 <script src="look/men.js?v=1"></script>
 <script>
 (function(){
@@ -9719,11 +9719,11 @@ setInterval(chronSave,60000);
 window.addEventListener('pagehide',chronSave);
 
 /* The map's look (look/ground.js, look/men.js): the country painted as one landscape, and men with faces, mail and proper weapons.
-   Only drawn; it changes nothing in the game. A device that cannot draw it, or not fast enough, keeps the old look, and ?look=old asks for that. */
+   Only drawn; it changes nothing in the game. A device that cannot draw it at all keeps the old look; a slow one gets it as a still picture. The two never mix in one visit, and ?look=old asks for that. */
 var LOOK_OLD=false; try{ LOOK_OLD=/[?&]look=old\b/.test(location.search); }catch(e){}
 function lookOn(){ return !LOOK_OLD && !!(window.MapLook && MapLook.ok()); }
 function lookGround(){
-  var o=toScreen(0,0); MapLook.dark=!!NAT_DARK; MapLook.t=REDUCE?null:clock();
+  var o=toScreen(0,0); MapLook.dark=!!NAT_DARK; MapLook.t=REDUCE?null:clock(); MapLook.redraw=function(){ if(G) draw(); };
   return MapLook.ground(ctx,{W:W,H:H,S:S,ox:o[0],oy:o[1],t:REDUCE?0:clock(),dark:NAT_DARK,snow:frostOn(),WQ:WQ,WR:WR,epoch:gameCode+'|'+WORLD_EPOCH,groundAt:groundAt});
 }
 /* On the painted ground each realm is dyed in its owner's colour: the hue of the land gives way to his, its light and shade stay, and a
