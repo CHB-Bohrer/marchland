@@ -643,8 +643,12 @@ function artBridge(g,x,y,s,ang,up,col){
 /* one soldier, feet at (x,y), h tall. o: face (1 right, -1 left), ph (walk phase),
    fall 0–1, swing 0–1 (a stroke of the sword, or the hammer if tool is 'hammer'),
    carry ('spear' | 'plank' | 'stone' | 'flag'), alpha */
-/* the painted map: on wherever the game itself can show it, the flat look stays as the fallback */
-function lookOn(){ return !!(window.MapLook && MapLook.ok()); }
+/* the painted look, always. The page paces the ground painter itself (see pace), so a slow device gets a coarser ground
+   and one without WebGL a simpler painted one, never the old flat look. */
+window.__lookFull=true;
+function lookOn(){ return !!window.MapLook; }
+/* snow lies here for the same months as on the map, and the map's own snow switch counts here too */
+var SNOWY=(function(){ var d=new Date(), m=d.getMonth(), on=m===11||m===0||m===1||(m===10&&d.getDate()>=27)||/[?&]frost=1/.test(location.search); try{ if(localStorage.getItem('marchland.frost')==='0') on=false; }catch(e){} return on; })();
 var KIT_PLAIN={helm:'nasal',plume:'mine',shield:'round',device:'boss',metal:'silver',arm:'spear',cape:'none'};
 var KIT_COLORS={gold:'#D9AE3A',silver:'#C9D1D6',white:'#F3EFE4',black:'#24272A',crimson:'#A8262C',royal:'#2F52A8',forest:'#2F6E3B',purple:'#6E3A90',orange:'#DB7A2C'};
 function kitColor(v,col){ return v==='mine'?col:(KIT_COLORS[v]||col); }
@@ -1247,7 +1251,7 @@ var TEXT={"g1":"Want to do more? Tap a square!","g2":"A scroll opens. It lists e
    in screen space on top. */
 var T={surface:'#101719', sink:'#0D1416', ink:'#F1E8D2', 'ink-2':'#A7AD9F', rule:'#26343A', paper:'#0B0F11',
        p0:'#41BC97', p1:'#E2705B', brass:'#E0B354', steel:'#7FA5CE', water:'#3F9EC6'};
-natPalette(!lookOn());
+natPalette(false);
 var OWN={you:T.p0, rival:T.p1, kit:T.steel, gold:T.brass};
 var GOLD='#E0B354', GOLD2='#F6D98A', EMBER='#E2683C', PARCH='#EFE2C0', PARCH2='#D9C79A', INKP='#3A2716';
 var FD='"Cinzel","Iowan Old Style","Palatino Linotype",Georgia,serif', FB='"Crimson Pro","Iowan Old Style",Georgia,serif', FU='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
@@ -1385,15 +1389,35 @@ function bar(x,y,w,f,col){
   ctx.fillStyle=col; ctx.fillRect(x-w/2,y,w*clamp(f,0,1),5);
 }
 /* the living ground under the whole view, painted by the game's own map painter */
-var dayArt=lookOn();
+var FINE=1, paceN=0, paceT=0;
+function pace(dt){                                                       /* seconds since the last picture of a playing film */
+  if(!(dt>0)||dt>0.5||FINE<=0) return; paceT+=dt; if(++paceN<40) return;
+  var ms=paceT/paceN*1000; paceN=paceT=0; if(ms>38) FINE=FINE>0.35?FINE*0.7:ms>60?0:FINE;
+}
 function paintedGround(now){
-  if(!lookOn()){ if(dayArt){ dayArt=false; natPalette(true); } return false; }      /* too slow for it: the flat look and its own colours */
-  var f=Math.min(KS,1.6), z=cam.z*f, m=ctx.getTransform(), ok;            /* m: the world as the camera has it, shake and all */
-  var sig=(M.wild?'w':'h')+'|'+Object.keys(M.river||{}).join()+'|'+JSON.stringify(M.terrain||0);
-  ctx.save(); ctx.setTransform(KS/f,0,0,KS/f,0,0); MapLook.dark=false;
-  ok=MapLook.ground(ctx,{W:Math.ceil(W*f),H:Math.ceil(H*f),S:S*z,ox:m.e*f/KS,oy:m.f*f/KS,t:REDUCED?0:now,dark:false,snow:false,WQ:48,WR:48,epoch:sig,
-    groundAt:function(q,r){ return M.river&&M.river[key(q,r)]?5:terrainOf(q,r); }});
-  ctx.restore(); return ok!==false;
+  var m=ctx.getTransform(), sc=Math.min(window.devicePixelRatio||1,(window.matchMedia&&matchMedia('(pointer:coarse)').matches)?1:1.5);
+  var f=Math.min(KS,2)/sc*(FINE||1), z=cam.z*f, ok=false;                /* m: the world as the camera has it, shake and all; sc: what the painter multiplies by */
+  if(FINE>0 && MapLook.ok()){
+    var sig=(M.wild?'w':'h')+'|'+Object.keys(M.river||{}).join()+'|'+JSON.stringify(M.terrain||0);
+    ctx.save(); ctx.setTransform(KS/f,0,0,KS/f,0,0); MapLook.dark=false;
+    ok=MapLook.ground(ctx,{W:Math.ceil(W*f),H:Math.ceil(H*f),S:S*z,ox:m.e*f/KS,oy:m.f*f/KS,t:REDUCED?0:now,dark:false,snow:SNOWY,WQ:48,WR:48,epoch:sig,
+      groundAt:function(q,r){ return M.river&&M.river[key(q,r)]?5:terrainOf(q,r); }});
+    ctx.restore();
+  }
+  if(!ok) simpleGround();
+}
+/* the same land without the graphics chip: soft patches of colour under the painted woods, crags and farms */
+var SOFT=['#8FB255','#6F9A46','#A3A188','#93805F','#C9A74C','#2F86B8'];
+function simpleGround(){
+  var hw=W/2/cam.z+S*2, hh=H/2/cam.z+S*2.4, pass, q, r;
+  ctx.save(); ctx.fillStyle=SOFT[0]; ctx.fillRect(cam.x-hw*1.2,cam.y-hh*1.2,hw*2.4,hh*2.4);
+  for(pass=0;pass<2;pass++) for(r=Math.floor((cam.y-hh)/(S*1.5));r<=Math.ceil((cam.y+hh)/(S*1.5));r++)
+    for(q=Math.floor((cam.x-hw)/(S*R3)-r/2);q<=Math.ceil((cam.x+hw)/(S*R3)-r/2);q++){
+      var wet=M.river&&M.river[key(q,r)], k=wet?5:terrainOf(q,r), x=hx(q,r), y=hy(q,r); if(!!wet!==!!pass) continue;
+      if(k){ ctx.globalAlpha=wet?1:0.5; ctx.fillStyle=SOFT[k]; hexPath(x,y,S*(wet?1.06:1)); ctx.fill(); }
+      if(!wet&&SNOWY){ ctx.globalAlpha=0.34; blob(ctx,x+(artHash(q,r,31)-0.5)*S*0.5,y+(artHash(q,r,32)-0.5)*S*0.5,S*0.8,S*0.6,'#F2F6F8'); }
+    }
+  ctx.restore();
 }
 /* woods, crags, mines and farms: drawn at a few set sizes, so a moving camera does not redraw them all */
 function stampPainted(kind,x,y,q,r){
@@ -1404,7 +1428,7 @@ function cellPainted(q,r,c,now){
   var x=hx(q,r), y=hy(q,r), col=c&&c.o?OWN[c.o]:null, wet=M.river&&M.river[key(q,r)];
   var age=c&&c.at!=null?now-c.at:9, pop=(age>=0&&age<0.45)?0.72+0.28*ease(age/0.45):1, s=S*0.94*pop;
   if(col){
-    hexPath(x,y,s); ctx.fillStyle=c.dark?'rgba(24,28,26,0.42)':rgba(col,0.36); ctx.fill();
+    hexPath(x,y,s); if(c.dark){ ctx.fillStyle='rgba(24,28,26,0.36)'; ctx.fill(); }
     if(c.dark) hatch(x,y,s,'rgba(225,230,226,0.30)');
     ctx.strokeStyle=rgba(col,0.34); ctx.lineWidth=1; ctx.stroke();
     if(wet) artBridge(ctx,x,y,s,0,!!c.f,col);
@@ -1413,13 +1437,22 @@ function cellPainted(q,r,c,now){
   if(col && age>=0 && age<0.9){ ctx.strokeStyle='rgba(255,255,255,'+(0.75*(1-age/0.9))+')'; ctx.lineWidth=3; hexPath(x,y,S*(0.94+0.3*age/0.9)); ctx.stroke(); }
 }
 /* one bright border round each realm */
-function realmEdges(own){
-  var R=S*0.93, by={}, col, i;
+function realmEdges(own){                                                /* the same border as the map: a dark casing, a broad band just inside, a bright line */
+  var by={}, w, i;
   own.forEach(function(o){ for(i=0;i<6;i++){ var n=cell(o[0]+AX[i][0],o[1]+AX[i][1]); if(!n||n.o!==o[2].o) (by[o[2].o]=by[o[2].o]||[]).push([hx(o[0],o[1]),hy(o[0],o[1]),EDGE_ANGLE[i]]); } });
+  function line(L,R,col,al,wd){ ctx.beginPath(); L.forEach(function(e){ var a=(e[2]-30)*Math.PI/180, b=(e[2]+30)*Math.PI/180; ctx.moveTo(e[0]+R*Math.cos(a),e[1]+R*Math.sin(a)); ctx.lineTo(e[0]+R*Math.cos(b),e[1]+R*Math.sin(b)); }); ctx.strokeStyle=col; ctx.globalAlpha=al; ctx.lineWidth=wd; ctx.stroke(); }
   ctx.save(); ctx.lineCap='round';
-  for(var w in by){ col=OWN[w]; ctx.beginPath();
-    by[w].forEach(function(e){ var a=(e[2]-30)*Math.PI/180, b=(e[2]+30)*Math.PI/180; ctx.moveTo(e[0]+R*Math.cos(a),e[1]+R*Math.sin(a)); ctx.lineTo(e[0]+R*Math.cos(b),e[1]+R*Math.sin(b)); });
-    ctx.strokeStyle=col; ctx.globalAlpha=0.25; ctx.lineWidth=S*0.32; ctx.stroke(); ctx.globalAlpha=0.55; ctx.strokeStyle='#10201A'; ctx.lineWidth=S*0.17; ctx.stroke(); ctx.strokeStyle=col; ctx.globalAlpha=1; ctx.lineWidth=S*0.1; ctx.stroke(); }
+  for(w in by){ line(by[w],S*0.93,'#0d1613',0.45,S*0.19); line(by[w],S*0.74,OWN[w],0.62,S*0.22); line(by[w],S*0.93,OWN[w],0.95,S*0.1); }
+  ctx.restore();
+}
+/* each realm is dyed in its owner's colour, as on the map: the land's hue gives way to his, its light and shade stay */
+function washRealms(own,now){
+  var Q={}, k; own.forEach(function(o){ k=o[2].o+(o[2].dark?'|':''); (Q[k]=Q[k]||[]).push(o); });
+  ctx.save();
+  for(k in Q){ var faint=k.slice(-1)==='|', L=Q[k]; ctx.beginPath();
+    L.forEach(function(o){ var age=o[2].at!=null?now-o[2].at:9, R=S*1.004*((age>=0&&age<0.45)?0.72+0.28*ease(age/0.45):1), x=hx(o[0],o[1]), y=hy(o[0],o[1]);
+      for(var j=0;j<6;j++){ var a=(60*j-30)*Math.PI/180; ctx[j?'lineTo':'moveTo'](x+R*Math.cos(a),y+R*Math.sin(a)); } ctx.closePath(); });
+    ctx.fillStyle=OWN[L[0][2].o]; ctx.globalCompositeOperation='color'; ctx.globalAlpha=faint?0.30:0.62; ctx.fill(); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=faint?0.12:0.34; ctx.fill(); }
   ctx.restore();
 }
 function cellBase(q,r,c,now){
@@ -1547,11 +1580,13 @@ function roads(now){
 }
 function drawBoard(now){
   var hw=W/2/cam.z+S*2, hh=H/2/cam.z+S*2.4, r0=Math.floor((cam.y-hh)/(S*1.5)), r1=Math.ceil((cam.y+hh)/(S*1.5)), own=[], q, r, c;
-  paintedGround(now);
+  for(var ck in M.cells){ c=M.cells[ck]; if(c.o){ var cp=ck.split('_'); q=+cp[0]; r=+cp[1]; if(Math.abs(hx(q,r)-cam.x)<hw+S&&Math.abs(hy(q,r)-cam.y)<hh+S) own.push([q,r,c]); } }
+  paintedGround(now); if(lookOn()) washRealms(own,now);
   for(r=r0;r<=r1;r++){
     var q0=Math.floor((cam.x-hw)/(S*R3)-r/2), q1=Math.ceil((cam.x+hw)/(S*R3)-r/2);
-    for(q=q0;q<=q1;q++){ c=M.cells[key(q,r)]; if(c&&c.o) own.push([q,r,c]); else cellBase(q,r,null,now); }
+    for(q=q0;q<=q1;q++){ c=M.cells[key(q,r)]; if(!(c&&c.o)) cellBase(q,r,null,now); }
   }
+  own.sort(function(a,b){ return a[1]-b[1]||a[0]-b[0]; });
   own.forEach(function(o){ cellBase(o[0],o[1],o[2],now); });
   if(lookOn()) realmEdges(own);
   roads(now);
@@ -3015,7 +3050,7 @@ function ui(){
 }
 function frame(ts){
   requestAnimationFrame(frame);
-  var dt=(ts-lastTs)/1000; lastTs=ts; if(!(dt>0)||dt>0.25) dt=0.016;
+  var dt=(ts-lastTs)/1000; lastTs=ts; if(playing) pace(dt); if(!(dt>0)||dt>0.25) dt=0.016;
   var live=playing||!begun;
   if(playing) advance(dt);
   if(live){ camStep(dt); stepParticles(dt); ambient(dt); if(M.dimT!=null) M.dim+=(M.dimT-M.dim)*(1-Math.exp(-dt*2.6)); }

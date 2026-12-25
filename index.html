@@ -777,7 +777,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 <div class="wrap">
 
   <h1>Marchland</h1>
-  <p class="sub"><span id="subline">Shared board</span> · <a href="manual/" style="color:inherit">How to play</a></p>
+  <p class="sub"><span id="subline">Shared board</span> · <a href="manual/?v=9" style="color:inherit">How to play</a></p>
 
   <div id="offline-note" class="banner hide"></div>
 
@@ -786,7 +786,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
     <div class="pad">
       <h2>Enter the march</h2>
       <p class="muted">There is one shared board. Already playing? Pick your name from the list. New here? Type the name the others know you by — the same name on any phone or computer brings back your own ground.</p>
-      <p style="margin:10px 0 0"><a class="howto" href="manual/"><span aria-hidden="true">&#128214;</span><span><b>New here? See how to play</b><i>a short film, then every rule in pictures</i></span></a></p>
+      <p style="margin:10px 0 0"><a class="howto" href="manual/?v=9"><span aria-hidden="true">&#128214;</span><span><b>New here? See how to play</b><i>a short film, then every rule in pictures</i></span></a></p>
       <div class="steps hide" id="known" style="margin-top:12px">
         <div class="field"><label for="known-pick">Already playing?</label><button type="button" id="known-pick" class="spick"></button></div>
       </div>
@@ -5523,75 +5523,37 @@ function drawFaith(now){
 }
 
 /* ── the guide: scrolls with pictures, like the trebuchet and crusade guides ── */
-function fcChurchSvg(x,y,k,col){
-  var S0='#cfc8b6', S1='#9c9686', S2='#e3ddcc', G0='#e7c45a';
-  var wedges=''; for(var i=0;i<8;i++){ var a0=i*Math.PI/4, a1=(i+1)*Math.PI/4; wedges+='<path d="M'+(x+4*k)+' '+(y-30*k)+' L'+(x+4*k+8*k*Math.cos(a0))+' '+(y-30*k+8*k*Math.sin(a0))+' A'+8*k+' '+8*k+' 0 0 1 '+(x+4*k+8*k*Math.cos(a1))+' '+(y-30*k+8*k*Math.sin(a1))+' Z" fill="'+FC_GLASS[i]+'"/>'; }
-  return '<g stroke="#3a2f18" stroke-width="1.2" stroke-linejoin="round">'
-    +'<path d="M'+(x-27*k)+' '+y+' L'+(x-26*k)+' '+(y-52*k)+' L'+(x-12*k)+' '+(y-52*k)+' L'+(x-11*k)+' '+y+' Z" fill="'+S1+'"/>'
-    +'<path d="M'+(x-29*k)+' '+(y-52*k)+' L'+(x-19*k)+' '+(y-76*k)+' L'+(x-9*k)+' '+(y-52*k)+' Z" fill="'+col+'"/>'
-    +'<path d="M'+(x-19*k)+' '+(y-76*k)+' V'+(y-88*k)+' M'+(x-23*k)+' '+(y-83*k)+' H'+(x-15*k)+'" stroke="'+G0+'" stroke-width="'+2*k+'" fill="none"/>'
-    +'<rect x="'+(x-12*k)+'" y="'+(y-30*k)+'" width="'+40*k+'" height="'+30*k+'" fill="'+S0+'"/>'
-    +'<path d="M'+(x-15*k)+' '+(y-30*k)+' L'+(x+8*k)+' '+(y-56*k)+' L'+(x+31*k)+' '+(y-30*k)+' Z" fill="'+col+'"/>'
-    +'<circle cx="'+(x+4*k)+'" cy="'+(y-30*k)+'" r="'+9.5*k+'" fill="'+S2+'"/></g>'+wedges
-    +'<path d="M'+(x-1*k)+' '+y+' V'+(y-12*k)+' A'+9*k+' '+9*k+' 0 0 1 '+(x+17*k)+' '+(y-12*k)+' V'+y+' Z" fill="#6f4d2b" stroke="#3a2f18" stroke-width="1.2"/>'
-    +'<path d="M'+(x+8*k)+' '+(y-20*k)+' V'+y+'" stroke="#3a2f18" stroke-width="1"/>';
+/* The guides' pictures are painted with the map's own land, buildings and men and kept as files in look/guide/ (there is a
+   snowy one of each for the winter months). moves: a moving picture, which stands still for those who ask for less motion. */
+function guidePic(id,moves){
+  return '<img src="look/guide/'+id+(moves?(REDUCE?'-still':''):(frostOn()?'-snow':''))+'.webp?v=1" alt="" style="display:block;width:100%;height:auto;margin:4px auto 12px;border-radius:6px;border:1px solid #8a7440;background:#8FB255">';
 }
-function fcPriestSvg(x,y,k,col,pose){
-  var cross='<path d="M'+(x+13*k)+' '+(y-18*k)+' V'+(y-48*k)+' M'+(x+9*k)+' '+(y-42*k)+' H'+(x+17*k)+'" stroke="#8a6a1c" stroke-width="'+1.8*k+'" fill="none"/>';
-  return '<g stroke="#3a2f18" stroke-width="1.1" stroke-linejoin="round">'
-    +'<ellipse cx="'+(x-5*k)+'" cy="'+(y-1*k)+'" rx="'+4.5*k+'" ry="'+2.2*k+'" fill="#e0b48e"/><ellipse cx="'+(x+6*k)+'" cy="'+(y-1*k)+'" rx="'+4.5*k+'" ry="'+2.2*k+'" fill="#e0b48e"/>'
-    +'<path d="M'+(x-8*k)+' '+(y-38*k)+' L'+(x+8*k)+' '+(y-38*k)+' L'+(x+14*k)+' '+(y-3*k)+' L'+(x-14*k)+' '+(y-3*k)+' Z" fill="#efe6d2"/>'
-    +'<rect x="'+(x-9*k)+'" y="'+(y-24*k)+'" width="'+18*k+'" height="'+4*k+'" fill="'+col+'"/>'
-    +'<path d="M'+(x-9*k)+' '+(y-37*k)+' L'+x+' '+(y-52*k)+' L'+(x+9*k)+' '+(y-37*k)+' L'+(x+6*k)+' '+(y-32*k)+' L'+(x-6*k)+' '+(y-32*k)+' Z" fill="'+col+'"/>'
-    +'<ellipse cx="'+x+'" cy="'+(y-39*k)+'" rx="'+4*k+'" ry="'+4.6*k+'" fill="#e0b48e"/>'
-    +'<path d="M'+(x+13*k)+' '+(y-2*k)+' V'+(y-48*k)+'" stroke="#6f4d2b" stroke-width="'+1.8*k+'" fill="none"/></g>'+cross;
-}
-function fcHalo(x,y,r){ return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="'+r*0.33+'" fill="none" stroke="#e0a526" stroke-width="2.4"/><circle cx="'+(x-r*0.8)+'" cy="'+(y-4)+'" r="2" fill="#f2d86a"/><circle cx="'+(x+r*0.8)+'" cy="'+(y+3)+'" r="2" fill="#f2d86a"/>'; }
-function fcSoldier(x,y,col){ return '<circle cx="'+x+'" cy="'+(y-9)+'" r="3.4" fill="#e0b48e" stroke="#3a2f18"/><path d="M'+(x-4.5)+' '+(y-5)+' h9 l2 9 h-13 z" fill="'+col+'" stroke="#3a2f18"/>'; }
-function fcCross(x,y){ return '<path d="M'+x+' '+(y-9)+' V'+(y+3)+' M'+(x-4)+' '+(y-5)+' H'+(x+4)+'" stroke="#5a4a2a" stroke-width="2.2" fill="none"/>'; }
-function fcSick(x,y,r){ return crHex(x,y,r,'#a9c25a','#4d6612',2)+'<circle cx="'+x+'" cy="'+(y-1)+'" r="'+r*0.3+'" fill="#e8e2cf" stroke="#3a3320"/><rect x="'+(x-r*0.12)+'" y="'+(y+r*0.18)+'" width="'+r*0.24+'" height="'+r*0.18+'" fill="#e8e2cf" stroke="#3a3320" stroke-width=".6"/><circle cx="'+(x-r*0.11)+'" cy="'+(y-2)+'" r="'+r*0.07+'" fill="#2a2616"/><circle cx="'+(x+r*0.11)+'" cy="'+(y-2)+'" r="'+r*0.07+'" fill="#2a2616"/>'; }
 var FAITH_STEPS=[
-  {title:'Raise a church', pic:function(){
-     return crSvg(crHex(78,70,44,'#e9dcb6')+fcChurchSvg(78,98,0.8,'#8E1B1B')+crTxt(190,44,CHURCH_COST.stone+' stone',12,'start')+crTxt(190,62,CHURCH_COST.timber+' timber',12,'start')+crTxt(190,80,'12 hours to build',12,'start')+crTxt(190,98,CHURCH_GRAIN+' grain a tick',12,'start')); },
+  {title:'Raise a church', pic:function(){ return guidePic('church-0'); },
    html:'<p>On an empty square of yours, tap <b>Build a church</b>. You can have <b>'+CHURCH_MAX+'</b>, and each holds <b>'+CHURCH_SLOTS+' priests</b>.</p><p>It stands at once but can be attacked like any square, and does nothing until the 12 hours are up. If an enemy takes the square the church falls and every priest inside dies.</p>'},
-  {title:'Priests walk barefoot', pic:function(){
-     return crSvg(crHex(34,62,18,'#e9dcb6')+crHex(86,48,18,'#dfe8d0')+crHex(138,62,18,'#dfe8d0')+crHex(190,48,18,'#dfe8d0')+crHex(242,62,18,'#e9dcb6','#8E1B1B',2)
-       +fcPriestSvg(86,70,0.62,'#8E1B1B')+crTxt(60,102,'1 hour',10)+crTxt(112,102,'1 hour',10)+crTxt(164,102,'1 hour',10)+crTxt(216,102,'1 hour',10)+'<path d="M34 62 L86 48 L138 62 L190 48 L242 62" stroke="#c9a94a" stroke-width="2" stroke-dasharray="4 3" fill="none"/>'); },
+  {title:'Priests walk barefoot', pic:function(){ return guidePic('church-1'); },
    html:'<p>A priest is <b>unarmed and barefoot</b> and walks <b>one square an hour</b> over any ground, rivers and bridges as soldiers do, roads or no roads.</p><p>Tap any square and choose <b>Send a priest here</b>. He walks the shortest way. Send him to one of your churches and he goes home.</p>'},
-  {title:'Wisdom', pic:function(){
-     return crSvg(fcPriestSvg(46,96,0.95,'#8E1B1B')+'<rect x="92" y="34" width="150" height="14" rx="7" fill="#e9dcb6" stroke="#5a4a2a"/><rect x="92" y="34" width="150" height="14" rx="7" fill="#d9a62b" stroke="#5a4a2a"/>'
-       +crTxt(92,28,'wisdom 10 (the most a church can teach)',10,'start')+'<rect x="92" y="62" width="90" height="14" rx="7" fill="#d9a62b" stroke="#5a4a2a"/><rect x="182" y="62" width="60" height="14" rx="7" fill="#e9dcb6" stroke="#5a4a2a"/>'
-       +crTxt(92,92,'after a priest dies: 8  (&minus;'+WISE_DROP+')',10,'start')+crTxt(92,108,'study brings it back: +1',10,'start')); },
+  {title:'Wisdom', pic:function(){ return guidePic('church-2'); },
    html:'<p>Every priest has a <b>wisdom</b>, and each church can teach only so much. A new church teaches <b>'+WISE0+'</b>. A priest you train has that wisdom; the first priest comes free at '+WISE0+'.</p>'
      +'<p>Each priest who dies lowers that church&rsquo;s wisdom by <b>'+WISE_DROP+'</b> (never below '+WISE_FLOOR+'). <b>Study</b> at the church ('+STUDY_COST.grain+' grain, '+STUDY_MARCH+' marches, 2 days) raises it by 1, up to '+WISE0+'. Training a priest costs '+TRAIN_COST.grain+' grain, '+TRAIN_MARCH+' marches and a day.</p>'},
-  {title:'Blessing', pic:function(){
-     return crSvg(crHex(100,70,34,'#dfe8d0')+fcHalo(100,34,22)+fcSoldier(88,80,'#2f6fa8')+fcSoldier(100,84,'#2f6fa8')+fcSoldier(112,80,'#2f6fa8')+fcPriestSvg(140,92,0.7,'#2f6fa8')
-       +crTxt(190,54,'3 soldiers',12,'start')+crTxt(190,74,'+ wisdom ÷ '+BLESS_DIV,12,'start')+crTxt(190,94,'in the odds',12,'start')); },
+  {title:'Blessing', pic:function(){ return guidePic('church-3'); },
    html:'<p>Walk a priest to a band, tap the square and choose <b>Bless this band</b> for <b>'+BLESS_GRAIN+' grain</b>. It lasts until the band next fights, or a day. In the odds it counts <b>wisdom &divide; '+BLESS_DIV+'</b> extra soldiers (a wisdom of '+WISE0+' is '+Math.floor(WISE0/BLESS_DIV)+').</p>'
      +'<p>A band can be blessed once a day, and moving it ends the blessing. If a blessed band <b>loses</b>, the priest with it has a 1 in 4 chance of dying.</p>'},
-  {title:'Bury the fallen', pic:function(){
-     return crSvg(crHex(70,64,36,'#d9d4c4')+fcCross(52,70)+fcCross(70,78)+fcCross(86,68)+'<path d="M118 64 H150" stroke="#3a2f18" stroke-width="2.5"/><polygon points="150,56 166,64 150,72" fill="#3a2f18"/>'+crHex(214,64,36,'#dfe8d0')+fcPriestSvg(214,86,0.7,'#8E1B1B')+crTxt(214,112,BURY_IRON+' iron each',11)); },
+  {title:'Bury the fallen', pic:function(){ return guidePic('church-4'); },
    html:'<p>With a priest standing on a square, tap <b>Bury the fallen</b>. Every cross on it is cleared for <b>'+BURY_IRON+' iron</b> each.</p>'},
-  {title:'The tithe', pic:function(){
-     return crSvg(crHex(70,66,40,'#e9dcb6')+fcChurchSvg(70,98,0.8,'#8E1B1B')+'<path d="M126 64 H160" stroke="#3a2f18" stroke-width="2.5"/><polygon points="160,56 176,64 160,72" fill="#3a2f18"/><g fill="#d9bb5c" stroke="#6d5a1c"><ellipse cx="206" cy="70" rx="16" ry="12"/><ellipse cx="232" cy="78" rx="14" ry="10"/></g>'+crTxt(220,104,'grain every tick',11)); },
+  {title:'The tithe', pic:function(){ return guidePic('church-5'); },
    html:'<p>Priests who are <b>inside their church</b> give a tithe every tick: all their wisdom added up, divided by <b>'+TITHE_DIV+'</b>, rounded down. Three priests of wisdom '+WISE0+' give '+Math.floor(3*WISE0/TITHE_DIV)+' grain a tick. A priest who is out gives nothing.</p>'},
-  {title:'Keep them safe', pic:function(){
-     return crSvg(crHex(80,64,34,'#dfe8d0')+fcPriestSvg(80,86,0.8,'#2f6fa8')+crHex(160,64,34,'#d9c2c2','#8E1B1B',2.5)+fcSoldier(150,76,'#8E1B1B')+fcSoldier(168,76,'#8E1B1B')+'<path d="M112 60 L126 64" stroke="#8E1B1B" stroke-width="2.5"/>'+crTxt(230,58,'caught',12,'start')+crTxt(230,76,'= dead',12,'start')); },
+  {title:'Keep them safe', pic:function(){ return guidePic('church-6'); },
    html:'<p>If an <b>enemy band</b> reaches a square where your priest is standing, he dies, unless a band of yours is with him. Keep priests with your soldiers, or at home.</p><p>A priest who dies leaves his church able to teach less (&minus;'+WISE_DROP+' wisdom), so losing all three is costly.</p>'},
-  {title:'The sickness spreads', plague:true, pic:function(){
-     return crSvg(fcSick(140,60,22)+crHex(94,34,20,'#dfe8d0')+crHex(94,86,20,'#dfe8d0')+crHex(186,34,20,'#dfe8d0')+crHex(186,86,20,'#dfe8d0')+crHex(228,60,20,'#dfe8d0')+crHex(52,60,20,'#dfe8d0')
-       +crTxt(94,38,'20%',11)+crTxt(186,38,'20%',11)+crTxt(94,90,'20%',11)+crTxt(186,90,'20%',11)); },
+  {title:'The sickness spreads', plague:true, pic:function(){ return guidePic('church-7'); },
    html:'<p><b>It hides at first.</b> A square that catches the plague looks healthy for <b>a day</b>, but it is already spreading it to its neighbours. Only then does the sickness show.</p><p>A sick square gives <b>half its harvest</b> for <b>3 days</b>, then it <b>recovers</b>, and can&rsquo;t be caught again for <b>2 days</b>; after that it can. <b>If it is not cured or burned in those 3 days, there is a 20% chance the land is lost</b>: the square becomes nobody&rsquo;s, and any band on it dies. (Churches never catch it. Castles and towers do, and a sick castle can be lost like any square, except a player&rsquo;s last standing castle, which the plague never takes.) Bands standing on a sick square <b>lose a man every 2 ticks</b> (and those who die leave corpses).</p>'
      +'<p>Each tick it spreads to a neighbour with a <b>20%</b> chance, <b>35%</b> road to road, a little less the farther from where it began. Soldiers who leave a sick square carry it with them.</p>'},
-  {title:'Priests tend the sick', plague:true, pic:function(){
-     return crSvg(fcSick(80,60,26)+fcPriestSvg(150,86,0.85,'#8E1B1B')+crHex(222,60,26,'#dfe8d0')+'<path d="M108 60 H128" stroke="#3a2f18" stroke-width="2"/>'+crTxt(222,100,'cured',11)); },
+  {title:'Priests tend the sick', plague:true, pic:function(){ return guidePic('church-8'); },
    html:'<p>A priest cuts the chance of the sickness on his square and the six around him by <b>wisdom &divide; 12.5</b>, <b>cures 8% of his wisdom</b> each tick, and keeps bands beside him from dying. A cured square is safe from the 20% risk of losing the land.</p><p>But tending the sick can kill him: <b>4% for each sick square beside him</b>, at most 30% a tick.</p>'},
-  {title:'Walls, roads and fire', plague:true, pic:function(){
-     return crSvg(crHex(60,60,26,'#dfe8d0')+'<path d="M82 40 L82 80" stroke="#8a7a5a" stroke-width="8"/>'+fcSick(104,60,22)+crTxt(60,104,'wall: slower',10)+crHex(190,60,26,'#dfe8d0')+'<path d="M170 60 H178 M202 60 H210" stroke="#a39271" stroke-width="5"/><path d="M190 76 C176 62 188 56 188 44 C196 52 206 60 200 72 C198 78 192 80 190 76 Z" fill="#e0701f" stroke="#8a3a0a"/>'+crTxt(190,104,'fire: ends it',10)+crTxt(250,60,'',10)); },
+  {title:'Walls, roads and fire', plague:true, pic:function(){ return guidePic('church-9'); },
    html:'<p><b>Walls</b> make the sickness cross onto a square at <b>50%, 35% or 25%</b> of the chance by wall level, but never stop it. <b>Cut a road</b> and its extra chance (35% instead of 20%) is gone.</p>'
      +'<p><b>Burn</b> any square of your own (not a castle), sick or not: on a sick one the sickness dies, but <b>the square is gone</b>. It burns to the ground and is no longer yours, with anything and anyone on it, and nothing can be caught on the ashes for 2 days.</p><p>Tearing down a <b>sick bridge</b> is no cheap cure: it gives nothing back, and the men on it carry the sickness off with them.</p>'},
-  {title:'The Siege of Caffa', plague:true, pic:function(){
-     return crSvg(trebDraw(50,88,1)+'<path d="M84 50 Q150 -10 214 56" stroke="#3a2f18" stroke-width="2" stroke-dasharray="5 4" fill="none"/>'+fcSick(236,76,22)); },
+  {title:'The Siege of Caffa', plague:true, pic:function(){ return guidePic('church-10'); },
    html:'<p>A trebuchet can hurl a plague corpse over an enemy&rsquo;s walls. Tap the square and choose <b>The Siege of Caffa</b>: 1 stone and <b>1 corpse</b>, range '+CAFFA_RANGE+'. The square and its neighbours fall sick.</p>'
      +'<p>You only have corpses when your own soldiers have died of the plague (at most '+CORPSE_CAP+'). Whoever does it is marked a <b>plague-bringer</b> for 3 days.</p>'}
 ];
@@ -13461,32 +13423,16 @@ function crHex(cx,cy,r,fill,stroke,w){
   var pts=[],i; for(i=0;i<6;i++){ var a=Math.PI/180*(60*i-30); pts.push((cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)); }
   return '<polygon points="'+pts.join(' ')+'" fill="'+fill+'" stroke="'+(stroke||'#5a4a2a')+'" stroke-width="'+(w||1.5)+'"/>';
 }
-function crCross(x,y,s){ return '<g><rect x="'+(x-s*0.14)+'" y="'+(y-s*0.5)+'" width="'+(s*0.28)+'" height="'+s+'" fill="'+CRUSADE_COL+'" stroke="'+CRUSADE_EDGE+'" stroke-width="1.2"/><rect x="'+(x-s*0.4)+'" y="'+(y-s*0.22)+'" width="'+(s*0.8)+'" height="'+(s*0.28)+'" fill="'+CRUSADE_COL+'" stroke="'+CRUSADE_EDGE+'" stroke-width="1.2"/><rect x="'+(x-s*0.07)+'" y="'+(y-s*0.43)+'" width="'+(s*0.14)+'" height="'+(s*0.86)+'" fill="'+CRUSADE_EDGE+'"/><rect x="'+(x-s*0.33)+'" y="'+(y-s*0.15)+'" width="'+(s*0.66)+'" height="'+(s*0.14)+'" fill="'+CRUSADE_EDGE+'"/></g>'; }
-function crTxt(x,y,t,sz,anchor){ return '<text x="'+x+'" y="'+y+'" font-size="'+(sz||12)+'" text-anchor="'+(anchor||'middle')+'" fill="#3a2f18" font-family="inherit">'+t+'</text>'; }
-function crSvg(inner){ return '<svg viewBox="0 0 280 120" width="100%" style="max-width:340px;display:block;margin:6px auto 10px" role="img" aria-hidden="true">'+inner+'</svg>'; }
 var CR_STEPS=[
-  {title:'Proclaim a crusade', pic:function(){
-     return crSvg(crHex(60,60,34,'#e9dcb6')+'<rect x="48" y="44" width="24" height="26" fill="#8a7a5a"/><rect x="45" y="38" width="30" height="8" fill="#6d5e40"/>'+crCross(60,24,16)+crTxt(60,108,'You',12)
-       +'<path d="M104 60 H176" stroke="#8E1B1B" stroke-width="3" stroke-dasharray="6 5"/><polygon points="176,52 192,60 176,68" fill="#8E1B1B"/>'
-       +crHex(230,60,34,'#d9c2c2')+'<rect x="218" y="44" width="24" height="26" fill="#8a6a6a"/><rect x="215" y="38" width="30" height="8" fill="#6d4a4a"/>'+crTxt(230,108,'Your target',12)); },
+  {title:'Proclaim a crusade', pic:function(){ return guidePic('crusade-0'); },
    html:'<p>In November, any player with a castle may <b>proclaim a crusade</b> against one other player. Tap <b>Proclaim a crusade</b> in the red strip above the map and choose the target.</p><p>It lasts <b>72 hours</b>. A target can face only one crusade at a time, and you can have only one of your own running.</p>'},
-  {title:'Others take the cross', pic:function(){
-     return crSvg(crHex(140,24,20,'#e9dcb6')+crCross(140,24,12)+crTxt(140,56,'Proclaimer',10)
-       +crHex(60,84,20,'#dfe8d0')+crCross(60,84,12)+crTxt(60,116,'Ally',10)+crHex(140,84,20,'#d0dfe8')+crCross(140,84,12)+crTxt(140,116,'Ally',10)+crHex(220,84,20,'#e8d0e1')+crCross(220,84,12)+crTxt(220,116,'Ally',10)
-       +'<path d="M122 36 L74 70 M140 46 V64 M158 36 L206 70" stroke="#8E1B1B" stroke-width="2"/>'); },
+  {title:'Others take the cross', pic:function(){ return guidePic('crusade-1'); },
    html:'<p>Anyone <b>except the target</b> may tap <b>Take the cross</b> to join. A cross appears on each crusader&rsquo;s banners on the map.</p><p>You can belong to <b>one crusade at a time</b>, so choose which side-quest to back.</p>'},
-  {title:'Fill the treasury', pic:function(){
-     return crSvg('<ellipse cx="140" cy="92" rx="52" ry="12" fill="#c9a94a" stroke="#6d5a1c"/><rect x="88" y="52" width="104" height="40" fill="#d9bb5c" stroke="#6d5a1c"/><ellipse cx="140" cy="52" rx="52" ry="12" fill="#ecd078" stroke="#6d5a1c"/>'+crTxt(140,76,'Treasury',13)
-       +'<g fill="#e8c84a" stroke="#6d5a1c"><circle cx="40" cy="30" r="9"/><circle cx="240" cy="30" r="9"/></g>'+crTxt(40,34,'1',9)+crTxt(240,34,'1',9)+'<path d="M52 36 L96 52 M228 36 L184 52" stroke="#6d5a1c" stroke-dasharray="3 3"/>'); },
+  {title:'Fill the treasury', pic:function(){ return guidePic('crusade-2'); },
    html:'<p>Crusaders can <b>Pay in</b> marches to the crusade&rsquo;s treasury. Strikes are paid from it first, so everyone shares the cost.</p><p>Whatever is left when the crusade ends is <b>refunded</b> in proportion to what each person paid.</p>'},
-  {title:'Strike together', pic:function(){
-     return crSvg(crHex(140,60,26,'#d9c2c2','#8E1B1B',2.5)+crTxt(140,64,'Target',10)
-       +crHex(80,28,18,'#dfe8d0')+crTxt(80,32,'5',12)+crHex(80,92,18,'#d0dfe8')+crTxt(80,96,'3',12)+crHex(200,60,18,'#e8d0e1')+crTxt(200,64,'4',12)
-       +'<path d="M96 36 L120 52 M96 84 L120 68 M182 60 H168" stroke="#8E1B1B" stroke-width="2.5"/>'+crTxt(250,64,'= 12',16)); },
+  {title:'Strike together', pic:function(){ return guidePic('crusade-3'); },
    html:'<p>Any crusader may tap <b>Strike</b> and pick a square of the target&rsquo;s. Every crusader&rsquo;s band standing <b>right beside</b> that square joins the attack as <b>one pool</b>.</p><p>The scroll shows your odds and how many soldiers it would take to pass 70%. A strike costs 2 marches, taken from the treasury first.</p>'},
-  {title:'The spoils', pic:function(){
-     return crSvg(crHex(60,60,30,'#dfe8d0','#8E1B1B',2.5)+crCross(60,60,16)+'<path d="M100 60 H150" stroke="#3a2f18" stroke-width="2.5"/><polygon points="150,52 166,60 150,68" fill="#3a2f18"/>'
-       +'<g fill="#d9bb5c" stroke="#6d5a1c"><rect x="180" y="40" width="20" height="14"/><rect x="204" y="40" width="20" height="14"/><rect x="192" y="58" width="20" height="14"/></g>'+crTxt(200,92,'shared by soldiers',11)); },
+  {title:'The spoils', pic:function(){ return guidePic('crusade-4'); },
    html:'<p>If the pool wins, the striker takes the square. <b>Losses</b> are shared in proportion to the soldiers each member brought, and so are the <b>spoils</b> carried off from the target and any bounty for a fallen castle.</p><p>The crusade ends after 72 hours, or on December 1. Then the treasury is refunded.</p>'}
 ];
 function crusadeTutorial(i){
@@ -13500,33 +13446,18 @@ function crusadeTutorial(i){
 }
 
 /* ── a little tutorial on trebuchets: six scrolls, each with a drawing (uses the crusade tutorial's drawing helpers) ── */
-function trebDraw(x,y,k){   // a trebuchet: frame, throwing arm, counterweight and sling
-  return '<g stroke="#3a2f18" stroke-width="2" fill="none" stroke-linecap="round"><path d="M'+(x-18*k)+' '+y+' L'+x+' '+(y-26*k)+' L'+(x+18*k)+' '+y+'"/><path d="M'+(x-22*k)+' '+(y-14*k)+' L'+(x+30*k)+' '+(y-38*k)+'"/></g>'
-    +'<rect x="'+(x-30*k)+'" y="'+(y-10*k)+'" width="'+(10*k)+'" height="'+(12*k)+'" fill="#6d5e40" stroke="#3a2f18"/><circle cx="'+(x+34*k)+'" cy="'+(y-40*k)+'" r="'+(4*k)+'" fill="#8a8a8a" stroke="#3a2f18"/>';
-}
 var TB_STEPS=[
-  {title:'Build one at a castle', pic:function(){
-     return crSvg(crHex(70,64,34,'#e9dcb6')+'<rect x="58" y="50" width="24" height="26" fill="#8a7a5a"/><rect x="55" y="44" width="30" height="8" fill="#6d5e40"/>'+trebDraw(150,80,1)
-       +crTxt(215,56,TREB_COST.timber+' timber',11,'start')+crTxt(215,72,TREB_COST.iron+' iron',11,'start')+crTxt(215,88,TREB_COST.stone+' stone',11,'start')); },
+  {title:'Build one at a castle', pic:function(){ return guidePic('treb-0'); },
    html:'<p>A <b>trebuchet</b> is a siege engine. It can only be built at one of <b>your castles</b>. Open the castle&rsquo;s menu and choose <b>Build a trebuchet</b>.</p><p>It costs '+costLine(TREB_COST)+' and is ready to throw at once. A castle can hold several.</p>'},
-  {title:'Range and targets', pic:function(){
-     return crSvg('<circle cx="70" cy="64" r="56" fill="#efe3c0" stroke="#8E1B1B" stroke-dasharray="5 4"/>'+trebDraw(70,76,0.9)+crTxt(70,108,'range '+TREB_RANGE,11)
-       +crHex(200,36,16,'#d9c2c2')+'<rect x="193" y="26" width="14" height="14" fill="#8a6a6a"/>'+crTxt(200,64,'castle',10)
-       +crHex(236,86,16,'#d9c2c2')+'<rect x="230" y="70" width="12" height="20" fill="#7a5a5a"/>'+crTxt(236,114,'tower',10)
-       +'<rect x="150" y="82" width="22" height="8" fill="#a07a4a" stroke="#3a2f18"/>'+crTxt(161,104,'wall',10)); },
+  {title:'Range and targets', pic:function(){ return guidePic('treb-1'); },
    html:'<p>A trebuchet reaches <b>'+TREB_RANGE+' squares</b>. It aims at an enemy <b>wall, tower, standing castle, trebuchet or army</b>. It never targets caravans, roads, bridges or soldiers on the march.</p><p>Tap the square and choose <b>Fire</b>. If nothing is in range, move the trebuchet closer with your soldiers.</p>'},
-  {title:'Fire', pic:function(){
-     return crSvg(trebDraw(50,88,1)+'<path d="M84 50 Q150 -10 214 56" stroke="#3a2f18" stroke-width="2" stroke-dasharray="5 4" fill="none"/><circle cx="214" cy="58" r="5" fill="#8a8a8a" stroke="#3a2f18"/>'
-       +crHex(236,78,22,'#d9c2c2','#8E1B1B',2)+crTxt(236,82,'-'+TREB_DMG,13)); },
+  {title:'Fire', pic:function(){ return guidePic('treb-2'); },
    html:'<p>Each shot costs <b>'+TREB_SHOT+' stone</b> and does <b>'+TREB_DMG+' damage</b>. Against walls, towers and castles it <b>never misses</b>.</p><p>A tower or castle loses '+TREB_DMG+' health a shot. A wall course takes two hits to fall, and partial damage is kept.</p>'},
-  {title:'Trebuchets and armies', pic:function(){
-     return crSvg(trebDraw(46,92,0.9)+'<path d="M80 52 Q140 -14 206 80" stroke="#8E1B1B" stroke-width="2" stroke-dasharray="5 4" fill="none"/>'+[196,212,228,244].map(function(x){ return '<circle cx="'+x+'" cy="78" r="5" fill="#d9a878" stroke="#3a2f18"/><path d="M'+(x-6)+' 98 L'+(x-4)+' 84 H'+(x+4)+' L'+(x+6)+' 98 Z" fill="#8E1B1B" stroke="#3a2f18"/>'; }).join('')+crTxt(140,114,'you aim this one yourself',11)); },
+  {title:'Trebuchets and armies', pic:function(){ return guidePic('treb-3'); },
    html:'<p>At an enemy <b>trebuchet or army</b> you aim the stone yourself, and it can miss. Set the counterweight, hold to swing the arm, and let go to throw. Mind the hill and the wind.</p><p>A direct hit <b>destroys</b> a trebuchet or fells <b>2 soldiers</b>. A near one stops a trebuchet firing for 4 hours, or fells 1. Practise free with the &#127919; button by the map.</p>'},
-  {title:'Reloading', pic:function(){
-     return crSvg('<circle cx="140" cy="60" r="40" fill="#efe3c0" stroke="#3a2f18" stroke-width="2"/><path d="M140 60 V30 M140 60 L162 72" stroke="#3a2f18" stroke-width="3" stroke-linecap="round"/>'+crTxt(140,112,'once every 4 hours',12)); },
+  {title:'Reloading', pic:function(){ return guidePic('treb-4'); },
    html:'<p>Each trebuchet throws <b>once every 4 hours</b>. Unused shots do not stack, so fire when it is ready.</p><p>Several trebuchets at one castle fire separately. The menu says how many are ready and when the next one will be.</p>'},
-  {title:'Upkeep and danger', pic:function(){
-     return crSvg(trebDraw(70,88,0.9)+crTxt(70,108,'eats '+TREB_GRAIN+' grain a tick',11)+crHex(200,56,24,'#dfe8d0','#8E1B1B',2.5)+trebDraw(200,70,0.5)+crTxt(200,106,'90% lost in a fight',11)); },
+  {title:'Upkeep and danger', pic:function(){ return guidePic('treb-5'); },
    html:'<p>A trebuchet eats <b>'+TREB_GRAIN+' grain every tick</b>. If your grain runs out, trebuchets are abandoned along with deserting soldiers.</p><p>On a square it is the <b>last defender</b> in the line and loses 90% of its duels. Taking its square <b>destroys</b> it. You may <b>dismantle</b> one for half its cost back. Trebuchets are not part of a crusade strike pool: they fire on their own.</p>'}
 ];
 function trebTutorial(i){
@@ -13713,10 +13644,10 @@ var NOTES=[
      +'<li><b>Priests are the cure.</b> A priest guards his own square and the six around it. At wisdom 10 he cuts the spread there by <b>80%</b>, cures a sick square with an <b>80%</b> chance every 4 hours, and keeps its soldiers alive. But each sick square near him is a risk he dies of it.</li>'
      +'<li><b>Fire is certain, and costly.</b> Burn any square of yours (not a castle) and nothing can catch it there; burn a sick one and the sickness is gone, but <b>so is the square</b>, with anything and anyone on it.</li>'
      +'<li><b>The Siege of Caffa.</b> While it rages, a trebuchet can hurl a plague corpse at an enemy square up to 3 away: it and its neighbours catch it. The gods will name whoever does it.</li></ul>'
-     +'<p><b>Raise a church and train priests now</b> (a church: '+costLine(CHURCH_COST)+', 12 hours). Every number is in <a href="manual/" target="_blank" rel="noopener">How to play</a>, under <i>More about this</i>.</p>', go:'We will be ready'},
+     +'<p><b>Raise a church and train priests now</b> (a church: '+costLine(CHURCH_COST)+', 12 hours). Every number is in <a href="manual/?v=9" target="_blank" rel="noopener">How to play</a>, under <i>More about this</i>.</p>', go:'We will be ready'},
   {id:'faith-open', eyebrow:'A new building', title:'The Church comes to Marchland',
    when:function(){ return faithPublic(); },
-   html:crSvg(crHex(140,64,46,'#e9dcb6')+fcChurchSvg(120,98,0.85,'#8E1B1B')+fcPriestSvg(214,96,0.8,'#8E1B1B'))+'<p>You can now raise a <b>church</b> on an empty square of yours ('+costLine(CHURCH_COST)+', 12 hours, up to '+CHURCH_MAX+'). Each holds '+CHURCH_SLOTS+' <b>priests</b>, and the first is free.</p>'
+   html:guidePic('church-5')+'<p>You can now raise a <b>church</b> on an empty square of yours ('+costLine(CHURCH_COST)+', 12 hours, up to '+CHURCH_MAX+'). Each holds '+CHURCH_SLOTS+' <b>priests</b>, and the first is free.</p>'
      +'<p>Priests walk <b>barefoot and unarmed, a square an hour</b>, over any ground. They can <b>bless</b> a band so it fights as if stronger, <b>bury the fallen</b> and clear their crosses, and give a <b>tithe</b> of grain every tick while they are home. Enemy soldiers kill any priest they catch.</p>'
      +'<p>Priests are wise at first, but each one who dies leaves his church able to teach less. Keep them safe. There are strange sicknesses on the roads, and it is said the priests know what to do about them.</p>'
      +'<p>Every rule is in the guide: tap the <b>&#128214;</b> button beside the map and choose <b>Churches and priests</b>.</p>', go:'Got it'},
@@ -13936,53 +13867,16 @@ function showNotice(){
   return true;
 }
 /* ── aiming a trebuchet: four moving pictures that pop up once for every player (24 Dec), before the Saga pop-up ──
-   The pictures move by SVG animation; with reduced motion the animations are left out and they stand still. */
+   The last three are moving pictures (see guidePic); with reduced motion they stand still. */
 var AIMTUT_ID='dec24-aim';
-function atAnim(tag,attr,vals,times,dur,more){ return REDUCE?'':'<'+tag+' attributeName="'+attr+'" values="'+vals+'" keyTimes="'+times+'" dur="'+dur+'s" repeatCount="indefinite" '+(more||'')+'/>'; }
-function atScene(inner){
-  return '<svg viewBox="0 0 320 170" width="100%" style="display:block;margin:4px auto 12px;border-radius:4px;border:1px solid #8a7440" role="img" aria-hidden="true">'
-    +'<defs><linearGradient id="at-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa9c6"/><stop offset="1" stop-color="#f0e2b8"/></linearGradient></defs>'
-    +'<rect width="320" height="170" fill="url(#at-sky)"/><path d="M0 112 Q50 78 105 104 T210 98 T320 106 V170 H0Z" fill="#8fb0a4"/>'+inner+'</svg>';
-}
-var AT_GROUND='<path d="M0 138 H98 Q130 136 152 112 Q168 96 186 112 Q206 136 232 138 H320 V170 H0Z" fill="#64904b"/><path d="M0 138 H98 Q130 136 152 112 Q168 96 186 112 Q206 136 232 138 H320" fill="none" stroke="#3f6330" stroke-width="2"/>';
-function atTreb(x,y,k,flip,arm,col){                     // an engine standing at x,y; arm is what goes inside the turning arm
-  return '<g transform="translate('+x+' '+y+') scale('+(flip?-k:k)+' '+k+')"><g stroke="#33230f" stroke-linecap="round" fill="none"><path d="M-20 0 H20" stroke-width="5"/><path d="M-15 0 L0 -36 L15 0 M-8 -17 H8" stroke-width="3.6"/></g>'
-    +'<g transform="translate(0 -36)"><g>'+arm+'<path d="M-33 23 L12 -8" stroke="#33230f" stroke-width="5" stroke-linecap="round"/><path d="M-33 23 L12 -8" stroke="#a87c48" stroke-width="3" stroke-linecap="round"/><rect x="5" y="-9" width="15" height="15" rx="1" fill="#5b5346" stroke="#26221a" stroke-width="1.5"/></g><circle r="2.6" fill="#26221a"/></g>'
-    +'<path d="M0 -36 V-52" stroke="#33230f" stroke-width="1.6"/><path d="M0 -52 L13 -48 L0 -44Z" fill="'+col+'"/><circle cx="-14" cy="1" r="4" fill="#a87c48" stroke="#33230f" stroke-width="1.5"/><circle cx="14" cy="1" r="4" fill="#a87c48" stroke="#33230f" stroke-width="1.5"/></g>';
-}
-function atMan(x,y,col,inner){ return '<g transform="translate('+x+' '+y+')"><g>'+(inner||'')+'<path d="M-4 0 L-3 -11 H3 L4 0Z" fill="'+col+'" stroke="#2a2013" stroke-width="1"/><circle cy="-14.5" r="3.4" fill="#e0b184" stroke="#2a2013" stroke-width="1"/><path d="M6 1 V-24" stroke="#5a4022" stroke-width="1.4"/></g></g>'; }
-function atTxt(x,y,t,sz,fill){ return '<text x="'+x+'" y="'+y+'" font-size="'+(sz||12)+'" text-anchor="middle" fill="'+(fill||'#2a1e08')+'" font-family="inherit" font-weight="700">'+t+'</text>'; }
-function atArm(T){ return atAnim('animateTransform','transform','0;0;80;177;177;0;0',T,4.4,'type="rotate"'); }
-var AT_ST='<circle cx="-34" cy="30" r="4.5" fill="#6d6a62" stroke="#26221a" stroke-width="1.4">', AT_FLY='M46 71 C100 -8 200 -6 262 128';
 var AIM_STEPS=[
-  {title:'Trebuchets can now shoot trebuchets and armies', pic:function(){
-     var red='#B23F2E', blue='#3e5e86', h='<rect width="320" height="170" fill="#cfdcb4"/>', i, x;
-     [[52,52],[104,52],[156,52],[208,52],[260,52],[26,97],[78,97],[130,97],[182,97],[234,97],[286,97],[52,142],[104,142],[156,142],[208,142],[260,142]].forEach(function(p,j){ h+=crHex(p[0],p[1],29,j===6?'#e7b3a4':j===9||j===3?'#b7c8de':'#dfe6c6',j===6?red:'#a9b58c',j===6?3:1); });
-     h+=atTreb(78,112,.62,false,'',red)+atTreb(234,112,.62,true,'',blue)+atMan(198,62,blue)+atMan(209,64,blue)+atMan(220,62,blue);
-     [[208,50],[234,95]].forEach(function(p){ h+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="25" fill="none" stroke="'+red+'" stroke-width="3" stroke-dasharray="7 5">'+atAnim('animateTransform','transform','0 '+p[0]+' '+p[1]+';360 '+p[0]+' '+p[1],'0;1',9,'type="rotate"')+'</circle>'; });
-     h+='<g><rect x="98" y="118" width="62" height="24" rx="3" fill="#33280f"/><text x="129" y="135" font-size="14" text-anchor="middle" fill="#fff3d6" font-family="inherit" font-weight="700">Fire</text>'+atAnim('animate','opacity','0;0;1;1;0','0;.2;.3;.9;1',3.4)+'</g>'
-       +'<circle cx="78" cy="98" r="8" fill="none" stroke="#fff" stroke-width="3">'+atAnim('animate','r','4;26;26','0;.25;1',3.4)+atAnim('animate','opacity','1;0;0','0;.25;1',3.4)+'</circle>';
-     return atScene(h); },
+  {title:'Trebuchets can now shoot trebuchets and armies', pic:function(){ return guidePic('aim-0'); },
    html:'<p>Tap a square of yours with a trebuchet on it and choose <b>Fire</b>. Enemy <b>trebuchets</b> and <b>armies</b> up to '+TREB_RANGE+' squares away are now on the list. You aim these shots <b>yourself</b>.</p>'},
-  {title:'Set the counterweight', pic:function(){
-     return atScene(AT_GROUND+atTreb(64,136,1,false,AT_ST+'</circle>','#B23F2E')+atTreb(270,136,.8,true,'','#3e5e86')
-       +'<path d="M46 71 C80 20 140 20 176 100" fill="none" stroke="#fff8df" stroke-width="3" stroke-dasharray="3 6">'+atAnim('animate','d','M46 71 C80 20 140 20 176 100;M46 71 C100 -8 200 -6 262 128;M46 71 C100 -8 200 -6 262 128;M46 71 C80 20 140 20 176 100','0;.45;.8;1',4)+'</path>'
-       +'<rect x="92" y="146" width="136" height="18" rx="3" fill="#efe3c0" stroke="#8a7440"/><path d="M102 155 H218" stroke="#8a7440" stroke-width="4" stroke-linecap="round"/><rect x="128" y="148" width="12" height="14" rx="2" fill="#5b5346" stroke="#26221a">'+atAnim('animate','x','128;184;184;128','0;.45;.8;1',4)+'</rect>'); },
+  {title:'Set the counterweight', pic:function(){ return guidePic('aim-1',1); },
    html:'<p>The <b>heavier</b> the counterweight, the <b>farther</b> the stone flies. Each point is worth about 3 paces, and the distance to your target is shown at the top.</p>'},
-  {title:'Hold to swing, let go to throw', pic:function(){
-     var T='0;.2;.42;.5;.86;.96;1';
-     return atScene(AT_GROUND+'<path d="M14 100 A50 50 0 0 1 64 50" fill="none" stroke="#fff3cf" stroke-width="3"/><circle cx="28.6" cy="64.6" r="5" fill="#f04a2a" stroke="#fff3cf" stroke-width="2"/>'+atTxt(17,56,'45°',12,'#33230f')
-       +atTreb(64,136,1,false,atArm(T)+AT_ST+atAnim('animate','opacity','1;1;0;0;1','0;.41;.42;.97;1',4.4)+'</circle>','#B23F2E')+atTreb(270,136,.8,true,'','#3e5e86')
-       +'<path d="'+AT_FLY+'" fill="none" stroke="#fff8df" stroke-width="2" stroke-dasharray="2 7" opacity=".8"/>'
-       +(REDUCE?'':'<circle r="5" fill="#6d6a62" stroke="#26221a" stroke-width="1.5" opacity="0"><animateMotion path="'+AT_FLY+'" keyPoints="0;0;1;1" keyTimes="0;.42;.74;1" calcMode="linear" dur="4.4s" repeatCount="indefinite"/>'+atAnim('animate','opacity','0;1;0;0','0;.42;.74;1',4.4,'calcMode="discrete"')+'</circle><circle cx="262" cy="124" r="4" fill="#ffd66b" opacity="0">'+atAnim('animate','r','4;4;24;24','0;.74;.84;1',4.4)+atAnim('animate','opacity','0;0;.95;0;0','0;.73;.74;.84;1',4.4)+'</circle>')
-       +'<g><rect x="98" y="143" width="124" height="23" rx="3" fill="#8E1B1B">'+atAnim('animate','fill','#8E1B1B;#4d0c0c;#8E1B1B;#8E1B1B','0;.2;.42;1',4.4,'calcMode="discrete"')+'</rect>'+atTxt(160,159,'Hold … let go!',13,'#fff3d6')+'</g>'); },
+  {title:'Hold to swing, let go to throw', pic:function(){ return guidePic('aim-2',1); },
    html:'<p><b>Press and hold</b> the red button (or the space bar) and the arm swings. <b>Let go</b> and the stone flies. Early sends it high, late sends it flat. Around 45° goes farthest.</p>'},
-  {title:'Mind the wind, and strike', pic:function(){
-     var b='#3e5e86', fall=function(i){ return i>1?'':atAnim('animateTransform','transform','0;0;'+(i?88:-88)+';'+(i?88:-88)+';0','0;.44;.52;.96;1',4,'type="rotate"'); };
-     return atScene(AT_GROUND+'<path d="M96 -6 C150 -14 214 20 252 130" fill="none" stroke="#fff8df" stroke-width="2" stroke-dasharray="2 7"/>'
-       +'<g stroke="#33280f" stroke-width="3" fill="none" stroke-linecap="round"><path d="M20 34 H72 M62 26 L73 34 L62 42"/>'+atAnim('animateTransform','transform','0 0;9 0;0 0','0;.5;1',1.6,'type="translate"')+'</g>'+atTxt(46,60,'Wind 8',13)
-       +[246,260,274,288].map(function(x,i){ return atMan(x,137,b,fall(i)); }).join('')
-       +(REDUCE?'':'<circle r="6" fill="#6d6a62" stroke="#26221a" stroke-width="1.5" opacity="0"><animateMotion path="M96 -6 C150 -14 214 20 252 130" keyPoints="0;1;1" keyTimes="0;.44;1" calcMode="linear" dur="4s" repeatCount="indefinite"/>'+atAnim('animate','opacity','1;0;0','0;.44;1',4,'calcMode="discrete"')+'</circle><circle cx="252" cy="130" r="4" fill="#ffd66b" opacity="0">'+atAnim('animate','r','4;4;24;24','0;.44;.55;1',4)+atAnim('animate','opacity','0;0;.95;0;0','0;.43;.44;.55;1',4)+'</circle>')); },
+  {title:'Mind the wind, and strike', pic:function(){ return guidePic('aim-3',1); },
    html:'<ul><li>A <b>direct hit</b> destroys a trebuchet, or fells <b>2 soldiers</b>.</li><li>A <b>near hit</b> stops a trebuchet firing for 4 hours, or fells <b>1 soldier</b>.</li><li>Hit or miss, a shot costs <b>'+TREB_SHOT+' stone</b> and that trebuchet reloads for 4 hours.</li></ul><p>Practise free, any time, with the &#127919; button by the map.</p>'}
 ];
 function aimTutorial(i,done){
@@ -15039,7 +14933,7 @@ document.getElementById('coach-go').addEventListener('click',function(){ coachSh
 /* every guide in one place: the 📖 button beside the map (they used to sit in the menu of a square) */
 function guideMenu(){
   var pest=-1; if(pestEver()) for(var i=0;i<FAITH_STEPS.length&&pest<0;i++) if(FAITH_STEPS[i].plague) pest=i;
-  var items=[{label:'The whole game, in pictures',cost:'film and guide',value:function(){ window.open('manual/','_blank','noopener'); }}];
+  var items=[{label:'The whole game, in pictures',cost:'film and guide',value:function(){ window.open('manual/?v=9','_blank','noopener'); }}];
   if(faithOn()) items.push({label:'Churches and priests',cost:'short guide',value:function(){ faithTutorial(0); }});
   if(faithOn()&&pest>=0) items.push({label:'The plague',cost:'short guide',value:function(){ faithTutorial(pest); }});
   items.push({label:'Trebuchets',cost:'short guide',value:function(){ trebTutorial(0); }});
