@@ -1208,6 +1208,8 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 </section>
 
 <button type="button" id="undo-pill" class="hide" aria-live="polite"></button>
+<script src="look/ground.js?v=1"></script>
+<script src="look/men.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -7788,7 +7790,7 @@ function drawTreks(now,amb){
       if(tk.tb>0) artTrebuchet(ctx,P[0]-face*S*0.7,P[1]+S*0.36,S*0.78,col,now,tk.tb);   // a trebuchet hauled along behind
       for(var i=0;i<cnt;i++){
         var off=(i-(cnt-1)/2)*h*0.5;
-        artPerson(ctx,P[0]-face*Math.abs(off)*0.3,P[1]+S*0.3+off*0.3,h,col,{face:face, ph:amb?now*11+i*1.3:0, cross:crossOf(tk.o)});
+        artPerson(ctx,P[0]-face*Math.abs(off)*0.3,P[1]+S*0.3+off*0.3,h,col,{face:face, ph:amb?now*11+i*1.3:0, cross:crossOf(tk.o), v:i});
       }
       var lab=(tk.n||'')+(tk.tb?(tk.n?' + ':'')+tk.tb+' treb':'')+(tk.o===ME?' · '+fmtDur(tk.eta-t):'');
       artLabel(ctx,P[0],P[1]+S*0.3+h*0.6,lab,Math.max(10,S*0.3),col,1);
@@ -8540,6 +8542,13 @@ function artPerson(g,x,y,h,col,o){
     g.save(); g.globalAlpha*=(o.alpha==null?1:o.alpha)*(1-0.7*(o.fall||0));
     blob(g,x,y-h*0.5,Math.max(1.6,h*0.3),Math.max(1.6,h*0.3),col); g.restore(); return;
   }
+  if(window.MapLook && MapLook.man && lookOn()){   // the detailed men (look/men.js)
+    var ph0=o.ph||0, nk=(o.folk||o.tool||o.carry==='stone'||o.carry==='plank')?KIT_PLAIN:(o.kit||kitOfCol(col));
+    MapLook.man(g,x,y,h,col,o,{kit:nk, plume:nk.plume==='none'?null:kitColor(nk.plume,col), cape:kitColor(nk.cape,col), metal:KIT_COLORS[nk.metal]||KIT_COLORS.silver,
+      shield:function(sx,sy,r){ artShield(g,sx,sy,r,col,nk,Math.max(0.7,h*0.05),h>=13); },
+      hat:xmasOn()&&!o.plainHat&&!o.folk&&nk.helm==='nasal'||xmasOn()&&!o.plainHat&&nk===KIT_PLAIN&&!!(o.folk||o.tool||o.carry)&&o.carry!=='flag'?function(hd,lw){ xmasHat(g,hd,h,lw,ph0,!!(o.folk||o.tool||o.carry==='stone'||o.carry==='plank')); }:null});
+    return;
+  }
   var f=o.face||1, ph=o.ph||0, fall=o.fall||0, big=h>=13;
   g.save(); g.translate(x,y);
   g.globalAlpha*=(o.alpha==null?1:o.alpha)*(1-0.55*fall);
@@ -9118,10 +9127,10 @@ function drawBand(c,cx,cy,col,detail){
   ctx.save();
   if(isSel){ ctx.strokeStyle=T['--ink']; ctx.lineWidth=2; hexPath(cx,cy,S*0.86); ctx.stroke(); }
   if(detail && S>=16 && !c.k){
-    var m=Math.min(3,c.b), h=S*0.5;
+    var m=Math.min(3,c.b), nm=lookOn(), h=S*(nm?0.74:0.5);     // the detailed men stand taller, so their detail can be seen
     var crs=crossOf(c.o);
-    for(var i=0;i<m;i++) artPerson(ctx,cx+(i-(m-1)/2)*h*0.55,cy+S*0.42-(i%2)*h*0.12,h,col,{face:1,ph:0,cross:crs});
-    y=cy-S*0.42;
+    for(var i=0;i<m;i++) artPerson(ctx,cx+(i-(m-1)/2)*h*0.55,cy+S*(nm?0.52:0.42)-(i%2)*h*0.12,h,col,{face:1,ph:0,cross:crs,v:i});
+    y=cy-S*(nm?0.66:0.42);
   }
   ctx.font='700 '+Math.round(s*0.78)+'px ui-monospace, monospace';
   var R=Math.max(s*0.62, ctx.measureText(String(c.b)).width/2+3.5);   // wide enough for its number: a band of 112 no longer spills out of a badge sized for 1 or 2 digits
@@ -9575,25 +9584,27 @@ var FROST_ON=true; try{ FROST_ON=localStorage.getItem('marchland.frost')!=='0'; 
 function frostOn(){ return FROST_OK&&FROST_ON; }
 function drawFrost(Q,now){                             // Q: [x,y,q,r,wet]
   if(!frostOn()) return;
-  var t=REDUCE?0:now, i, j;
+  var t=REDUCE?0:now, i, j, pt=lookOn();                // on the painted ground the snow is already lying (look/ground.js): only ice, sparkle and a dusting are added here
+  if(pt && S<12) return;
   ctx.save();
   if(S<12){ ctx.fillStyle='rgba(222,236,255,0.13)'; ctx.fillRect(0,0,W,H); ctx.restore(); return; }
   ctx.lineCap='round'; ctx.lineJoin='round';
   for(i=0;i<Q.length;i++){
     var e=Q[i], x=e[0], y=e[1], q=wrapQ(e[2]), r=wrapR(e[3]), h=artHash(q,r,401);
     if(e[4]){                                          // open water: plates of ice with a crack or two, and a white rim at the banks
-      hexPath(x,y,S*0.94); ctx.fillStyle='rgba(225,242,255,0.2)'; ctx.fill();
+      if(!pt){ hexPath(x,y,S*0.94); ctx.fillStyle='rgba(225,242,255,0.2)'; ctx.fill(); }
       ctx.fillStyle='rgba(240,250,255,0.4)';
       for(j=0;j<2;j++){ var ia=artHash(q,r,440+j)*6.284, id=S*(0.25+0.4*artHash(q,r,450+j)), ix=x+Math.cos(ia)*id, iy=y+Math.sin(ia)*id*0.8, iw=S*(0.2+0.14*artHash(q,r,460+j));
         ctx.beginPath(); ctx.moveTo(ix-iw,iy); ctx.lineTo(ix-iw*0.3,iy-iw*0.5); ctx.lineTo(ix+iw*0.8,iy-iw*0.3); ctx.lineTo(ix+iw,iy+iw*0.3); ctx.lineTo(ix-iw*0.2,iy+iw*0.5); ctx.closePath(); ctx.fill(); }
+      if(pt) continue;
       ctx.strokeStyle='rgba(255,255,255,0.75)'; ctx.lineWidth=Math.max(1.2,S*0.09);
       var a0=Math.floor(h*6)*Math.PI/3-Math.PI/6; ctx.beginPath(); ctx.arc(x,y,S*0.82,a0,a0+1.3); ctx.stroke(); ctx.beginPath(); ctx.arc(x,y,S*0.82,a0+3.0,a0+4.0); ctx.stroke();
       continue;
     }
-    hexPath(x,y,S*0.94); ctx.fillStyle='rgba(232,242,255,0.14)'; ctx.fill();                        // the cold light on the ground
-    hexPath(x,y,S*0.84); ctx.strokeStyle='rgba(255,255,255,0.14)'; ctx.lineWidth=S*0.12; ctx.stroke();   // hoar frost creeping in from the edges
+    if(!pt){ hexPath(x,y,S*0.94); ctx.fillStyle='rgba(232,242,255,0.14)'; ctx.fill();                        // the cold light on the ground
+    hexPath(x,y,S*0.84); ctx.strokeStyle='rgba(255,255,255,0.14)'; ctx.lineWidth=S*0.12; ctx.stroke(); }   // hoar frost creeping in from the edges
     ctx.fillStyle='rgba(250,253,255,0.7)';                                                         // drifts of snow in the hollows
-    for(j=0;j<(h<0.45?1:(h<0.7?2:0));j++){ var dx=x+(artHash(q,r,470+j)-0.5)*S*1.1, dy=y+S*(0.34+0.2*j)-S*0.22+(artHash(q,r,480+j)-0.5)*S*0.3, dw=S*(0.12+0.11*artHash(q,r,490+j));
+    for(j=0;j<(pt?0:h<0.45?1:(h<0.7?2:0));j++){ var dx=x+(artHash(q,r,470+j)-0.5)*S*1.1, dy=y+S*(0.34+0.2*j)-S*0.22+(artHash(q,r,480+j)-0.5)*S*0.3, dw=S*(0.12+0.11*artHash(q,r,490+j));
       ctx.beginPath(); ctx.ellipse(dx,dy,dw,dw*0.34,0,0,6.284); ctx.fill(); ctx.beginPath(); ctx.ellipse(dx+dw*0.5,dy-dw*0.12,dw*0.6,dw*0.26,0,0,6.284); ctx.fill(); }
     ctx.fillStyle='rgba(255,255,255,0.65)';
     for(j=0;j<4;j++){ var hx=artHash(q,r,410+j), hy=artHash(q,r,420+j); ctx.beginPath(); ctx.arc(x+(hx-0.5)*S*1.3,y+(hy-0.5)*S*1.1,Math.max(0.8,S*0.03),0,6.284); ctx.fill(); }   // a dusting everywhere
@@ -9736,12 +9747,21 @@ function showChronicle(){
 setInterval(chronSave,60000);
 window.addEventListener('pagehide',chronSave);
 
+/* The map's look (look/ground.js, look/men.js): the country painted as one landscape, and men with faces, mail and proper weapons.
+   Only drawn; it changes nothing in the game. A device that cannot draw it, or not fast enough, keeps the old look, and ?look=old asks for that. */
+var LOOK_OLD=false; try{ LOOK_OLD=/[?&]look=old\b/.test(location.search); }catch(e){}
+function lookOn(){ return !LOOK_OLD && !!(window.MapLook && MapLook.ok()); }
+function lookGround(){
+  var o=toScreen(0,0); MapLook.dark=!!NAT_DARK;
+  return MapLook.ground(ctx,{W:W,H:H,S:S,ox:o[0],oy:o[1],t:REDUCE?0:clock(),dark:NAT_DARK,snow:frostOn(),WQ:WQ,WR:WR,epoch:gameCode+'|'+WORLD_EPOCH,groundAt:groundAt});
+}
 function draw(){
   bandBadgeQ=[]; trekBadgeQ=[];                     // (laid out and drawn at the end, see drawBandBadges)
   if(!G) return;
   readTokens();
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle=NAT.ground[0][0]; ctx.fillRect(0,0,W,H);          // open country, the colour of plain ground
+  var nl=lookOn() && lookGround();             // the ground: the whole country painted at once
   var sup=me()?supplied(ME):{};
   var haveMarch=me()&&avail()>0;
   var cols=Math.ceil(W/(S*Math.sqrt(3)))+3, rows=Math.ceil(H/(S*1.5))+3;
@@ -9761,12 +9781,12 @@ function draw(){
     var col=colorFor(c.o), wet=c.t===RIVER;
     var lav=RIFTS.length?lavaState(q,r):0;
     if(lav===2){ drawLava(p[0],p[1],S,q,r,now); continue; }                                       // molten: nothing else is here yet
-    if(S>=12) stampTerrain(ctx,'g'+c.t,p[0],p[1],S,Math.floor(artHash(wrapQ(q),wrapR(r),2)*3));   // the ground itself, under everything
+    if(S>=12 && !nl) stampTerrain(ctx,'g'+c.t,p[0],p[1],S,Math.floor(artHash(wrapQ(q),wrapR(r),2)*3));   // the ground itself, under everything
     if(lav===1) drawCrust(p[0],p[1],S,q,r,now);                                                    // freshly cooled: dark and still smoking
     hexPath(p[0],p[1],S*0.94);
-    if(S<12 && c.t!==PLAIN){ ctx.fillStyle=NAT.ground[c.t][0]; ctx.fill(); }                     // from far off, a flat wash of the same colour
+    if(S<12 && c.t!==PLAIN && !nl){ ctx.fillStyle=NAT.ground[c.t][0]; ctx.fill(); }                     // from far off, a flat wash of the same colour
     var cut = !vl && c.o===ME && !sup[key(q,r)] && !building(c);
-    if(c.o){ ctx.save(); ctx.globalAlpha=cut?.08:(detail?.32:.22); ctx.fillStyle=col; ctx.fill(); ctx.restore(); }
+    if(c.o){ ctx.save(); ctx.globalAlpha=cut?.08:(nl?.30:detail?.32:.22); ctx.fillStyle=col; ctx.fill(); ctx.restore(); }
     if(cut){
       ctx.save(); ctx.clip(); ctx.strokeStyle=T['--ink-2']; ctx.globalAlpha=.55; ctx.lineWidth=1; ctx.beginPath();
       for(var k=-2;k<=2;k++){ ctx.moveTo(p[0]-S+k*S*.45,p[1]+S); ctx.lineTo(p[0]+S+k*S*.45,p[1]-S); }
@@ -9778,8 +9798,8 @@ function draw(){
       if(glowOn){ ctx.save(); ctx.globalAlpha=0.14+0.16*(0.5+0.5*Math.sin(now*4.5)); ctx.fillStyle=pColor(ME); hexPath(p[0],p[1],S*0.9); ctx.fill(); ctx.restore(); }
       hexPath(p[0],p[1],S*0.94);
     }
-    ctx.lineWidth=1; ctx.globalAlpha=c.o?(doEdges?.34:.9):.28;                        // inside a realm the squares are only faintly ruled; its edge is drawn bright (drawBorders)
-    ctx.strokeStyle=c.o?col:T['--rule']; ctx.stroke(); ctx.globalAlpha=1;
+    ctx.lineWidth=1; ctx.globalAlpha=c.o?(doEdges?.34:.9):nl?(S>=12?.20:0):.28;                        // inside a realm the squares are only faintly ruled; its edge is drawn bright (drawBorders)
+    ctx.strokeStyle=c.o?col:nl?'#1d2b22':T['--rule']; ctx.stroke(); ctx.globalAlpha=1;
     if(frost && !lav && (!wet||!c.o)) frostQ.push([p[0],p[1],q,r,wet]);
     if(xmas && !lav && !vl && !c.k && !c.cb) xmasQ.push([p[0],p[1],q,r,c.t,c.o,wet,c.b>0||c.tb>0]);
     if(c.o && !lav){
@@ -9788,14 +9808,15 @@ function draw(){
     }
     if(detail){
       var vr=Math.floor(artHash(wrapQ(q),wrapR(r),1)*3);
-      if(wet){ if(c.o) spans.push([c,p,col]); else if(!amb) stampTerrain(ctx,5,p[0],p[1],S,vr); }   // with animations on, open water is drawn moving (ambWater)
+      if(wet){ if(c.o) spans.push([c,p,col]); else if(!amb && !nl) stampTerrain(ctx,5,p[0],p[1],S,vr); }   // with animations on, open water is drawn moving (ambWater)
+      else if(nl){ if(!c.k && !c.cb) MapLook.stamp(ctx,c.t,p[0],p[1],S,artHash(wrapQ(q),wrapR(r),907)); }
       else if(!c.k && (c.t!==PLAIN || S>=18)){
         if(!c.o) ctx.globalAlpha=.62;                  // unclaimed ground recedes; held ground reads at full strength
         stampTerrain(ctx,c.t,p[0],p[1],S,vr); ctx.globalAlpha=1;
       }
     }
-    else if(wet){ if(c.o) spans.push([c,p,col]); else if(S>9) waves(p[0],p[1],S); }
-    else if(c.t!==PLAIN&&S>9) mark(c.t,p[0],p[1],S,col);
+    else if(wet){ if(c.o) spans.push([c,p,col]); else if(S>9 && !nl) waves(p[0],p[1],S); }
+    else if(c.t!==PLAIN&&S>9&&!nl) mark(c.t,p[0],p[1],S,col);
     if(!vl) drawGraves(p[0],p[1],S,gravesOf(G.cells[key(q,r)]),q,r);
     if(c.o && (plagueMul(c.o)<1 || plague2Mul(key(q,r))<1)) drawPlague(p[0],p[1],S,q,r,Date.now()/1000);
     if(burning(G.cells[key(q,r)])){ var bc=G.cells[key(q,r)]; drawBlaze(p[0],p[1],S,q,r,Date.now()/1000,!!(bc.bx||bc.cm)); if(bc.cm) cometQ.push([p[0],p[1],q,r]); }
@@ -9816,7 +9837,7 @@ function draw(){
     if(c.b>0 && c.o) bands.push([c,p,col]);
     var arv=ARV[key(q,r)]; if(arv) here.push([arv,c,p,pColor(arv.o),!!vl]);
     if(amb){
-      if(wet){ if(!c.o) waters.push([p,q,r]); }
+      if(wet){ if(!c.o && !nl) waters.push([p,q,r]); }
       else if(c.o){
         if(!cut && !vl && !c.k && (c.t===QUARRY||c.t===IRON)) works.push([c.t,p,q,r]);
         if(!cut && !vl && !c.k && !(c.b>0) && YIELD[c.t]) folk.push([c.t,p,q,r,col]);      // someone at work on every supplied field
@@ -11055,7 +11076,7 @@ function drawXmasGround(Q,now){
         for(var j=0;j<k;j++){ var aa=a+j*Math.PI; xmasSkater(ctx,x+Math.cos(aa)*S*0.38,y+Math.sin(aa)*S*0.18+S*0.25,S*0.5,XMAS_BULB[Math.floor(h2*5+j*2)%5],aa+Math.PI/2); } }
       continue;
     }
-    hexPath(x,y,S*0.94); ctx.fillStyle='rgba(250,253,255,'+(tt===PLAIN?0.22:0.14)+')'; ctx.fill();   // the snow lies deep this month
+    if(!lookOn()){ hexPath(x,y,S*0.94); ctx.fillStyle='rgba(250,253,255,'+(tt===PLAIN?0.22:0.14)+')'; ctx.fill(); }   // the snow lies deep this month
     if(S<12||e[7]) continue;
     if(tt===FOREST && h<(big?0.5:0.34)) xmasTree(ctx,x+(h2-0.5)*S*0.45,y+S*0.5,S*0.8,t,q*31+r);
     else if(tt===PLAIN && o && h<(big?0.3:0.16)){ var n=1+Math.floor(h2*3);
