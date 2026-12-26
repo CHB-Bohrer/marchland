@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible{ outline:3px solid #f7d774; outline-off
 .side.r{ justify-self:end; text-align:right; }
 .side b{ display:block; font:400 20px/1.15 var(--fell); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .side .sub{ display:block; font-size:13px; color:var(--ink2); }
-.pips{ display:inline-flex; gap:4px; margin-top:3px; }
+.pips{ display:inline-flex; flex-wrap:wrap; max-width:200px; gap:4px; margin-top:3px; }
 .pips i{ width:14px; height:9px; border-radius:2px; background:var(--c); border:1px solid rgba(0,0,0,.35); transition:background .4s; }
 .pips i.off{ background:transparent; border-color:var(--rule); }
 .side.turn{ box-shadow:0 0 0 2px #f7d774,0 2px 10px rgba(20,14,0,.4); }
@@ -99,8 +99,8 @@ input[type=range]::-moz-range-thumb{ width:26px; height:30px; border-radius:3px;
    An aiming game: your trebuchet throws at an enemy trebuchet or an army across the hill. Nothing throws back.
    A throw has two parts: the counterweight (how fast the stone leaves) and the release (hold to swing the arm, let go
    to loose the stone; the angle it flies at is the arm's angle at that moment). Wind pushes the stone all the way.
-   Played two ways: five practice fields, or one real stone thrown from the map (?m=siege), which hears the result
-   through postMessage. Distances are in paces (world units), y is up. */
+   Played two ways: five practice fields, or a real attack from the map (?m=siege) with one stone for each
+   trebuchet attacking. The map hears each result through postMessage, and answers when the next stone is loaded. Distances are in paces (world units), y is up. */
 var $=function(id){ return document.getElementById(id); }, Q=new URLSearchParams(location.search), SIEGE=Q.get('m')==='siege';
 var cv=$('cv'), g=cv.getContext('2d'), mini=$('mini'), mg=mini.getContext('2d'), W=0, H=0, DPR=1, UI=0;
 var REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -185,7 +185,7 @@ var ME_COL=(Q.get('mc')||'').slice(0,40)||'#b23f2e';
 function after(sec,fn){ pending.push({t:T+sec,f:fn}); }
 function stage(L,seed){                // set the field out: my engine on the left, the target on the right
   paused=false; pending=[]; F=makeField(L,seed); parts=[]; trail=[]; ball=null; cheer=0;
-  F.p=[{phi:REST,w:40,col:ME_COL,last:null,fall:0,ok:1},{phi:REST,w:60,col:L.col,last:null,fall:0,ok:1}];
+  F.p=[{phi:REST,w:40,col:ME_COL,last:null,fall:0,ok:1},{phi:REST,w:60,col:L.col,last:null,fall:0,ok:L.trebs||1}];     // ok: the engines still standing there
   F.men=L.army; F.stones=L.stones; F.throws=0; F.down=[]; buildScenery();
 }
 function begin(L,seed){
@@ -197,13 +197,14 @@ function begin(L,seed){
 }
 function pips(el,n,all){ var h=''; for(var i=0;i<all;i++) h+='<i'+(i<n?'':' class="off"')+'></i>'; el.querySelector('.pips').innerHTML=h; }
 function hud(){
-  pips($('s0'),F.stones,F.L.stones); pips($('s1'),F.L.army?F.men:F.p[1].ok,F.L.army||1);
+  pips($('s0'),F.stones,F.L.stones); pips($('s1'),F.L.army?F.men:F.p[1].ok,F.L.army||F.L.trebs||1);
   $('wn').textContent=F.wind?Math.abs(F.wind):'Still'; $('wa').style.visibility=F.wind?'visible':'hidden'; $('wa').style.transform='scaleX('+(F.wind<0?-1:1)*(.45+.55*Math.abs(F.wind)/20)+')';
   $('wind').setAttribute('aria-label',F.wind?'Wind '+Math.abs(F.wind)+(F.wind>0?' to the right':' to the left'):'No wind');
   if(windG&&AC) windG.gain.setTargetAtTime(.02+Math.abs(F.wind)*.007,AC.currentTime,.6);
 }
 function ready(){
   ball=null; if(F.throws) F.wind=clamp(Math.round(F.wind+rnd(-1,1)*F.L.shift),-F.L.wind,F.L.wind);
+  if(F.p[1].fall&&F.p[1].ok){ F.p[1].fall=0; F.p[1].phi=REST; }     // the next of their trebuchets takes the place of the broken one
   ST='aim'; hud(); setW(F.p[0].w); $('ctl').classList.remove('wait');
 }
 function call(a,b,sec){ $('call').querySelector('b').textContent=a; $('call').querySelector('span').textContent=b||''; $('call').classList.add('on'); call.until=T+(sec||1.8); }
@@ -234,30 +235,42 @@ function land(r){
     SFX.thud(); SFX.crash(); shake=hit>1?1.1:.7; dust(ball.x,gy(ball.x),hit>1?26:16);
     call(hit>1?'Direct hit!':'Close!',fell+(fell>1?' soldiers fall':' soldier falls'),2);
   } else if(hit>1){
-    O.ok=0; O.fall=T; SFX.crash(); shake=1.2; splinters(tx,gy(tx)+7,46); dust(ball.x,gy(ball.x),18); call('Direct hit!','the trebuchet comes down',2);
+    O.ok--; F.broke=(F.broke||0)+1; O.fall=T; SFX.crash(); shake=1.2; splinters(tx,gy(tx)+7,46); dust(ball.x,gy(ball.x),18); call('Direct hit!','the trebuchet comes down',2);
   } else if(hit){
+    F.jams=(F.jams||0)+1;
     SFX.crash(); shake=.7; splinters(tx,gy(tx)+5,14); dust(ball.x,gy(ball.x),14); call('So close!',SIEGE?how+': their crew scatters, and it cannot fire for 4 hours':how+', but it still stands',2.4);
   } else {
     if(r!=='gone'){ SFX.thud(); shake=.4; dust(ball.x,gy(ball.x),16); }
     call(r==='gone'?'Far over':(off<0?'Short':'Long'),r==='gone'?'clean out of the country':how+' \u00b7 let go at '+a+'\u00b0',2.1);
   }
   hud();
-  if(SIEGE){ store('last.'+F.seed,JSON.stringify([P.w,a,r==='gone'?'far over':hit>1?'a direct hit':how,F.wind])); tell(hit); }
-  var clear=F.L.army?!F.men:!O.ok;
-  after(hit?2.4:2,function(){ if(SIEGE||clear||F.stones<1) finish(clear,hit); else ready(); });
+  if(SIEGE){ store('last.'+F.seed,JSON.stringify([P.w,a,r==='gone'?'far over':hit>1?'a direct hit':how,F.wind])); }
+  var clear=F.L.army?!F.men:!O.ok; if(SIEGE) tell(hit,clear);
+  after(hit?2.4:2,function(){ if(clear||F.stones<1) finish(clear,hit); else if(SIEGE) nextStone(0); else ready(); });
 }
+/* a real attack goes on once the map has loaded the next trebuchet, and says what still stands there */
+var NEXT=null;
+function nextStone(w){
+  if(!NEXT){ if(w>20){ NEXT={ok:0,why:'net'}; } else { if(w>.5) call('Loading the next stone','',1); after(.25,function(){ nextStone(w+.25); }); return; } }
+  var m=NEXT; NEXT=null; if(!m.ok){ F.why=m.why; finish(false,0); return; }
+  if(F.L.army){ if(m.left!==F.men){ F.men=m.left; F.L.army=m.left+F.down.length; } } else { F.p[1].ok=m.left; F.L.trebs=Math.max(F.L.trebs,m.left); }
+  ready();
+}
+addEventListener('message',function(e){ var m=e.data; if(SIEGE&&m&&e.source===window.parent&&m.type==='marchland-aim-next'&&m.id===Q.get('id')) NEXT={ok:m.ok,left:clamp(parseInt(m.left,10)||1,1,40),why:m.why}; });
 function finish(clear,hit){
-  ST='over'; $('ctl').classList.add('wait'); if(clear||(SIEGE&&hit)) SFX.win(); else SFX.lose();
+  ST='over'; $('ctl').classList.add('wait'); if(clear||(SIEGE&&(F.fell||F.broke||F.jams))) SFX.win(); else SFX.lose();
   if(SIEGE){
-    var h=F.L.army?(hit?hit===2&&F.fell>1?'Two soldiers fall':'One soldier falls':'The stone missed'):hit>1?'Their trebuchet is destroyed':hit?'Their trebuchet is out of action':'The stone missed';
-    sheet('<h2>'+h+'</h2><p>'+(hit?(!F.L.army&&hit<2?'It cannot fire for 4 hours.':'A fine throw.'):'The ground here stays the same, so you will know it better next time.')+'</p><div class="btns"><button class="btn go" data-a="done">Back to the map</button></div>'); return;
+    var many=F.throws>1, fell=F.fell||0, broke=F.broke||0, jams=F.jams||0, miss=many?'Every stone missed':'The stone missed';
+    var h=F.L.army?(fell?(fell>1?fell+' soldiers fall':'One soldier falls'):miss):broke?(broke>1?broke+' of their trebuchets are destroyed':'Their trebuchet is destroyed'):jams?'Their trebuchet is out of action':miss;
+    var p=(jams&&!F.L.army?(broke?'Another':'It')+' cannot fire for 4 hours. ':'')+(F.why?({gone:F.L.army?'The rest of that army has gone.':'Their trebuchet has gone.',ready:'No other trebuchet of yours is ready.',stone:'You have run out of stone.'}[F.why]||'The board could not be reached, so the next stone was not loaded.'):clear&&F.stones?'Your other '+(F.stones>1?F.stones+' trebuchets stay':'trebuchet stays')+' ready.':fell||broke?'A fine throw.':jams?'':'The ground here stays the same, so you will know it better next time.');
+    sheet('<h2>'+h+'</h2><p>'+p+'</p><div class="btns"><button class="btn go" data-a="done">Back to the map</button></div>'); return;
   }
   var i=FIELDS.indexOf(F.L), top=+(store('beat')||0), best=+(store('best'+i)||0), next=clear&&i<FIELDS.length-1;
   if(clear){ if(i+1>top) store('beat',i+1); if(!best||F.throws<best) store('best'+i,F.throws); }
   sheet('<h2>'+(clear?(F.L.army?'The army is scattered':'Their trebuchet is down'):'Out of stones')+'</h2><p>'+(clear?'It took you '+F.throws+(F.throws>1?' stones':' stone')+'.'+(best&&F.throws>=best?' Your best here is '+best+'.':best||F.throws===1?' That is your best yet.':''):(F.L.army?F.men+' of them still stand.':'It still stands.'))+'</p>'
     +'<div class="btns"><button class="btn go" data-a="'+(next?i+1:i)+'">'+(next?'Next: '+FIELDS[i+1].n:clear?'Shoot again':'Try again')+'</button><button class="btn" data-a="menu">Choose a field</button></div>');
 }
-function tell(hit){ if(tell.done) return; tell.done=true; try{ if(window.parent!==window) window.parent.postMessage({type:'marchland-aim',id:Q.get('id'),hit:hit},location.origin==='null'?'*':location.origin); }catch(e){} }
+function tell(hit,stop){ try{ if(window.parent!==window) window.parent.postMessage({type:'marchland-aim',id:Q.get('id'),hit:hit,stop:!!stop},location.origin==='null'?'*':location.origin); }catch(e){} }     // stop: no more stones wanted
 
 /* ═══ sheets ═══ */
 var HOW='<ol class="how"><li>Set the <b>counterweight</b>. Heavier throws farther.</li><li><b>Hold</b> to swing the arm and <b>let go</b> to throw. Let go early and the stone flies high; late, and it flies flat.</li><li>Mind the <b>wind</b>. It is different every throw.</li></ol><p>Each point of counterweight is worth about 3 paces of distance.</p>';
@@ -269,30 +282,30 @@ function menu(){
   sheet('<h1>Take the Shot</h1>'+HOW+FIELDS.map(function(f,i){ var open=i<=top, b=+(store('best'+i)||0); return '<button class="foe" data-a="'+i+'"'+(open?'':' disabled')+'><b>'+f.n+'</b><span>'+(open?f.d:'Clear '+FIELDS[i-1].n+' first')+'</span><em>'+(b?'Best: '+b+(b>1?' stones':' stone'):open?'Shoot':'')+'</em></button>'; }).join('')
     +'<div class="btns">'+(window.parent===window?'<a class="btn" href="../">Back to Marchland</a>':'<button class="btn" data-a="done">Back to the map</button>')+'</div>');
 }
-function siegeField(){               // a real shot from the map: harder the farther off the target stands
+function siegeField(){               // a real attack from the map: harder the farther off the target stands
   var d=clamp(parseInt(Q.get('d'),10)||2,1,3), b=FIELDS[d], o={}; for(var k in b) o[k]=b[k];
-  o.army=clamp(parseInt(Q.get('n'),10)||0,0,40); o.stones=1; o.t=(Q.get('foe')||'The enemy').slice(0,40); o.col=(Q.get('fc')||'').slice(0,40)||b.col; return o;
+  o.army=clamp(parseInt(Q.get('n'),10)||0,0,40); o.trebs=clamp(parseInt(Q.get('t'),10)||1,1,40); o.stones=clamp(parseInt(Q.get('k'),10)||1,1,40); o.t=(Q.get('foe')||'The enemy').slice(0,40); o.col=(Q.get('fc')||'').slice(0,40)||b.col; return o;
 }
 var SEED=Math.abs(parseInt(Q.get('s'),10)||0)%1e6+1;
 function siegeIntro(){
   stage(siegeField(),SEED); ST='menu'; cam=camWant(); var l=null; try{ l=JSON.parse(store('last.'+F.seed)||'null'); }catch(e){}
-  sheet('<h2 id="sh"></h2>'+HOW+'<p>'+(F.L.army?'A direct hit fells 2 soldiers, and a near one fells 1.':'A direct hit destroys it. A near one stops it firing for 4 hours.')+' You have one stone.</p><p id="sl"></p><div class="btns"><button class="btn go" data-a="siege">Take the shot</button></div>');
-  $('sh').textContent=F.L.t+(F.L.army?': an army of '+F.L.army:': a trebuchet');
+  sheet('<h2 id="sh"></h2>'+HOW+'<p>'+(F.L.army?'A direct hit fells 2 soldiers, and a near one fells 1.':'A direct hit destroys it. A near one stops it firing for 4 hours.')+' You have '+(F.stones>1?'<b>'+F.stones+' stones</b>, one for each trebuchet attacking':'one stone')+'.</p><p id="sl"></p><div class="btns"><button class="btn go" data-a="siege">Take the shot</button></div>');
+  $('sh').textContent=F.L.t+(F.L.army?': an army of '+F.L.army:F.L.trebs>1?': '+F.L.trebs+' trebuchets':': a trebuchet');
   if(l) $('sl').textContent='Your last stone here: weight '+l[0]+', let go at '+l[1]+'\u00b0, wind '+(l[3]?Math.abs(l[3])+(l[3]>0?' to the right':' to the left'):'still')+', '+l[2]+'.'; else $('sl').remove();
 }
 $('card').addEventListener('click',function(e){
   var b=e.target.closest('[data-a]'); if(!b||b.disabled) return; audio(); var a=b.getAttribute('data-a');
   if(a==='menu') menu(); else if(a==='siege') begin(siegeField(),SEED);
   else if(a==='stay'){ $('sheet').classList.add('hide'); paused=false; }
-  else if(a==='forfeit'){ paused=false; tell(0); bye(); }
+  else if(a==='forfeit'){ paused=false; tell(0,true); bye(); }
   else if(a==='done') bye();
   else begin(FIELDS[+a]);
 });
 function bye(){ if(window.parent!==window) window.parent.postMessage({type:'marchland-aim-close',id:Q.get('id')},location.origin==='null'?'*':location.origin); else location.href='../'; }
 var paused=false;
 $('quit').addEventListener('click',function(){
-  if(ST==='over') return; if(SIEGE&&F.throws){ bye(); return; } paused=true; holding=false; if(ST==='swing') ST='aim'; $('swing').classList.remove('down');
-  sheet('<h2>Leave the field?</h2><p>'+(SIEGE?'The stone is already paid for. Leave now and it is wasted.':'This try will not count.')+'</p><div class="btns"><button class="btn go" data-a="stay">Keep aiming</button><button class="btn" data-a="'+(SIEGE?'forfeit':'menu')+'">Leave</button></div>');
+  if(ST==='over') return; if(SIEGE&&ST==='land'&&(F.stones<1||(F.L.army?!F.men:!F.p[1].ok))){ bye(); return; } paused=true; holding=false; if(ST==='swing') ST='aim'; $('swing').classList.remove('down');
+  sheet('<h2>Leave the field?</h2><p>'+(SIEGE?(ST==='land'?'The next stone is being loaded. Leave now and it is wasted.':'This stone is already paid for. Leave now and it is wasted.')+(F.stones>(ST==='fly'?0:1)?' Your other trebuchets stay ready.':''):'This try will not count.')+'</p><div class="btns"><button class="btn go" data-a="stay">Keep aiming</button><button class="btn" data-a="'+(SIEGE?'forfeit':'menu')+'">Leave</button></div>');
 });
 function muteLbl(){ $('mute').innerHTML=MUTE?'&#128263;':'&#128266;'; $('mute').setAttribute('aria-pressed',String(!MUTE)); }
 $('mute').addEventListener('click',function(){ audio(); MUTE=!MUTE; store('mute',MUTE?'1':'0'); if(OUT) OUT.gain.value=MUTE?0:.8; muteLbl(); }); muteLbl();

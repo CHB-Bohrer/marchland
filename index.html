@@ -6427,19 +6427,20 @@ function fireMenu(q,r){
     fireHow(q,r,t);
   });
 }
-/* the target is chosen: aim by hand at a trebuchet or an army, or say how many of the trebuchets here throw */
+/* the target is chosen: say how many of the trebuchets here throw, then aim by hand (a trebuchet or an army) or loose them all */
 function fireHow(q,r,t){
     var pl=me(), ready=trebReady(cellOf(q,r));
-    if(t.what==='treb'||t.what==='band'){ aimBegin(q,r,t); return; }
+    var hand=t.what==='treb'||t.what==='band', go=function(n){ if(hand) aimBegin(q,r,t,n); else fireNow(q,r,t.q,t.r,t.what,n); };
     // several ready on this square: they may all be loosed at once at the same target (or only some of them)
     var max=Math.min(ready,Math.floor((pl.res.stone||0)/TREB_SHOT));
-    if(max<2){ fireNow(q,r,t.q,t.r,t.what,1); return; }
-    var opts=[{label:'All '+max+' at once',cost:(max*TREB_SHOT)+' stone &middot; '+(max*TREB_DMG)+' damage',why:'',value:max}];
-    for(var i=max-1;i>=1;i--) opts.push({label:i+(i===1?' trebuchet':' trebuchets'),cost:(i*TREB_SHOT)+' stone &middot; '+(i*TREB_DMG)+' damage',why:'',value:i});
+    if(max<2){ go(1); return; }
+    var cost=function(n){ return (n*TREB_SHOT)+' stone &middot; '+(hand?n+(n>1?' throws':' throw'):(n*TREB_DMG)+' damage'); };
+    var opts=[{label:'All '+max+(hand?'':' at once'),cost:cost(max),why:'',value:max}];
+    for(var i=max-1;i>=1;i--) opts.push({label:i+(i===1?' trebuchet':' trebuchets'),cost:cost(i),why:'',value:i});
     scrollDialog({eyebrow:'Trebuchets &middot; '+ready+' ready here', title:'How many fire?',
-      html:'<p>Every trebuchet you loose throws one stone at the same target, '+TREB_DMG+' damage each, and then reloads for 4 hours. Any left over once the target falls are kept ready.</p>',
+      html:hand?'<p>You aim one stone for <b>each trebuchet</b>, one after another. Each reloads for 4 hours once its stone is loaded. If the target falls early, the rest stay ready.</p>':'<p>Every trebuchet you loose throws one stone at the same target, '+TREB_DMG+' damage each, and then reloads for 4 hours. Any left over once the target falls are kept ready.</p>',
       list:opts, cancel:null, buttons:[{label:'Not now',value:null}]}).then(function(r2){
-      if(r2.value) fireNow(q,r,t.q,t.r,t.what,r2.value);
+      if(r2.value) go(r2.value);
     });
 }
 var firing=false;
@@ -6493,28 +6494,45 @@ function fireNow(q,r,tq,tr,what,n){
   }).catch(function(e){ render(); nope(e&&e.msg?e.msg:'<span class="bad">Could not reach the board</span> &mdash; nothing was thrown.'); })
     .then(function(){ firing=false; });
 }
-/* ── an aimed shot, at an enemy trebuchet or an army ──
-   The player throws the stone by hand in the aiming game (aim/index.html), laid over the map. Nothing throws back. It costs
-   one stone and one ready trebuchet's throw, both spent as it opens, so leaving or closing the page wastes the shot.
+/* ── an aimed attack, on an enemy trebuchet or an army ──
+   The player throws the stones by hand in the aiming game (aim/index.html), laid over the map. Nothing throws back. There is
+   one stone for each trebuchet attacking, thrown one after another. Each costs its stone and its trebuchet's 4 hours as it is
+   loaded (the first as the page opens), so leaving wastes only the stone in the sling and the rest stay ready.
    Trebuchet: a direct hit (2) destroys one, a near one (1) stops one firing for 4 hours. Army: 2 or 1 soldiers fall. */
 var aimOpen=null;
-function aimBegin(q,r,t){
+function aimBegin(q,r,t,n){
   if(firing||aimOpen) return;
-  var pl=me(); firing=true; say('Loading the sling&hellip;');
-  Promise.all([cellFresh(q,r),cellFresh(t.q,t.r)]).then(function(f){
-    var mine=f[0].c, tc=f[1].c, now=Date.now(), i;
-    if(!mine||mine.o!==ME||!trebReady(mine)) throw {msg:'No trebuchet on that square is ready.'};
-    if(!tc||!tc.o||tc.o===ME||!(t.what==='treb'?tc.tb>0:tc.b>0)) throw {msg:t.what==='treb'?'Their trebuchet has gone.':'That army has gone.'};
-    if((pl.res.stone||0)<TREB_SHOT) throw {msg:'A shot costs '+TREB_SHOT+' stone. '+shortBy({stone:TREB_SHOT})};
+  var d={q:q,r:r,tq:t.q,tr:t.r,d:t.d,what:t.what,foe:null,stones:1,shot:0,paid:0,fell:0,broke:0,jams:0};
+  firing=true; say('Loading the sling&hellip;');
+  aimLoad(d).then(function(x){ d.stones=Math.max(1,Math.min(n||1,x.ready)); d.n=x.left; aimShow(d); })
+    .catch(function(e){ render(); nope(e&&e.msg?e.msg:'<span class="bad">Could not reach the board</span> &mdash; nothing was thrown.'); }).then(function(){ firing=false; });
+}
+/* load one stone: pay for it and start its trebuchet reloading. Gives back how many could throw, this one included, and what is left of the target */
+function aimLoad(d){
+  var pl=me(), q=d.q, r=d.r;
+  return Promise.all([cellFresh(q,r),cellFresh(d.tq,d.tr)]).then(function(f){
+    var mine=f[0].c, tc=f[1].c, now=Date.now(), i, ready;
+    if(!mine||mine.o!==ME||!(ready=trebReady(mine))) throw {msg:'No trebuchet on that square is ready.',why:'ready'};
+    if(!tc||!tc.o||tc.o===ME||(d.foe&&tc.o!==d.foe)||!(d.what==='treb'?tc.tb>0:tc.b>0)) throw {msg:d.what==='treb'?'Their trebuchet has gone.':'That army has gone.',why:'gone'};
+    if((pl.res.stone||0)<TREB_SHOT) throw {msg:'A shot costs '+TREB_SHOT+' stone. '+shortBy({stone:TREB_SHOT}),why:'stone'};
     mine=JSON.parse(JSON.stringify(mine)); var trs=arr(mine.tr).slice(0,mine.tb); while(trs.length<mine.tb) trs.push(0);
     for(i=0;i<trs.length;i++) if(!(trs[i]>now)){ trs[i]=now+TREB_RELOAD; break; }
     mine.tr=trs; mine.q=q; mine.r=r; var k=key(q,r), old=G.cells[k]; writeCell(q,r,mine);
     return cellPutIf(q,r,G.cells[k]||null,f[0].tag).then(function(ok){
-      if(!ok){ if(old) G.cells[k]=old; else delete G.cells[k]; throw {msg:'That square changed as you took aim. Try once more.'}; }
-      pl.res.stone-=TREB_SHOT; render(); pushMe();
-      aimShow({q:q,r:r,tq:t.q,tr:t.r,d:t.d,what:t.what,foe:tc.o,n:t.what==='band'?tc.b:0});
-    });
-  }).catch(function(e){ render(); nope(e&&e.msg?e.msg:'<span class="bad">Could not reach the board</span> &mdash; nothing was thrown.'); }).then(function(){ firing=false; });
+      if(!ok){ if(old) G.cells[k]=old; else delete G.cells[k]; throw {msg:'That square changed as you took aim. Try once more.',again:1}; }
+      pl.res.stone-=TREB_SHOT; d.paid++; d.foe=tc.o; render(); pushMe();
+      return {ready:ready,left:d.what==='treb'?tc.tb:tc.b};
+    },function(e){ if(old) G.cells[k]=old; else delete G.cells[k]; throw e; });
+  });
+}
+/* the next stone of the same attack, once the last one is written down; the aiming game waits for the answer */
+function aimNext(d,n){
+  n=n||0; if(aimOpen!==d) return;
+  function tell(o){ o.type='marchland-aim-next'; o.id=d.id; try{ d.frame.contentWindow.postMessage(o,location.origin==='null'?'*':location.origin); }catch(e){} }
+  aimLoad(d).then(function(x){ tell({ok:1,left:x.left}); }).catch(function(e){
+    if((!e||!e.why)&&n<4){ setTimeout(function(){ aimNext(d,n+1); },500*(n+1)); return; }
+    render(); tell({ok:0,why:e&&e.why||'net'});
+  });
 }
 function aimFrame(src,title){                           // the aiming game over the whole screen
   var f=document.createElement('iframe'); f.src=src; f.title=title; f.allow='autoplay';
@@ -6524,19 +6542,26 @@ function aimFrame(src,title){                           // the aiming game over 
 function aimShow(d){
   d.id=Math.random().toString(36).slice(2); var E=encodeURIComponent, a=[wrapQ(d.q),wrapR(d.r),wrapQ(d.tq),wrapR(d.tr)];
   var seed=a.reduce(function(h,v){ return (h*131+v+977)%999983; },7);          // the same two squares always give the same ground
-  d.frame=aimFrame('aim/?m=siege&id='+d.id+'&d='+d.d+'&n='+d.n+'&s='+seed+'&me='+E(nameOf(ME).split(' (')[0])+'&foe='+E(nameOf(d.foe).split(' (')[0])+'&mc='+E(colorFor(ME))+'&fc='+E(colorFor(d.foe)),'Take the shot');
+  d.frame=aimFrame('aim/?m=siege&id='+d.id+'&d='+d.d+'&n='+(d.what==='band'?d.n:0)+'&t='+(d.what==='treb'?d.n:0)+'&k='+d.stones+'&s='+seed+'&me='+E(nameOf(ME).split(' (')[0])+'&foe='+E(nameOf(d.foe).split(' (')[0])+'&mc='+E(colorFor(ME))+'&fc='+E(colorFor(d.foe)),'Take the shot');
   aimOpen=d;
 }
 window.addEventListener('message',function(e){
   var d=aimOpen, m=e.data; if(!d||!m||e.source!==d.frame.contentWindow) return;
-  if(m.type==='marchland-aim' && d.foe && m.id===d.id && !d.settled){ d.settled=true; aimSettle(d,m.hit===2?2:m.hit===1?1:0); }
-  if(m.type==='marchland-aim-close'){ if(d.frame.parentNode) d.frame.parentNode.removeChild(d.frame); aimOpen=null; if(d.foe && !d.settled) say('You left the stone in the sling. The shot is wasted.'); draw(); ambWake(); if(d.after) d.after(); }
+  if(m.type==='marchland-aim' && d.foe && m.id===d.id && d.shot<d.paid){
+    d.shot++; var more=!m.stop&&d.shot<d.stones; aimSettle(d,m.hit===2?2:m.hit===1?1:0,0,function(){ if(more) aimNext(d); });
+  }
+  if(m.type==='marchland-aim-close'){ if(d.frame.parentNode) d.frame.parentNode.removeChild(d.frame); aimOpen=null; if(d.foe && d.shot<d.paid) say('You left the stone in the sling. The shot is wasted.'); else if(d.shot>1) say(aimSum(d)); draw(); ambWake(); if(d.after) d.after(); }
 });
 /* what the stone did, written to the target's square; tried again if the square changes underneath or the board cannot be reached */
-function aimSettle(d,hit,n){
+function aimSum(d){                                     // the whole attack in a line, when more than one stone was thrown
+  var who=esc(nameOf(d.foe)), out=[], P=function(n,w){ return n+' '+w+(n>1?'s':''); };
+  if(d.fell) out.push(P(d.fell,'soldier')+' of '+who+' fell'); if(d.broke) out.push(P(d.broke,'trebuchet')+' of '+who+' destroyed'); if(d.jams) out.push(P(d.jams,'near hit')+' stopped a trebuchet firing for 4 hours');
+  return '<b>'+d.shot+' stones thrown.</b> '+(out.length?'<span class="good">'+out.join(', ')+'.</span>':'Every one missed.')+' Those trebuchets reload for 4 hours.';
+}
+function aimSettle(d,hit,n,done){
   n=n||0; var q=d.tq, r=d.tr, k=key(q,r), before=null, had=false, band=d.what==='band', who=esc(nameOf(d.foe)), fell=0;
   function log(){ logMove('aim',q,r,[d.q,d.r],d.foe,0,{v:2,tg:d.what,hit:hit,kl:fell||null,label:!hit?'Missed':band?'−'+fell:hit>1?'Destroyed':'Jammed'}); render(); }
-  if(!hit){ log(); say('<b>The stone missed</b> '+who+'&rsquo;s '+(band?'army':'trebuchet')+'. This trebuchet reloads for 4 hours.'); return; }
+  if(!hit){ log(); say('<b>The stone missed</b> '+who+'&rsquo;s '+(band?'army':'trebuchet')+'. This trebuchet reloads for 4 hours.'); if(done) done(); return; }
   cellFresh(q,r).then(function(f){
     var c=f.c?JSON.parse(JSON.stringify(f.c)):null;
     if(!c||c.o!==d.foe||!(band?c.b>0:c.tb>0)) return 'gone';        // moved, taken or torn down while the stone flew
@@ -6550,14 +6575,15 @@ function aimSettle(d,hit,n){
     before=G.cells[k]; had=true; c.q=q; c.r=r; writeCell(q,r,c);
     return cellPutIf(q,r,G.cells[k]||null,f.tag).then(function(ok){ if(!ok) throw {again:1}; return 'done'; });
   }).then(function(res){
-    if(res==='gone'){ render(); say('<b>A good throw</b>, but '+who+'&rsquo;s '+(band?'army':'trebuchet')+' had already left that square.'); return; }
-    if(fell){ ledRecord(d.foe,{k:fell}); pushMe(); }
+    if(res==='gone'){ render(); say('<b>A good throw</b>, but '+who+'&rsquo;s '+(band?'army':'trebuchet')+' had already left that square.'); if(done) done(); return; }
+    if(fell){ ledRecord(d.foe,{k:fell}); pushMe(); } d.fell+=fell; if(!band) d[hit>1?'broke':'jams']++;
     log();
     say(band?'<b>'+(hit>1?'Direct hit.':'A near hit.')+'</b> <span class="good">'+fell+' of '+who+'&rsquo;s soldiers '+(fell>1?'fall':'falls')+'.</span>':hit>1?'<b>Direct hit.</b> <span class="good">One of '+who+'&rsquo;s trebuchets is destroyed.</span>':'<b>A near hit.</b> <span class="good">'+who+'&rsquo;s trebuchet cannot fire for 4 hours.</span>');
+    if(done) done();
   }).catch(function(){
     if(had){ if(before) G.cells[k]=before; else delete G.cells[k]; }
-    if(n<4){ setTimeout(function(){ aimSettle(d,hit,n+1); },700*(n+1)); return; }
-    render(); nope('<span class="bad">Could not reach the board</span> &mdash; the hit was not recorded.');
+    if(n<4){ setTimeout(function(){ aimSettle(d,hit,n+1,done); },700*(n+1)); return; }
+    render(); nope('<span class="bad">Could not reach the board</span> &mdash; the hit was not recorded.'); if(done) done();
   });
 }
 /* dismantling one gives back half of what it cost */
@@ -13561,7 +13587,7 @@ var TB_STEPS=[
   {title:'Fire', pic:function(){ return guidePic('treb-2'); },
    html:'<p>Each shot costs <b>'+TREB_SHOT+' stone</b> and does <b>'+TREB_DMG+' damage</b>. Against walls, towers and castles it <b>never misses</b>.</p><p>A tower or castle loses '+TREB_DMG+' health a shot. A wall course takes two hits to fall, and partial damage is kept.</p>'},
   {title:'Trebuchets and armies', pic:function(){ return guidePic('treb-3'); },
-   html:'<p>At an enemy <b>trebuchet or army</b> you aim the stone yourself, and it can miss. Set the counterweight, hold to swing the arm, and let go to throw. Mind the hill and the wind.</p><p>A direct hit <b>destroys</b> a trebuchet or fells <b>2 soldiers</b>. A near one stops a trebuchet firing for 4 hours, or fells 1. Practise free with the &#127919; button by the map.</p>'},
+   html:'<p>At an enemy <b>trebuchet or army</b> you aim the stone yourself, and it can miss. Set the counterweight, hold to swing the arm, and let go to throw. Mind the hill and the wind.</p><p>A direct hit <b>destroys</b> a trebuchet or fells <b>2 soldiers</b>. A near one stops a trebuchet firing for 4 hours, or fells 1. You get <b>one stone for each trebuchet</b> you attack with. Practise free with the &#127919; button by the map.</p>'},
   {title:'Reloading', pic:function(){ return guidePic('treb-4'); },
    html:'<p>Each trebuchet throws <b>once every 4 hours</b>. Unused shots do not stack, so fire when it is ready.</p><p>Several trebuchets at one castle fire separately. The menu says how many are ready and when the next one will be.</p>'},
   {title:'Upkeep and danger', pic:function(){ return guidePic('treb-5'); },
@@ -13995,7 +14021,7 @@ var AIM_STEPS=[
   {title:'Hold to swing, let go to throw', pic:function(){ return guidePic('aim-2',1); },
    html:'<p><b>Press and hold</b> the red button (or the space bar) and the arm swings. <b>Let go</b> and the stone flies. Early sends it high, late sends it flat. Around 45° goes farthest.</p>'},
   {title:'Mind the wind, and strike', pic:function(){ return guidePic('aim-3',1); },
-   html:'<ul><li>A <b>direct hit</b> destroys a trebuchet, or fells <b>2 soldiers</b>.</li><li>A <b>near hit</b> stops a trebuchet firing for 4 hours, or fells <b>1 soldier</b>.</li><li>Hit or miss, a shot costs <b>'+TREB_SHOT+' stone</b> and that trebuchet reloads for 4 hours.</li></ul><p>Practise free, any time, with the &#127919; button by the map.</p>'}
+   html:'<ul><li>A <b>direct hit</b> destroys a trebuchet, or fells <b>2 soldiers</b>.</li><li>A <b>near hit</b> stops a trebuchet firing for 4 hours, or fells <b>1 soldier</b>.</li><li>Hit or miss, a shot costs <b>'+TREB_SHOT+' stone</b> and that trebuchet reloads for 4 hours.</li><li>Several trebuchets on the square? You get <b>one stone for each</b>.</li></ul><p>Practise free, any time, with the &#127919; button by the map.</p>'}
 ];
 function aimTutorial(i,done){
   var st=AIM_STEPS[i], last=i===AIM_STEPS.length-1, btns=[];
