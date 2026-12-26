@@ -4628,6 +4628,141 @@ function charlBelt(){
   return set;
 }
 function charlMul(k,at){ return (at||Date.now())>=CHARL_FROM && charlBelt()[k] ? 0.5 : 1; }   // 1 normally, .5 inside the belt
+/* ── the dark age of Sir Charlton (26 Dec) ──  his empire falls the way Rome did, and he is gone by the new year.
+   Once (fixes/dark1 = {t, n, order}): a chat line from The gods and the 'dec26-dark' scroll. `order` lists every square he
+   held when it began, farthest from his keep first (a little ragged), so the dark closes in on the keep. From t to DARK_END
+   the squares go one by one at an even pace, with whatever stands on them, and the ground is free. Anything he takes after it
+   began goes at DARK_END. With no castle and no soldier left, the ordinary elimination rule then takes him off the board.
+   Any fresh screen applies what is due; each square is read again first and removed only if it is still his (as in decayTake).
+   Once finished (fixes/dark1/done) nothing more is ever taken, so he can start again from the beginning like anyone else.
+   Until DARK_FADE his land, and the ruins where it was, are drawn in the dark (drawDark). */
+var DARK_END=Date.UTC(2026,11,31,23,0,0), DARK_FADE=DARK_END+7*864e5, DARK_BATCH=12;   // 6 PM on New Year's Eve, US Eastern time
+var darkSay=false, darkBusy=false, darkQ=[], darkMemo={src:null,list:[],at:{}};
+function dark(){ return (G&&G.fixes&&G.fixes.dark1)||null; }
+function darkList(){                                   // the order, and each square's place in it
+  var d=dark(), src=(d&&d.order)||''; if(darkMemo.src===src) return darkMemo;
+  var list=src?src.split(' '):[], at={}; list.forEach(function(k,i){ at[k]=i; });
+  darkMemo={src:src,list:list,at:at}; return darkMemo;
+}
+function darkDue(k){                                   // when this square of his falls
+  var d=dark(); if(!d) return 0; var m=darkList(), i=m.at[k];
+  return i==null?DARK_END:d.t+(DARK_END-d.t)*(i+1)/m.list.length;
+}
+function darkOrder(){
+  var pl=G.players[CHARL_PID]||{}, out=[];
+  for(var k in G.cells) if(G.cells[k].o===CHARL_PID){ var p=k.split('_'), q=parseInt(p[0],10), r=parseInt(p[1],10), d=hexDist(q,r,pl.q||0,pl.r||0); out.push([k,d?d+4*artHash(q,r,700):-1]); }
+  out.sort(function(a,b){ return (b[1]-a[1])||(a[0]<b[0]?-1:1); });
+  return out.map(function(e){ return e[0]; });
+}
+function settleDarkSay(){
+  if(!online||darkSay||!G||!G.players||dirty||ELIM||!boardFresh()||dark()||!G.players[CHARL_PID]||Date.now()>=DARK_END) return false;
+  if(!Object.keys(G.cells).length) return false;       // an empty board is a loading glitch
+  var ord=darkOrder(); if(!ord.length) return false;
+  var now=Date.now(), rec0={t:now,n:ord.length,order:ord.join(' ')}; darkSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/dark1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.dark1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.dark1=rec0; bumpRev().then(ok,fail);
+    plagueChat('A DARK AGE FALLS. As Rome fell, so falls the empire of '+G.players[CHARL_PID].name+'. From this hour his land crumbles square by square, from the far borders inward, and by the new year nothing of it will be left. What falls is free ground for anyone.',now,'dark1');
+  }).catch(function(){}).then(function(){ darkSay=false; });
+  return true;
+}
+function settleDark(){
+  var d=dark();
+  if(!online||darkBusy||!d||d.done||!G.players||dirty||ELIM||!boardFresh()||!Object.keys(G.cells).length) return false;
+  var now=Date.now(), over=now>=DARK_END, due=[], base='/marchland/'+gameCode, k;
+  if(over){ for(k in G.cells) if(G.cells[k].o===CHARL_PID) due.push(k); due.sort(function(a,b){ return darkDue(a)-darkDue(b); }); }
+  else { var L=darkList().list; for(var i=0;i<L.length && darkDue(L[i])<=now;i++) if(G.cells[L[i]] && G.cells[L[i]].o===CHARL_PID) due.push(L[i]); }
+  if(!due.length && !over) return false;
+  darkBusy=true;
+  due.slice(0,DARK_BATCH).reduce(function(pr,k){ return pr.then(function(){ return darkTake(k); }); },Promise.resolve()).then(function(){
+    if(!over||due.length) return;
+    var patch={}; Object.keys(G.treks||{}).forEach(function(id){ var t=G.treks[id]; if(t&&t.o===CHARL_PID){ delete G.treks[id]; patch['treks/'+id]=null; } });   // his last columns are lost on the road
+    patch['fixes/dark1/done']=now; patch.rev=now; myRev=now; d.done=now;
+    return dbPatch(base,patch).then(ok,fail);
+  }).catch(function(){}).then(function(){ darkBusy=false; if(due.length) render(); });
+  return true;
+}
+function darkTake(k){
+  var p=k.split('_'), q=parseInt(p[0],10), r=parseInt(p[1],10);
+  return cellFresh(q,r).then(function(f){
+    var c=f.c;
+    if(!c||c.o!==CHARL_PID){ if(c) G.cells[k]=c; else delete G.cells[k]; cellsGen++; return; }   // someone took it first: it is theirs
+    var val=(c.gv&&c.gv.length)?{o:null,w:0,k:null,l:0,g:0,d:0,gv:c.gv}:null;
+    return cellPutIf(q,r,val,f.tag).then(function(w){ if(w){ if(val) G.cells[k]=val; else delete G.cells[k]; cellsGen++; } });
+  });
+}
+/* his land in the dark: night and fog over what still stands, with candles, crows and hooded monks; cracks and dust where the
+   next squares are about to go; and on the ground already lost, ash, broken columns, dead trees and leaning crosses */
+function drawDark(now){
+  var Q=darkQ; darkQ=[]; if(!Q.length) return;
+  var t=REDUCE?0:now, wall=Date.now();
+  ctx.save(); ctx.lineCap='round';
+  Q.forEach(function(e){
+    var x=e[0], y=e[1], gone=e[4], h=artHash(e[2],e[3],710);
+    hexPath(x,y,S*0.97); ctx.fillStyle=gone?'rgba(58,54,52,0.50)':'rgba(12,11,26,0.46)'; ctx.fill();
+    if(S<10) return;
+    if(gone){ if(!e[5]) darkRuin(x,y,h,artHash(e[2],e[3],711)); return; }
+    if(darkDue(e[6])-wall<6*36e5){                                                          // the next to go: cracked through, dust rising
+      ctx.strokeStyle='rgba(5,4,8,0.85)'; ctx.lineWidth=Math.max(1,S*0.05);
+      for(var i=0;i<4;i++){ var a=i*1.57+h*3, b=a+0.5*(artHash(e[2],e[3],720+i)-0.5);
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(a)*S*0.4,y+Math.sin(a)*S*0.35); ctx.lineTo(x+Math.cos(b+0.3)*S*0.8,y+Math.sin(b+0.3)*S*0.7); ctx.stroke(); }
+      for(i=0;i<4;i++){ var u=(t*0.35+i/4+h)%1; ctx.fillStyle='rgba(150,138,122,'+(0.4*(1-u))+')';
+        ctx.beginPath(); ctx.arc(x+(artHash(e[2],e[3],730+i)-0.5)*S*1.2,y+S*0.3-u*S*0.9,S*(0.08+0.14*u),0,6.284); ctx.fill(); }
+      return;
+    }
+    if(e[5]) return;                                                                         // something stands here: leave it readable
+    if(h<0.10) darkMonk(x,y,t,h); else if(h<0.26) darkCandle(x+S*0.2,y+S*0.25,t,h*40,S*0.16); else if(h<0.36) darkCrow(x,y,t,h*60);
+  });
+  if(S>=10) Q.forEach(function(e,i){                                                         // fog, over everything
+    if(artHash(e[2],e[3],740)>0.3) return;
+    var fx=e[0]+Math.sin(t*0.12+i)*S*0.9, fy=e[1]+Math.cos(t*0.09+i*2)*S*0.2, R=S*1.7, g=ctx.createRadialGradient(0,0,0,0,0,R);
+    g.addColorStop(0,'rgba(176,180,196,0.26)'); g.addColorStop(1,'rgba(176,180,196,0)');
+    ctx.save(); ctx.translate(fx,fy); ctx.scale(1.5,0.5); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R,0,6.284); ctx.fill(); ctx.restore();
+  });
+  ctx.restore();
+}
+function darkRuin(x,y,h,v){
+  var s=S, i;
+  if(h<0.16){                                                                                // two broken columns and one lying down
+    ctx.fillStyle='#a39c8e'; ctx.strokeStyle='#4d4840'; ctx.lineWidth=Math.max(0.8,s*0.03);
+    [[-0.38,0.62],[0.02,0.36+0.2*v]].forEach(function(c){ var cx=x+c[0]*s, ch=c[1]*s;
+      ctx.beginPath(); ctx.moveTo(cx-s*0.1,y+s*0.3); ctx.lineTo(cx-s*0.1,y+s*0.3-ch); ctx.lineTo(cx-s*0.02,y+s*0.22-ch); ctx.lineTo(cx+s*0.04,y+s*0.33-ch); ctx.lineTo(cx+s*0.1,y+s*0.26-ch); ctx.lineTo(cx+s*0.1,y+s*0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillRect(cx-s*0.15,y+s*0.28,s*0.3,s*0.08); });
+    ctx.save(); ctx.translate(x+s*0.38,y+s*0.36); ctx.rotate(-0.25); ctx.fillRect(-s*0.22,-s*0.08,s*0.44,s*0.15); ctx.strokeRect(-s*0.22,-s*0.08,s*0.44,s*0.15); ctx.restore();
+  } else if(h<0.30){                                                                         // a dead tree
+    ctx.strokeStyle='#1d1814'; ctx.lineWidth=Math.max(1,s*0.08); ctx.beginPath(); ctx.moveTo(x,y+s*0.4); ctx.lineTo(x+s*0.03,y-s*0.1); ctx.stroke();
+    ctx.lineWidth=Math.max(0.8,s*0.04); [[-0.32,-0.42],[0.34,-0.36],[0.06,-0.6],[-0.16,-0.55]].forEach(function(b){ ctx.beginPath(); ctx.moveTo(x+s*0.02,y+s*0.02); ctx.quadraticCurveTo(x+b[0]*s*0.4,y+b[1]*s*0.4,x+b[0]*s,y+b[1]*s); ctx.stroke(); });
+  } else if(h<0.42){                                                                         // leaning wooden crosses
+    ctx.strokeStyle='#3b2f24'; ctx.lineWidth=Math.max(1,s*0.07);
+    for(i=0;i<2;i++){ ctx.save(); ctx.translate(x+(i-0.5)*s*0.55,y+s*0.3); ctx.rotate((i?0.22:-0.14)+(v-0.5)*0.2); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,-s*0.5); ctx.moveTo(-s*0.15,-s*0.34); ctx.lineTo(s*0.15,-s*0.34); ctx.stroke(); ctx.restore(); }
+  } else if(h<0.62){                                                                         // rubble
+    for(i=0;i<5;i++){ ctx.fillStyle=i%2?'#8a8377':'#69635a'; ctx.beginPath(); ctx.ellipse(x+(artHash(i,Math.round(h*1e6),1)-0.5)*s,y+s*0.1+(artHash(i,Math.round(h*1e6),2)-0.5)*s*0.5,s*0.1,s*0.065,0,0,6.284); ctx.fill(); }
+  }
+}
+function darkCandle(x,y,t,ph,s){
+  var f=0.75+0.25*Math.sin(t*7+ph)*Math.sin(t*3.1+ph*2), g=ctx.createRadialGradient(x,y-s*1.6,0,x,y-s*1.6,s*5*f);
+  g.addColorStop(0,'rgba(255,190,90,0.55)'); g.addColorStop(1,'rgba(255,150,50,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y-s*1.6,s*5,0,6.284); ctx.fill();
+  ctx.fillStyle='#e8dcc0'; ctx.fillRect(x-s*0.25,y-s*1.2,s*0.5,s*1.2);
+  ctx.fillStyle='#ffd27a'; ctx.beginPath(); ctx.ellipse(x+Math.sin(t*5+ph)*s*0.08,y-s*1.65,s*0.2,s*0.45*f,0,0,6.284); ctx.fill();
+}
+function darkMonk(x,y,t,h){                                                                  // a hooded monk pacing with his lantern
+  var s=S*0.55, w=Math.sin(t*0.5+h*90), dir=Math.cos(t*0.5+h*90)<0?-1:1, mx=x+w*S*0.35, my=y+S*0.3-Math.abs(Math.sin(t*3+h*9))*s*0.05;
+  ctx.fillStyle='#2f2219'; ctx.beginPath(); ctx.moveTo(mx-s*0.3,my); ctx.quadraticCurveTo(mx-s*0.22,my-s*0.9,mx,my-s*1.15); ctx.quadraticCurveTo(mx+s*0.22,my-s*0.9,mx+s*0.3,my); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#463325'; ctx.beginPath(); ctx.arc(mx,my-s*1.0,s*0.23,0,6.284); ctx.fill();
+  ctx.fillStyle='#0d0906'; ctx.beginPath(); ctx.ellipse(mx+dir*s*0.08,my-s*0.98,s*0.11,s*0.15,0,0,6.284); ctx.fill();
+  darkCandle(mx+dir*s*0.42,my-s*0.25,t,h*70,s*0.17);
+}
+function darkCrow(x,y,t,ph){
+  var s=S*0.2, hop=Math.max(0,Math.sin(t*1.3+ph))*s*0.5, peck=Math.sin(t*2.1+ph)>0.6?0.5:0;
+  ctx.save(); ctx.translate(x+Math.sin(t*0.4+ph)*S*0.2,y+S*0.2-hop); ctx.fillStyle='#08070a';
+  ctx.beginPath(); ctx.ellipse(0,0,s*0.95,s*0.5,-0.2,0,6.284); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-s*0.6,0); ctx.lineTo(-s*1.6,s*0.35); ctx.lineTo(-s*0.6,s*0.35); ctx.closePath(); ctx.fill();
+  ctx.translate(s*0.7,-s*0.45); ctx.rotate(peck); ctx.beginPath(); ctx.arc(0,0,s*0.38,0,6.284); ctx.fill();
+  ctx.fillStyle='#6b6048'; ctx.beginPath(); ctx.moveTo(s*0.3,-s*0.1); ctx.lineTo(s*0.85,s*0.08); ctx.lineTo(s*0.3,s*0.18); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
 function ratesFor(pid,at){
   var sup=supplied(pid), out={stone:0,timber:0,iron:0,grain:0}, s=0, own=0, td=(at||Date.now(), tinvOn(at)?tinvD(at):0);
   for(var k in G.cells){
@@ -7556,6 +7691,7 @@ function cellTitle(c){
   if(c.o&&infected(c)) sub.push('<span class="bad">sick for '+hoursLeft(c.pz)+' more &mdash; if it isn&rsquo;t cured or burned by then, '+Math.round(PEST_LOSS*100)+'% the land is lost</span>');
   if(c.o && c.q!=null){ var av=arrivedBands()[key(c.q,c.r)]; if(av) sub.push((av.n?av.n+' soldier'+(av.n>1?'s':''):'')+(av.n&&av.tb?' and ':'')+(av.tb?av.tb+' trebuchet'+(av.tb>1?'s':''):'')+' just arrived and on guard'); }
   if(c.q!=null && !wet && (YIELD[c.t]||c.k===CASTLE) && charlMul(key(c.q,c.r))<1) sub.push('<span class="bad">half harvest: within '+CHARL_R+' squares of Sir Charlton&rsquo;s land</span>');
+  if(c.o===CHARL_PID && dark() && !dark().done) sub.push('<span class="bad">the dark age takes this square '+(darkDue(key(c.q,c.r))>Date.now()?'in '+hoursLeft(darkDue(key(c.q,c.r))):'any moment now')+'</span>');
   if(beautyOf(c)) sub.push('beauty '+beautyOf(c)+' of '+BEAUTY.length+' ('+BEAUTY[beautyOf(c)-1].n.toLowerCase()+')');
   if((c.w||0)>0) sub.push('wall '+ROMAN[c.w]+(c.wd?' (cracked)':''));
   if(c.o&&c.tb>0) sub.push(c.tb+' trebuchet'+(c.tb>1?'s':''));
@@ -9907,6 +10043,7 @@ function draw(){
   var amb=!REDUCE && S>=AMB_MIN_S, waters=[], works=[], folk=[], wild=[];   // the living map: only when animations are on and the map is close enough to see it
   var glowOn=!!(coach.target && coach.target.glow && now<coach.target.until);   // the coach lighting up every cell you can take
   var egv=egyptView(); egQ.length=0; egWaterQ.length=0;
+  var dkn=!!(dark() && tnow<DARK_FADE && darkList()); darkQ=[];   // Sir Charlton's dark age
   var edgeQ={}, realmQ={}, doEdges=S>=4, frostQ=[], frost=frostOn()&&S>=12, beauQ=[], xmasQ=[], xmas=xmasOn()&&S>=10;   // (xmasQ: the CHRISTMAS LAYER)
   var mid0=viewMid();                                // start from the cell in the middle of the screen (see viewMid)
   if(nl) washRealms(mid0,cols,rows,sup,now);
@@ -9966,6 +10103,7 @@ function draw(){
     if(c.o && c.o===wrathPid() && snowed(c.o)) wrathSnowQ.push([p[0],p[1],q,r]);
     if(c.o && coalOn(c.o)) coalQ.push([p[0],p[1],q,r]);   // coal raining on Davide's land (see drawCoal)
     if(c.o && krampusOn(c.o)) (krampusQ[c.o]||(krampusQ[c.o]={}))[key(q,r)]=[p[0],p[1],q,r];   // Krampus stomping across Theo's land (see drawKrampus)
+    if(dkn){ var dkk=key(q,r); if(c.o===CHARL_PID && !dark().done) darkQ.push([p[0],p[1],q,r,false,!!(c.k||c.b>0||c.tb>0||c.w>0||c.ch||c.cb),dkk]); else if(!c.o && darkMemo.at[dkk]!=null) darkQ.push([p[0],p[1],q,r,true,wet||!!vl,dkk]); }   // Sir Charlton's dark age (see drawDark)
     if(HV && !vl && !c.k && !wet){ if(c.t===FARM) hvFarms.push([p,q,r]); else if(!c.o && c.t===PLAIN) hvOpen.push([p,q,r]); }   // HARVEST LAYER
     if(c.w>0) walls.push([c,p]);
     if(c.k){ builds.push([c,p,col]); if(c.k===TOWER||(c.g>0&&!isRuin(c))) guns.push([c,p,col]); }
@@ -10076,6 +10214,7 @@ function draw(){
   if(amb) ambClouds(ctx,now);
   try{ if(xmasOn()) drawXmasFlakes(now); else drawFlakes(now); }catch(e){}
   try{ drawXmasSleigh(now); }catch(e){}             // Christmas: Santa's sleigh now and then
+  try{ drawDark(now); }catch(e){}                   // the dark age over Sir Charlton's land, and the ruins it leaves
   try{ drawCoal(now); }catch(e){}                   // coal raining on the land of whoever said "farted"
   try{ drawKrampus(Date.now()/1000); }catch(e){ if(window.__kdbg) console.error(e); }   // Krampus raiding the land of whoever said "fart"
   drawWrath(now);                                   // the gods' storm, and the snow on the land of whoever angered them
@@ -11501,6 +11640,8 @@ function render(){
     settlePietro();
     settleTurkey();
     settleRemovals();
+    settleDarkSay();
+    settleDark();
     settleProbation();
     settleApprovals();
     settleEliminations();
@@ -13740,6 +13881,10 @@ var NOTES=[
      +'<p><b>Double harvests.</b> Until Christmas Day is over, every field, forest, quarry and mine gives <b>twice</b> what it did. Grain, timber, stone and iron all come in double.</p>'
      +'<p><b>The plague is stopped.</b> From this day it spreads no more: no square catches it from its neighbours, from sick bands or from caravans. Sickness already caught will run its course, so keep sending your priests to the sick land.</p>'
      +'<p>Merry Christmas, all of Marchland!</p>', go:'Thank you, Bohrer!'},
+  {id:'dec26-dark', eyebrow:'Word from the gods', title:'&#127761; A dark age falls on Sir Charlton', when:function(){ return !!dark() && Date.now()<DARK_FADE; },
+   html:'<p><b>Every empire ends.</b> Rome had its roads, its legions and its marble, and still the lights went out. Now it is the turn of the empire of <b>Sir Charlton</b>.</p>'
+     +'<p><b>His land is crumbling.</b> Square by square it falls, from the far borders inward, with everything that stands on it. Fog lies over the fields, crows sit on the walls and only the monks keep a candle burning. His keep falls last, on <b>New Year&rsquo;s Eve</b>. By the new year he is gone.</p>'
+     +'<p><b>What falls is free ground.</b> Only ruins are left there, and anyone may claim them.</p>', go:'So ends an empire'},
   {id:'dec17-krampus', eyebrow:'Word from the gods', title:'&#128121; The gods unchain Krampus on Theo', when:function(){ return !!krampus(); },
    html:'<p><b>The gods warned you all.</b> Davide was buried in coal for a filthy word, and still Theo dared to say &ldquo;fart&rdquo;.</p>'
      +'<p><b>The punishment.</b> Coal was too gentle, so the gods have unchained <b>Krampus</b>. For <b>two days</b> night lies over Theo&rsquo;s land while Krampus stomps from square to square, snatching logs and stones into the basket on his back. He carries off <b>a third of Theo&rsquo;s timber and stone</b>, and his hoofprints are there for all to see.</p>'
