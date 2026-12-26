@@ -4608,6 +4608,26 @@ function drawWrath(now){
   }
   ctx.restore();
 }
+/* ── half harvests around Sir Charlton (26 Dec) ──  every square within CHARL_R squares of any land Sir Charlton holds gives
+   half its harvest, whoever owns it. His own squares are not touched. It follows his land as it is now, so the belt moves
+   when his border moves and is gone if he holds nothing. Harvest from before CHARL_FROM is not halved. */
+var CHARL_PID='pi6msza', CHARL_R=10, CHARL_FROM=1798324084447, charlCache={at:0,gen:-1,set:{}};
+function charlBelt(){
+  var now=Date.now();
+  if(charlCache.gen===cellsGen && now-charlCache.at<2000) return charlCache.set;
+  var seen={}, set={}, edge=[], k, p;
+  for(k in G.cells) if(G.cells[k].o===CHARL_PID){ seen[k]=1; p=k.split('_'); edge.push([parseInt(p[0],10),parseInt(p[1],10)]); }
+  for(var d=0;d<CHARL_R;d++){                          // walk outwards from his border, one ring at a time
+    var next=[];
+    edge.forEach(function(e){
+      for(var i=0;i<6;i++){ var q=wrapQ(e[0]+AX[i][0]), r=wrapR(e[1]+AX[i][1]), nk=key(q,r); if(!seen[nk]){ seen[nk]=1; set[nk]=1; next.push([q,r]); } }
+    });
+    edge=next;
+  }
+  charlCache={at:now,gen:cellsGen,set:set};
+  return set;
+}
+function charlMul(k,at){ return (at||Date.now())>=CHARL_FROM && charlBelt()[k] ? 0.5 : 1; }   // 1 normally, .5 inside the belt
 function ratesFor(pid,at){
   var sup=supplied(pid), out={stone:0,timber:0,iron:0,grain:0}, s=0, own=0, td=(at||Date.now(), tinvOn(at)?tinvD(at):0);
   for(var k in G.cells){
@@ -4618,7 +4638,7 @@ function ratesFor(pid,at){
     // a bridge built since (it has a finish time) yields nothing
     var p=k.split('_'), q0=parseInt(p[0],10), r0=parseInt(p[1],10), y=YIELD[c.f?groundAt(q0,r0):terrainAt(q0,r0)];
     if(td && turkeyHere(q0,r0,c,at,td)) continue;     // turkeys on the square: it yields nothing
-    var pm=plagueMul(pid,at)*plague2Mul(k,at)*(infected(c,at)?0.5:1)*egyptMul(pid,at);   // (and the Ten Plagues halve Anna's and Lina's)          // a plague on the land halves every harvest (and one on a single square halves that square's)
+    var pm=plagueMul(pid,at)*plague2Mul(k,at)*(infected(c,at)?0.5:1)*egyptMul(pid,at)*charlMul(k,at);   // (and the belt around Sir Charlton's land; and the Ten Plagues halve Anna's and Lina's)          // a plague on the land halves every harvest (and one on a single square halves that square's)
     var tm=turkeyMul(pid,at);                          // a turkey swarm eats every grain the land brings in
     var bm=blessMul(pid,at);                           // the gods' blessing doubles the land's yield
     var bf=1+BEAUTY_BONUS*beautyOf(c);                 // a beautified square yields a very little more (see BEAUTY)
@@ -7535,6 +7555,7 @@ function cellTitle(c){
   if(c.o&&c.b>0){ sub.push('band of '+c.b); if(c.o===ME && !building(c) && !fedGround(ME)[key(c.q,c.r)]){ var sv0=c.sv||0; sub.push(sv0>STRAND_GRACE_TICKS?'<span class="bad">cut off &mdash; starving, losing a man every tick</span>':'<span class="bad">cut off from every castle and farm &mdash; starves in '+fmtDur((STRAND_GRACE_TICKS-sv0+1)*TICK_MS)+'</span>'); } }
   if(c.o&&infected(c)) sub.push('<span class="bad">sick for '+hoursLeft(c.pz)+' more &mdash; if it isn&rsquo;t cured or burned by then, '+Math.round(PEST_LOSS*100)+'% the land is lost</span>');
   if(c.o && c.q!=null){ var av=arrivedBands()[key(c.q,c.r)]; if(av) sub.push((av.n?av.n+' soldier'+(av.n>1?'s':''):'')+(av.n&&av.tb?' and ':'')+(av.tb?av.tb+' trebuchet'+(av.tb>1?'s':''):'')+' just arrived and on guard'); }
+  if(c.q!=null && !wet && (YIELD[c.t]||c.k===CASTLE) && charlMul(key(c.q,c.r))<1) sub.push('<span class="bad">half harvest: within '+CHARL_R+' squares of Sir Charlton&rsquo;s land</span>');
   if(beautyOf(c)) sub.push('beauty '+beautyOf(c)+' of '+BEAUTY.length+' ('+BEAUTY[beautyOf(c)-1].n.toLowerCase()+')');
   if((c.w||0)>0) sub.push('wall '+ROMAN[c.w]+(c.wd?' (cracked)':''));
   if(c.o&&c.tb>0) sub.push(c.tb+' trebuchet'+(c.tb>1?'s':''));
