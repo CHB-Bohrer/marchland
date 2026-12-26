@@ -4071,6 +4071,19 @@ function settleDecreeSay(){
   }).catch(function(){}).then(function(){ decreeSay=false; });
   return true;
 }
+/* ── the gods explain what is new (26 Dec, asked for by Pietro) ──  once (fixes/decree3): one chat line from The gods; the 'dec26-decree' scroll has the full text */
+var newsSay=false;
+function settleNewsSay(){
+  if(!online||newsSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.decree3)) return false;
+  var now=Date.now(), rec0={t:now}; newsSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/decree3',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.decree3=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.decree3=rec0; bumpRev().then(ok,fail);
+    plagueChat('Hear ye! Pietro asked for a decree, and the gods have answered. Open the game to read what is new: the painted map, soldiers who guard as soon as they arrive, trebuchets you aim yourself, and more.',now,'decree3');
+  }).catch(function(){}).then(function(){ newsSay=false; });
+  return true;
+}
 /* ── the gods explain the harvest (5 Dec) ──  once (fixes/harvest1): one chat line from The gods; the 'dec5-harvest' scroll says more */
 var harvestSay=false;
 function settleHarvestSay(){
@@ -11411,6 +11424,7 @@ function render(){
     settleChurchClean();
     settleHarvestSay();
     settleDecreeSay();
+    settleNewsSay();
     settleBeautySay();
     settleCoalSay();
     settleGiftSay();
@@ -13650,6 +13664,17 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec26-decree', eyebrow:'Hear ye', title:'By decree of the Gods: what is new in Marchland',
+   html:'<p>A petition from <b>Pietro</b> has reached the heavens. So much has changed, he says, that the gods must explain themselves. They agree.</p>'
+     +'<p><b>1. The map is painted anew.</b> The land, the soldiers and the workers have all been redrawn. Each realm is dyed in its owner&rsquo;s colour. If your map flipped between the old look and the new, that has been mended: close the game and open it again.</p>'
+     +'<p><b>2. Soldiers guard as soon as they arrive.</b> When a march ends, your soldiers stand on their new square and defend it at once, even while you sleep.</p>'
+     +'<p><b>3. Trebuchets can strike trebuchets and armies.</b> You aim these shots yourself, and you can miss. Practise free with the &#127919; button by the map.</p>'
+     +'<p><b>4. Tap what you want to hit.</b> Tap an enemy tower, castle, wall, trebuchet or army and choose <b>Fire</b>. One of your trebuchets must be within '+TREB_RANGE+' squares.</p>'
+     +'<p><b>5. Caravans go castle to castle.</b> Choose which of your castles a caravan leaves from, and which of your friend&rsquo;s castles it goes to.</p>'
+     +'<p><b>6. Beautify faster.</b> Press the <b>Beautify</b> button once, then tap your squares. Each tap buys the next tier.</p>'
+     +'<p><b>7. Only your own news.</b> When you come back, the game replays what was done to you or for you, and a few moves near your borders.</p>'
+     +'<p><b>8. Lost? Open the book.</b> The &#128214; button by the map has a new film and a guide in pictures.</p>'
+     +'<p style="text-align:center"><i>So it is written.</i></p>', go:'So it is written'},
   {id:'dec18-young', eyebrow:'A bug is slain', title:'Congratulations, Young!',
    html:'<p>A sharp-eyed player named <b>Young</b> noticed that on a <b>phone</b>, the menu you get by tapping a square would not scroll down far enough. The last options, like <b>Send a priest here</b>, bounced back out of reach and could not be tapped.</p>'
      +'<p><b>That is fixed.</b> The whole menu now scrolls as one list, so every option can be reached.</p>'
