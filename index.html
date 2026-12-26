@@ -1044,8 +1044,8 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 <div id="sagenote" class="rulesnote hide" role="dialog" aria-modal="true" aria-labelledby="sagenote-h">
   <div class="rulesnote-card">
     <p class="rulesnote-eyebrow">A new Saga film &middot; sound on</p>
-    <h2 id="sagenote-h">Pudding vs. Santa</h2>
-    <p>It is Christmas Eve. Santa is in the sky with <b>Jenn</b> and <b>Cuwucca</b> in his sleigh, and <b>Pudding</b> is on a mountaintop with an evil lacrosse stick.</p>
+    <h2 id="sagenote-h">The Fall of the Charlton Empire</h2>
+    <p>The greatest empire in Marchland has fallen. See the last day of <b>Sir Charlton</b>, and what <b>Elisa</b> was hiding.</p>
     <button type="button" class="rulesnote-go" id="sagenote-watch">Watch it</button>
     <button type="button" class="rulesnote-go rulesnote-alt" id="sagenote-go">Not now</button>
   </div>
@@ -14041,7 +14041,7 @@ function showAimTutor(){
   return true;
 }
 /* The Marchland Saga cartoon: announced once per player, after the rules notice (if they still owe one). */
-var SAGA_ID='saga8', SAGA_FROM=0;   // Pudding vs. Santa pops up for every player once, right away
+var SAGA_ID='saga9', SAGA_FROM=0;   // The Fall of the Charlton Empire pops up for every player once, right away
 function sagaSeen(){
   var pl=me();
   if(pl && pl.notes && pl.notes[SAGA_ID]) return true;
@@ -14068,7 +14068,7 @@ function showSaga(){
   document.addEventListener('keydown',sagaKey,true);
   document.getElementById('sagenote-go').onclick=closeSaga;
   var w=document.getElementById('sagenote-watch');
-  w.onclick=function(){ try{ window.open('saga/pudding/','_blank','noopener'); }catch(e){} closeSaga(); };
+  w.onclick=function(){ try{ window.open('saga/fall/','_blank','noopener'); }catch(e){} closeSaga(); };
   try{ w.focus(); }catch(e){}
   return true;
 }
