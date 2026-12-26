@@ -5549,7 +5549,7 @@ function drawFaith(now){
 /* The guides' pictures are painted with the map's own land, buildings and men and kept as files in look/guide/ (there is a
    snowy one of each for the winter months). moves: a moving picture, which stands still for those who ask for less motion. */
 function guidePic(id,moves){
-  return '<img src="look/guide/'+id+(moves?(REDUCE?'-still':''):(frostOn()?'-snow':''))+'.webp?v=1" alt="" style="display:block;width:100%;height:auto;margin:4px auto 12px;border-radius:6px;border:1px solid #8a7440;background:#8FB255">';
+  return '<img src="look/guide/'+id+(moves?(REDUCE?'-still':''):(frostOn()?'-snow':''))+'.webp?v=2" alt="" style="display:block;width:100%;height:auto;margin:4px auto 12px;border-radius:6px;border:1px solid #8a7440;background:#8FB255">';
 }
 var FAITH_STEPS=[
   {title:'Raise a church', pic:function(){ return guidePic('church-0'); },

@@ -1097,7 +1097,15 @@ function bzTree(g,x,y,s,k,t,ph,blossom){                       // a fruit tree t
   if(!blossom){ g.fillStyle='#d9332b'; for(var j=0;j<4;j++){ var aa=j*1.7+ph; g.beginPath(); g.arc(cx+Math.cos(aa)*s*0.075*k,cy-s*0.01*k+Math.sin(aa)*s*0.06*k,Math.max(0.9,s*0.022*k),0,6.284); g.fill(); }
     g.fillStyle='rgba(255,255,255,0.6)'; g.beginPath(); g.arc(cx+Math.cos(ph)*s*0.075*k-s*0.006,cy-s*0.015*k+Math.sin(ph)*s*0.06*k,Math.max(0.4,s*0.007),0,6.284); g.fill(); }
 }
-function artBeauty(g,x,y,s,n,t,col){
+function bzTub(g,x,y,s,k,t,ph,blossom){                        // on plain land the garden's trees stand small, in clay tubs: a tree growing out of the ground always means timber
+  k*=0.66; bzTree(g,x,y-s*0.02,s,k,t,ph,blossom);
+  var ty=y+s*0.02, w=s*0.10, h=s*0.12;
+  g.fillStyle='#a9512f'; g.beginPath(); g.moveTo(x-w,ty); g.lineTo(x+w,ty); g.lineTo(x+w*0.72,ty+h); g.lineTo(x-w*0.72,ty+h); g.closePath(); g.fill();
+  g.fillStyle='#d27a4e'; g.beginPath(); g.moveTo(x-w,ty); g.lineTo(x-w*0.2,ty); g.lineTo(x-w*0.2,ty+h); g.lineTo(x-w*0.72,ty+h); g.closePath(); g.fill();
+  g.fillStyle='#e08e60'; g.fillRect(x-w*1.15,ty-s*0.022,w*2.3,s*0.044);
+}
+function artBeauty(g,x,y,s,n,t,col,plain){
+  var tree=plain?bzTub:bzTree;
   if(REDUCED) t=0;                                               // animations off: the garden stands still
   g.save();
   if(s<12){                                                     // from far off: a small golden rosette, brighter for finer squares
@@ -1145,8 +1153,8 @@ function artBeauty(g,x,y,s,n,t,col){
     var gs=0.5+0.5*Math.sin(t*0.7);                             // the gate swings a touch
     g.strokeStyle='#c9a86a'; g.lineWidth=Math.max(1,s*0.02); g.beginPath(); g.moveTo(x-s*0.03,fy-s*0.07); g.lineTo(x-s*0.03+s*0.06*(0.6+0.4*gs),fy-s*0.05); g.lineTo(x-s*0.03+s*0.06*(0.6+0.4*gs),fy+s*0.05); g.lineTo(x-s*0.03,fy+s*0.06); g.stroke();
   }
-  if(n>=4) bzTree(g,x+s*0.58,y-s*0.02,s,1.05,t,0.3,false);
-  if(n>=5){ bzTree(g,x-s*0.58,y-s*0.02,s,1.05,t,1.9,true); bzTree(g,x-s*0.42,y+s*0.12,s,0.75,t,3.1,false);
+  if(n>=4) tree(g,x+s*0.58,y-s*0.02,s,1.05,t,0.3,false);
+  if(n>=5){ tree(g,x-s*0.58,y-s*0.02,s,1.05,t,1.9,true); tree(g,x-s*0.42,y+s*0.12,s,0.75,t,3.1,false);
     for(i=0;i<4;i++){ k=((t*0.18+i/4)%1); var px2=x-s*0.58+Math.sin(t*1.1+i*2)*s*0.12+k*s*0.25, py2=y-s*0.12+k*s*0.5;   // blossom drifting down
       g.save(); g.globalAlpha=(1-k)*0.9; g.fillStyle='#f7c2d4'; g.translate(px2,py2); g.rotate(t*2+i); g.beginPath(); g.ellipse(0,0,Math.max(0.8,s*0.022),Math.max(0.5,s*0.012),0,0,6.284); g.fill(); g.restore(); }
   }
@@ -1500,7 +1508,7 @@ function cellTop(q,r,c,now){
     ctx.strokeStyle='#0A0C0C'; ctx.lineWidth=2; ctx.lineCap='round'; ctx.beginPath();
     ctx.moveTo(x-S*0.3,y-S*0.3); ctx.lineTo(x-S*0.12,y-S*0.02); ctx.lineTo(x-S*0.24,y+S*0.2); ctx.moveTo(x+S*0.28,y-S*0.2); ctx.lineTo(x+S*0.12,y+S*0.08); ctx.lineTo(x+S*0.2,y+S*0.34); ctx.stroke();
   } else if(c.k){ (c.k==='castle'?artCastle:artTower)(ctx,x,y-s*0.06,s,col,now); }
-  if(c.bu) artBeauty(ctx,x,y,s,c.bu,now,col);
+  if(c.bu) artBeauty(ctx,x,y,s,c.bu,now,col,terrainOf(q,r)===PLAIN);
   if(c.ch) artChurch(ctx,x,y,s,col,now,{k:c.ch<1?c.ch:null,cand:c.cand});
   if(c.sick){ ctx.save(); ctx.globalAlpha*=Math.min(1,c.sick); artMiasma(ctx,x,y,S,now,q*0.7+r*1.3); ctx.restore(); }
   if(c.well) artRecover(ctx,x,y,S,now);
@@ -1581,6 +1589,7 @@ function roads(now){
 function drawBoard(now){
   var hw=W/2/cam.z+S*2, hh=H/2/cam.z+S*2.4, r0=Math.floor((cam.y-hh)/(S*1.5)), r1=Math.ceil((cam.y+hh)/(S*1.5)), own=[], q, r, c;
   for(var ck in M.cells){ c=M.cells[ck]; if(c.o){ var cp=ck.split('_'); q=+cp[0]; r=+cp[1]; if(Math.abs(hx(q,r)-cam.x)<hw+S&&Math.abs(hy(q,r)-cam.y)<hh+S) own.push([q,r,c]); } }
+  if(window.MapLook) MapLook.t=REDUCED?null:now;                          /* the windmills turn */
   paintedGround(now); if(lookOn()) washRealms(own,now);
   for(r=r0;r<=r1;r++){
     var q0=Math.floor((cam.x-hw)/(S*R3)-r/2), q1=Math.ceil((cam.x+hw)/(S*R3)-r/2);
@@ -3281,7 +3290,7 @@ var GUIDE=[
 {id:'church',t:'Build a church, train priests',ic:'church',film:'church',s:'Priests help your soldiers and heal the plague.',p:[
   [{v:[0,0.05,2.3,1.7],m:function(){ M.terrain={'0_0':PLAIN}; own([[0,0],[1,0],[-1,0]]); cell(0,0).ch=1; },g:function(){ hours(250,46,'12 hours'); }},'Tap a bare square of yours. <b>Build a church</b>.'],
   [{bare:1,g:function(){ [0,1,2].forEach(function(i){ ctx.save(); ctx.globalAlpha=1; artPriest(ctx,62+i*84,170,120,T.p0,{face:1,glow:i===0}); ctx.restore(); }); tag(62,196,'free',"#8FE0B0",22); }},'It holds <b>3 priests</b>. The first one is free.'],
-  [{v:[-0.3,0,2.8,2],m:function(){ M.terrain={'0_0':PLAIN}; own([[0,0],[1,0],[-1,0]]); cell(0,0).ch=1; cell(0,0).cand=3; },g:function(){ arrow(182,96,216,96); icon('grain',252,96,58); }},'At home, priests bring you <b>grain</b>.']],
+  [{v:[-0.3,0,2.8,2],m:function(){ M.terrain={'0_0':PLAIN}; own([[0,0],[1,0],[-1,0]]); cell(0,0).ch=1; cell(0,0).cand=3; },g:function(){ arrow(176,96,210,96); rrect(218,62,68,68,14); ctx.fillStyle='rgba(8,12,13,0.86)'; ctx.fill(); icon('grain',252,96,54); }},'At home, priests bring you <b>grain</b>.']],
   c:['stone:60','timber:40','grain:30 a priest','march:5 a priest'],more:['Church','Priests']},
 {id:'priests',t:'What priests do',ic:'priest',film:'church',s:'Tap any square and choose <b>Send a priest here</b>.',p:[
   [{v:[1,0,4.2,3],m:function(){ M.river={}; [[1,-2],[1,-1],[1,0],[0,1],[0,2]].forEach(function(p){ M.river[key(p[0],p[1])]=1; }); own([[0,0],[2,0],[2,-1],[-1,0]]); },w:function(){ pilgrim([[0,0],[1,0],[2,0]],GNOW-1,2,T.p0,GNOW); },g:function(){ hours(46,40,null,24); tag(108,40,'1 h',"#8FE0B0",28); }},'<b>Walk:</b> 1 hour a square. Even over rivers.'],
