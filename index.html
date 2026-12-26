@@ -5370,7 +5370,15 @@ function bzTree(g,x,y,s,k,t,ph,blossom){                       // a fruit tree t
   if(!blossom){ g.fillStyle='#d9332b'; for(var j=0;j<4;j++){ var aa=j*1.7+ph; g.beginPath(); g.arc(cx+Math.cos(aa)*s*0.075*k,cy-s*0.01*k+Math.sin(aa)*s*0.06*k,Math.max(0.9,s*0.022*k),0,6.284); g.fill(); }
     g.fillStyle='rgba(255,255,255,0.6)'; g.beginPath(); g.arc(cx+Math.cos(ph)*s*0.075*k-s*0.006,cy-s*0.015*k+Math.sin(ph)*s*0.06*k,Math.max(0.4,s*0.007),0,6.284); g.fill(); }
 }
-function artBeauty(g,x,y,s,n,t,col,bloom){
+function bzTub(g,x,y,s,k,t,ph,blossom){                        // on plain land the garden's trees stand small, in clay tubs: a tree growing out of the ground always means timber
+  k*=0.66; bzTree(g,x,y-s*0.02,s,k,t,ph,blossom);
+  var ty=y+s*0.02, w=s*0.10, h=s*0.12;
+  g.fillStyle='#a9512f'; g.beginPath(); g.moveTo(x-w,ty); g.lineTo(x+w,ty); g.lineTo(x+w*0.72,ty+h); g.lineTo(x-w*0.72,ty+h); g.closePath(); g.fill();
+  g.fillStyle='#d27a4e'; g.beginPath(); g.moveTo(x-w,ty); g.lineTo(x-w*0.2,ty); g.lineTo(x-w*0.2,ty+h); g.lineTo(x-w*0.72,ty+h); g.closePath(); g.fill();
+  g.fillStyle='#e08e60'; g.fillRect(x-w*1.15,ty-s*0.022,w*2.3,s*0.044);
+}
+function artBeauty(g,x,y,s,n,t,col,bloom,plain){
+  var tree=plain?bzTub:bzTree;
   if(REDUCE) t=0;                                               // animations off: the garden stands still
   g.save();
   if(s<12){                                                     // from far off: a small golden rosette, brighter for finer squares
@@ -5418,8 +5426,8 @@ function artBeauty(g,x,y,s,n,t,col,bloom){
     var gs=0.5+0.5*Math.sin(t*0.7);                             // the gate swings a touch
     g.strokeStyle='#c9a86a'; g.lineWidth=Math.max(1,s*0.02); g.beginPath(); g.moveTo(x-s*0.03,fy-s*0.07); g.lineTo(x-s*0.03+s*0.06*(0.6+0.4*gs),fy-s*0.05); g.lineTo(x-s*0.03+s*0.06*(0.6+0.4*gs),fy+s*0.05); g.lineTo(x-s*0.03,fy+s*0.06); g.stroke();
   }
-  if(n>=4) bzTree(g,x+s*0.58,y-s*0.02,s,1.05,t,0.3,false);
-  if(n>=5){ bzTree(g,x-s*0.58,y-s*0.02,s,1.05,t,1.9,true); bzTree(g,x-s*0.42,y+s*0.12,s,0.75,t,3.1,false);
+  if(n>=4) tree(g,x+s*0.58,y-s*0.02,s,1.05,t,0.3,false);
+  if(n>=5){ tree(g,x-s*0.58,y-s*0.02,s,1.05,t,1.9,true); tree(g,x-s*0.42,y+s*0.12,s,0.75,t,3.1,false);
     for(i=0;i<4;i++){ k=((t*0.18+i/4)%1); var px2=x-s*0.58+Math.sin(t*1.1+i*2)*s*0.12+k*s*0.25, py2=y-s*0.12+k*s*0.5;   // blossom drifting down
       g.save(); g.globalAlpha=(1-k)*0.9; g.fillStyle='#f7c2d4'; g.translate(px2,py2); g.rotate(t*2+i); g.beginPath(); g.ellipse(0,0,Math.max(0.8,s*0.022),Math.max(0.5,s*0.012),0,0,6.284); g.fill(); g.restore(); }
   }
@@ -9907,7 +9915,7 @@ function draw(){
     if(tdn && c.o){ var tcl=G.cells[key(q,r)]; if(tcl){ if(turkeyHere(q,r,tcl,tnow,tdn)) tinvQ.push([p[0],p[1],q,r,isFarmCell(tcl,q,r),Math.max(tinvArrive(q,r),tcl.tk||0)]); if(tcl.tk>tnow && tnow-(tcl.tk-TCLEAR_MS)<3600) tburstQ.push([p[0],p[1],q,r,tcl.tk-TCLEAR_MS]); } }
     if(c.o && tswarmOn() && c.o===G.tswarm.pid) turkeyQ.push([p[0],p[1],q,r,isFarmCell(G.cells[key(q,r)],q,r)]);
     if(c.rd && c.o) roads.push([c,{x:p[0],y:p[1],q:q,r:r}]);
-    if(!vl && !lav && c.bu && c.o){ var bun=beautyOf(c); if(bun) beauQ.push([p[0],p[1],bun,col,BLOOM[key(q,r)]]); }   // beauty bought with timber, drawn on the ground (see BEAUTY)
+    if(!vl && !lav && c.bu && c.o){ var bun=beautyOf(c); if(bun) beauQ.push([p[0],p[1],bun,col,BLOOM[key(q,r)],c.t===PLAIN]); }   // beauty bought with timber, drawn on the ground (see BEAUTY)
     if(c.o && c.o===wrathPid() && snowed(c.o)) wrathSnowQ.push([p[0],p[1],q,r]);
     if(c.o && coalOn(c.o)) coalQ.push([p[0],p[1],q,r]);   // coal raining on Davide's land (see drawCoal)
     if(c.o && krampusOn(c.o)) (krampusQ[c.o]||(krampusQ[c.o]={}))[key(q,r)]=[p[0],p[1],q,r];   // Krampus stomping across Theo's land (see drawKrampus)
@@ -9937,7 +9945,7 @@ function draw(){
   if(doEdges) drawBorders(edgeQ);                     // each realm's bright border
   if(doEdges) try{ drawXmasLights(edgeQ,now); }catch(e){}   // Christmas: lights strung along every border
   drawRoads(roads,detail);                            // the roads: above the ground, below everything built
-  if(S>=7) beauQ.forEach(function(e){ artBeauty(ctx,e[0],e[1],S,e[2],now,e[3],e[4]); });   // gardens, fences, fountains: on the ground, under what is built
+  if(S>=7) beauQ.forEach(function(e){ artBeauty(ctx,e[0],e[1],S,e[2],now,e[3],e[4],e[5]&&lookOn()); });   // gardens, fences, fountains: on the ground, under what is built
   if(roadHint && now<roadHint.until){                 // where a road would let you reach a square you tried for
     ctx.save(); ctx.strokeStyle=T['--brass']; ctx.lineWidth=Math.max(2,S*0.08); ctx.setLineDash([Math.max(3,S*0.16),Math.max(3,S*0.12)]); ctx.lineDashOffset=-now*8;
     ctx.globalAlpha=0.55+0.35*Math.sin(now*4);
