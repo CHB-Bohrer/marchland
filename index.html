@@ -4609,9 +4609,9 @@ function drawWrath(now){
   ctx.restore();
 }
 /* ── half harvests around Sir Charlton (26 Dec) ──  every square within CHARL_R squares of any land Sir Charlton holds gives
-   half its harvest, whoever owns it. His own squares are not touched. It follows his land as it is now, so the belt moves
+   half its harvest, whoever owns it; since CHARL_OWN_FROM (27 Dec) his own squares do too. It follows his land as it is now, so the belt moves
    when his border moves and is gone if he holds nothing. Harvest from before CHARL_FROM is not halved. */
-var CHARL_PID='pi6msza', CHARL_R=10, CHARL_FROM=1798324084447, charlCache={at:0,gen:-1,set:{}};
+var CHARL_PID='pi6msza', CHARL_R=10, CHARL_FROM=1798324084447, CHARL_OWN_FROM=1798410123354, charlCache={at:0,gen:-1,set:{}};
 function charlBelt(){
   var now=Date.now();
   if(charlCache.gen===cellsGen && now-charlCache.at<2000) return charlCache.set;
@@ -4627,7 +4627,24 @@ function charlBelt(){
   charlCache={at:now,gen:cellsGen,set:set};
   return set;
 }
-function charlMul(k,at){ return (at||Date.now())>=CHARL_FROM && charlBelt()[k] ? 0.5 : 1; }   // 1 normally, .5 inside the belt
+function charlMul(k,at){                                 // 1 normally, .5 inside the belt and on his own land
+  at=at||Date.now(); var c=G.cells[k];
+  if(c && c.o===CHARL_PID) return at>=CHARL_OWN_FROM?0.5:1;
+  return at>=CHARL_FROM && charlBelt()[k] ? 0.5 : 1;
+}
+/* the gods announce it (27 Dec) ──  once (fixes/half1): one chat line from The gods; the 'dec27-half' scroll says more */
+var halfSay=false;
+function settleHalfSay(){
+  if(!online||halfSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.half1)||Date.now()>=DARK_END) return false;
+  var now=Date.now(), rec0={t:now}; halfSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/half1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.half1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.half1=rec0; bumpRev().then(ok,fail);
+    plagueChat('Hear ye! The dark age spoils the harvest. Sir Charlton\u2019s land, and every square within '+CHARL_R+' squares of it, now gives only half its grain, timber, stone and iron, whoever owns it. As his land falls, the blight shrinks with it.',now,'half1');
+  }).catch(function(){}).then(function(){ halfSay=false; });
+  return true;
+}
 /* ── the dark age of Sir Charlton (26 Dec) ──  his empire falls the way Rome did, and he is gone by the new year.
    Once (fixes/dark1 = {t, n, order}): a chat line from The gods and the 'dec26-dark' scroll. `order` lists every square he
    held when it began, farthest from his keep first (a little ragged), so the dark closes in on the keep. From t to DARK_END
@@ -7695,7 +7712,7 @@ function cellTitle(c){
   if(c.o&&c.b>0){ sub.push('band of '+c.b); if(c.o===ME && !building(c) && !fedGround(ME)[key(c.q,c.r)]){ var sv0=c.sv||0; sub.push(sv0>STRAND_GRACE_TICKS?'<span class="bad">cut off &mdash; starving, losing a man every tick</span>':'<span class="bad">cut off from every castle and farm &mdash; starves in '+fmtDur((STRAND_GRACE_TICKS-sv0+1)*TICK_MS)+'</span>'); } }
   if(c.o&&infected(c)) sub.push('<span class="bad">sick for '+hoursLeft(c.pz)+' more &mdash; if it isn&rsquo;t cured or burned by then, '+Math.round(PEST_LOSS*100)+'% the land is lost</span>');
   if(c.o && c.q!=null){ var av=arrivedBands()[key(c.q,c.r)]; if(av) sub.push((av.n?av.n+' soldier'+(av.n>1?'s':''):'')+(av.n&&av.tb?' and ':'')+(av.tb?av.tb+' trebuchet'+(av.tb>1?'s':''):'')+' just arrived and on guard'); }
-  if(c.q!=null && !wet && (YIELD[c.t]||c.k===CASTLE) && charlMul(key(c.q,c.r))<1) sub.push('<span class="bad">half harvest: within '+CHARL_R+' squares of Sir Charlton&rsquo;s land</span>');
+  if(c.q!=null && !wet && (YIELD[c.t]||c.k===CASTLE) && charlMul(key(c.q,c.r))<1) sub.push('<span class="bad">half harvest: '+(c.o===CHARL_PID?'':'within '+CHARL_R+' squares of ')+'Sir Charlton&rsquo;s land</span>');
   if(c.o===CHARL_PID && dark() && !dark().done) sub.push('<span class="bad">the dark age takes this square '+(darkDue(key(c.q,c.r))>Date.now()?'in '+hoursLeft(darkDue(key(c.q,c.r))):'any moment now')+'</span>');
   if(beautyOf(c)) sub.push('beauty '+beautyOf(c)+' of '+BEAUTY.length+' ('+BEAUTY[beautyOf(c)-1].n.toLowerCase()+')');
   if((c.w||0)>0) sub.push('wall '+ROMAN[c.w]+(c.wd?' (cracked)':''));
@@ -11625,6 +11642,7 @@ function render(){
     settleHarvestSay();
     settleDecreeSay();
     settleNewsSay();
+    settleHalfSay();
     settleBeautySay();
     settleCoalSay();
     settleGiftSay();
@@ -13866,6 +13884,12 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'dec27-half', eyebrow:'Word from the gods', title:'&#127761; Half harvests around Sir Charlton', when:function(){ return !!dark() && !dark().done && Date.now()<DARK_END; },
+   html:'<p>The dark age does not stop at Sir Charlton&rsquo;s border. It spoils the fields around him too.</p>'
+     +'<p><b>Half harvests.</b> <b>Sir Charlton&rsquo;s own land</b>, and every square within <b>'+CHARL_R+' squares</b> of it, now gives only <b>half</b> its grain, timber, stone and iron. It does not matter who owns the square.</p>'
+     +'<p><b>Is your land in it?</b> Tap a square. If it is affected, it says <b>half harvest</b>.</p>'
+     +'<p><b>It will pass.</b> The blight follows his border. As his land falls, it shrinks, and when his last square is gone your fields give in full again.</p>'
+     +'<p>Watch your grain, and feed your soldiers.</p>', go:'So be it'},
   {id:'dec26-decree', eyebrow:'Hear ye', title:'By decree of the Gods: what is new in Marchland',
    html:'<p>A petition from <b>Pietro</b> has reached the heavens. So much has changed, he says, that the gods must explain themselves. They agree.</p>'
      +'<p><b>1. The map is painted anew.</b> The land, the soldiers and the workers have all been redrawn. Each realm is dyed in its owner&rsquo;s colour. If your map flipped between the old look and the new, that has been mended: close the game and open it again.</p>'
