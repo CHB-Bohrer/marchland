@@ -70,6 +70,6 @@ html,body{margin:0;height:100%;background:#040506;overflow:hidden}
 <script>
 /* the backdrops are painted with the film's own lettering, so wait (briefly) for the fonts before painting them */
 const FILES=['art.js','char.js','vcast.js','vsea.js','vsets.js','env.js','audio.js','vmain.js'];
-Promise.race([Promise.all(['800 40px Cinzel','italic 600 27px "Cormorant Garamond"'].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]).then(()=>FILES.forEach(f=>{const s=document.createElement('script');s.src=f;s.async=false;document.body.appendChild(s)}));
+Promise.race([Promise.all(['800 40px Cinzel','italic 600 27px "Cormorant Garamond"'].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]).then(()=>FILES.forEach(f=>{const s=document.createElement('script');s.src=f+'?v=2';s.async=false;document.body.appendChild(s)}));
 </script>
 </body></html>
