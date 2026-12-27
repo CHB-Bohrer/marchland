@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The captains’ roll · Marchland</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{ --night:#0b1a24; --deep:#10262f; --sea:#1d4a55; --paper:#efe3c6; --paper2:#e2d2ac; --ink:#22190f; --ink2:#6a563a; --brass:#d9ab4b; --foam:#dcebe6; --mist:#93acae; --wax:#a8321f;
+  --display:"Fraunces","Iowan Old Style",Georgia,serif; --body:"Archivo","Helvetica Neue",Arial,sans-serif; }
+*{ box-sizing:border-box; } [hidden]{ display:none!important; }
+html{ background:var(--night); scroll-behavior:smooth; }
+body{ margin:0; color:var(--foam); font:16px/1.5 var(--body); -webkit-font-smoothing:antialiased; background:linear-gradient(180deg,#0b1a24,#0e2530 60%,#0b1a24); }
+button{ font:inherit; color:inherit; cursor:pointer; } a{ color:var(--brass); }
+:focus-visible{ outline:3px solid var(--brass); outline-offset:2px; }
+.hero{ position:relative; height:min(74vh,660px); min-height:430px; overflow:hidden; background:linear-gradient(180deg,#22405a,#e6a766 56%,#24505c 57%,#0b1a24); }
+.hero canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.hero .ship{ position:absolute; right:9%; bottom:15%; width:min(36vw,400px); transform-origin:50% 88%; animation:rock 7s ease-in-out infinite; }
+@keyframes rock{ 0%,100%{ transform:rotate(-1.7deg) translateY(0); } 50%{ transform:rotate(1.9deg) translateY(7px); } }
+.hero .words{ position:absolute; left:max(24px,calc(50% - 580px)); bottom:13%; width:min(560px,calc(100% - 48px)); }
+h1{ font:640 clamp(38px,6.2vw,74px)/1 var(--display); letter-spacing:-.022em; margin:0 0 16px; color:#fff6e2; text-wrap:balance; text-shadow:0 2px 26px rgba(8,22,32,.6); }
+.words p{ margin:0; font-size:18px; max-width:44ch; color:#fdf1da; text-shadow:0 1px 14px rgba(8,22,32,.9); }
+.back{ position:absolute; top:16px; left:max(24px,calc(50% - 580px)); color:#fff3da; text-decoration:none; font-weight:600; padding:8px 0; text-shadow:0 1px 10px rgba(8,22,32,.8); }
+.how{ max-width:1208px; margin:0 auto; padding:34px 24px 26px; display:grid; grid-template-columns:repeat(3,1fr); gap:32px; }
+.how div{ border-top:2px solid rgba(217,171,75,.55); padding-top:12px; } .how b{ display:block; font:600 22px/1.2 var(--display); color:#fff3da; margin-bottom:5px; } .how p{ margin:0; color:#b9cccb; }
+.mine{ max-width:1160px; margin:0 auto 26px; padding:20px 24px; background:var(--wax); color:#fff1e0; border-radius:4px; font-size:17px; } .mine b{ font:600 25px/1.25 var(--display); display:block; }
+.table{ max-width:1208px; margin:0 auto; padding:0 24px 70px; display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:30px; align-items:start; }
+.roll{ background:radial-gradient(120% 60% at 20% 0%,#f8efd8,transparent 70%),linear-gradient(170deg,var(--paper),var(--paper2)); color:var(--ink); border-radius:4px; padding:26px 26px 20px; box-shadow:0 24px 60px rgba(0,0,0,.42); }
+h2{ font:620 28px/1.15 var(--display); margin:0 0 4px; } .roll h2+p,.gifts h2+p{ margin:0 0 16px; } .roll h2+p{ color:var(--ink2); } .gifts h2+p{ color:var(--mist); }
+.names{ display:grid; grid-template-columns:1fr 1fr; column-gap:22px; list-style:none; margin:0; padding:0; }
+.names button{ width:100%; min-height:50px; display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; text-align:left; background:none; border:0; border-bottom:1px solid rgba(80,58,28,.24); padding:7px 6px; }
+.names .nm{ font:500 18.5px/1.16 var(--display); } .names button:hover{ background:rgba(255,250,232,.65); }
+.names button.on{ background:var(--ink); color:#fff3da; border-radius:3px; } .names small{ display:block; font:500 13px/1.3 var(--body); color:var(--ink2); } .names .on small{ color:#d8c7a2; }
+.names .taken .nm{ text-decoration:line-through; text-decoration-thickness:1px; opacity:.62; } .names .me .nm{ text-decoration:none; opacity:1; color:var(--wax); font-weight:700; }
+.names svg{ width:28px; height:28px; color:#7e5715; } .names .on svg{ color:var(--brass); }
+.gifts{ position:sticky; top:16px; } .gifts .g{ display:grid; grid-template-columns:repeat(2,1fr); gap:9px; }
+.gift{ display:grid; grid-template-columns:34px 1fr; column-gap:11px; text-align:left; align-content:start; background:#143039; border:1px solid #28505a; border-radius:4px; padding:11px 12px; color:var(--foam); cursor:default; }
+.gift svg{ width:34px; height:34px; color:var(--brass); grid-row:1/3; } .gift b{ font:600 17.5px/1.2 var(--display); color:#fff3da; } .gift span{ font-size:14px; line-height:1.36; color:#bed0ce; }
+.gift i{ grid-column:2; font-style:normal; margin-top:6px; display:flex; gap:5px; align-items:center; font-size:13px; color:var(--mist); } .gift i em{ width:9px; height:9px; border-radius:50%; border:1.5px solid var(--brass); } .gift i em.f{ background:var(--brass); }
+.picking .gift{ cursor:pointer; } .picking .gift:hover{ background:#1b414c; border-color:var(--brass); } .gift[aria-pressed=true]{ background:#f3e6c6!important; border-color:#f3e6c6; } .gift[aria-pressed=true] b,.gift[aria-pressed=true] span{ color:var(--ink); } .gift[aria-pressed=true] svg{ color:#8a5c10; } .gift[aria-pressed=true] i{ color:var(--ink2); } .gift[aria-pressed=true] em{ border-color:#8a5c10; } .gift[aria-pressed=true] em.f{ background:#8a5c10; }
+.act{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:0 0 14px; }
+.btn{ border:0; border-radius:4px; background:var(--brass); color:#20160a; font-weight:700; padding:11px 17px; min-height:44px; text-decoration:none; display:inline-flex; align-items:center; } .btn:hover{ background:#eec067; } .btn.q{ background:none; color:var(--foam); box-shadow:inset 0 0 0 1.5px #44707a; } .btn.q:hover{ background:#1b414c; } .btn[disabled]{ opacity:.5; cursor:default; }
+.say{ min-height:24px; margin:0 0 10px; color:#ffd9a0; }
+dialog{ border:0; border-radius:5px; padding:30px; width:min(470px,calc(100vw - 32px)); background:linear-gradient(170deg,#f8efd8,var(--paper2)); color:var(--ink); box-shadow:0 30px 90px rgba(0,0,0,.6); } dialog::backdrop{ background:rgba(5,14,20,.74); } dialog h3{ font:640 31px/1.1 var(--display); margin:0 0 12px; } dialog p{ margin:0 0 14px; } dialog .act{ margin:20px 0 0; } dialog .btn{ background:var(--wax); color:#fff3e6; } dialog .btn:hover{ background:#bf3d28; } dialog .btn.q{ background:none; color:var(--ink); box-shadow:inset 0 0 0 1.5px #a58b5d; }
+.close{ display:none; }
+@media (max-width:1020px){ .gifts .g{ grid-template-columns:1fr; } }
+@media (max-width:820px){
+  .hero{ height:82vh; min-height:540px; } .hero .ship{ width:min(58vw,300px); right:6%; bottom:39.5%; } .hero .words{ bottom:4%; } h1{ font-size:36px; margin-bottom:10px; } .words p{ font-size:16.5px; }
+  .how{ grid-template-columns:1fr; gap:16px; } .table{ grid-template-columns:1fr; padding:0 14px 60px; } .roll{ padding:22px 14px; } .names{ column-gap:12px; } .names .nm{ font-size:16.5px; } .names svg{ width:23px; height:23px; } .mine{ margin:0 14px 22px; }
+  .gifts{ position:static; } .gifts .g{ grid-template-columns:1fr; }
+  .gifts.picking{ position:fixed; z-index:5; left:0; right:0; bottom:0; top:auto; max-height:72dvh; overflow:auto; overscroll-behavior:contain; background:#0c1f29; border-top:3px solid var(--brass); padding:18px 14px calc(18px + env(safe-area-inset-bottom)); box-shadow:0 -20px 60px rgba(0,0,0,.6); }
+  .picking .close{ display:inline-flex; position:absolute; top:14px; right:14px; } .picking #gh{ padding-right:96px; } .picking .btn{ padding:10px 13px; }
+}
+@media (max-width:370px){ .names{ grid-template-columns:1fr; } }
+@media (prefers-reduced-motion:reduce){ .hero .ship{ animation:none; } html{ scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <svg class="ship" viewBox="0 0 400 380" aria-hidden="true">
+    <defs><linearGradient id="sl" x1="0" x2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset="1" stop-color="#d59a62"/></linearGradient><linearGradient id="hu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d4226"/><stop offset="1" stop-color="#2a170f"/></linearGradient></defs>
+    <g stroke="#2d1a10" stroke-width="5" stroke-linecap="round"><path d="M112 268V74M206 272V26M292 266V92M338 252 396 214"/></g>
+    <g stroke="#3a2416" stroke-width="1.3" fill="none" opacity=".75"><path d="M206 28 112 76M206 28 292 94M292 94 394 215M112 76 58 246M206 28 150 268M206 28 252 268M292 94 326 256M112 76 146 264"/></g>
+    <g fill="url(#sl)"><path d="M160 46q46 13 92 0q9 26 3 54q-50 15-98 0q-6-28 3-54Z"/><path d="M150 112q56 16 112 0q13 34 5 74q-62 18-122 0q-8-38 5-74Z"/><path d="M140 198q66 17 132 0q10 22 5 46q-70 16-142 0q-5-24 5-46Z"/><path d="M80 90q32 10 64 0q7 22 2 46q-34 11-68 0q-5-24 2-46Z"/><path d="M72 148q40 12 80 0q9 32 3 74q-43 13-86 0q-6-40 3-74Z"/><path d="M262 108q30 9 60 0q7 20 2 42q-32 10-64 0q-5-22 2-42Z"/><path d="M256 162q36 11 72 0q8 28 3 62q-39 12-78 0q-5-34 3-62Z"/><path d="M330 236 388 216 304 122Q328 178 330 236Z" opacity=".92"/></g>
+    <g fill="#a8321f"><path d="M206 26q20-13 38 0q-18 3-38 15Z"/><path d="M112 74q15-10 29 0q-14 2-29 11Z"/><path d="M292 92q15-10 29 0q-14 2-29 11Z"/><path d="M206 128v42M187 149h38" stroke="#a8321f" stroke-width="9" fill="none"/></g>
+    <path d="M36 232h54l12 26h210l44-16-26 66q-14 32-52 34H112q-38 0-52-34Z" fill="url(#hu)"/><path d="M42 248h46l10 22h222l26-10" fill="none" stroke="#d9ab4b" stroke-width="4"/>
+    <g fill="#ffcf73"><rect x="46" y="254" width="10" height="13"/><rect x="62" y="254" width="10" height="13"/><rect x="54" y="276" width="10" height="13"/></g><g fill="#150c08"><rect x="122" y="288" width="13" height="11"/><rect x="156" y="288" width="13" height="11"/><rect x="190" y="288" width="13" height="11"/><rect x="224" y="288" width="13" height="11"/><rect x="258" y="288" width="13" height="11"/></g>
+  </svg>
+  <a class="back" href="../">&larr; Back to Marchland</a>
+  <div class="words"><h1>Who will carry you across?</h1><p>A new land lies over the ocean. We set sail on January 1. Thirty-six captains from history are waiting, and each one gives you an advantage. Start your research now.</p></div>
+</header>
+<main>
+  <section class="how" aria-label="How it works">
+    <div><b>Look them up</b><p>The roll gives you only a name. Tap it, press &ldquo;Look them up&rdquo; and find out what that captain really did.</p></div>
+    <div><b>Match them</b><p>There are twelve advantages, and three captains carry each one. What they did in history is your only clue. Write down your guesses here.</p></div>
+    <div><b>Have a few favourites</b><p>Nobody can choose yet. When choosing opens, each captain goes to one player only, so have a second and a third in mind.</p></div>
+  </section>
+  <section class="mine" id="mine" hidden></section>
+  <div class="table">
+    <section class="roll"><h2>The captains</h2><p id="left">Tap a name to begin.</p><ul class="names" id="names"></ul></section>
+    <section class="gifts" id="gifts" aria-live="polite"><h2 id="gh">The advantages</h2><p id="gp">Tap a captain, then the advantage you think is theirs.</p>
+      <div class="act" id="act" hidden><button class="btn" id="claim">Sail with this captain</button><a class="btn q" id="look" target="_blank" rel="noopener">Look them up</a><button class="btn q close" id="shut">Close</button></div>
+      <p class="say" id="say" role="status" hidden></p><div class="g" id="g"></div></section>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+/* ═══ the captains' quay ═══════════════════════════════════════════════════
+   Which captain carries which advantage is deliberately NOT in this file, in the repository or in the database:
+   this code is public and players would read it. The key is kept by the steward and added when the ships sail.
+   So this page never says whether a match is right.
+   Until OPEN is true this is a research list only: nothing is read from the database or written to it, and nobody can choose.
+   The roll is stored at /marchland/voyage_2027/crew = { captain: {pid, n: name, t, g: the advantage they believe in} }.
+   It is outside the board, so the reset leaves it alone, and it is written only with an ETag condition: if two players
+   claim at the same moment, the second write is refused and that player is told. */
+(function(){
+"use strict";
+var OPEN=!!window.VOYAGE_DEMO;                         // choosing a captain is closed for now
+var DB=window.VOYAGE_DEMO?'':'https://marchland-352fc-default-rtdb.firebaseio.com', GAME='OCT26', ROLL='voyage_2027';
+try{ var m=/[?&]game=(test[A-Za-z0-9_-]{0,20})/i.exec(location.search); if(m){ GAME=m[1]; ROLL='voyage_'+m[1]; } }catch(e){}
+var CAPTAINS=['Ahmad ibn Majid','Roald Amundsen','William Adams','Hayreddin Barbarossa','Blackbeard','William Bligh','Hendrik Brouwer','Pedro Álvares Cabral','Samuel de Champlain','Christopher Columbus','James Cook','Josiah Creesy','Bartolomeu Dias','Francis Drake','Juan Sebastián Elcano','Leif Erikson','Henry Every','Matthew Flinders','Vasco da Gama','Richard Hawkins','Piet Hein','John Paul Jones','James Lancaster','Ferdinand Magellan','Jacob van Neck','Horatio Nelson','Arthur Phillip','Piri Reis','Arthur Rostron','Ernest Shackleton','Abel Tasman','Tupaia','Andrés de Urdaneta','Yi Sun-sin','Zheng He','Zheng Yi Sao'];
+var GIFTS=[
+ ['clean','Clean ship','Your crew never falls sick at sea.','<path d="M12 21c-5 0-8-3.4-8-7.4C4 9 8 6 12 6s8 3 8 7.6c0 4-3 7.4-8 7.4Z"/><path d="M12 6c0-2 1.5-4 4-4M12 10v7M8.5 13.500h7"/>'],
+ ['fleet','Great fleet','You sail with one extra ship, free. Sea monsters do not count it.','<path d="M3 17h8l-1.5 3h-5ZM13 17h8l-1.5 3h-5ZM8 9h8l-1.5 3h-5ZM7 16v-3l3 3M17 16v-3l3 3M12 8V3l4 5"/>'],
+ ['passage','Hidden passage','Once on the voyage, you slip through a short cut and save a day.','<path d="M3 4c5 1 6 4 5 8s1 7 4 8M21 4c-5 1-6 3-6 6s2 5 6 6"/><path d="M12 3v6m-2-2 2 2 2-2"/>'],
+ ['plunder','Plunder','The first sea monster you beat leaves you a chest of goods.','<path d="M3 11h18v9H3ZM3 11c0-4 2-6 5-6h8c3 0 5 2 5 6M10.5 10h3v5h-3Z"/>'],
+ ['few','Few against many','The smaller your fleet, the better it fights.','<path d="m4 4 11 11M20 4 9 15M13 17l4-4M7 13l4 4M5 19l3-3M19 19l-3-3"/>'],
+ ['rescue','No one left behind','If a ship of yours goes down, everyone aboard is saved.','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.6 5.6 3.6 3.600M18.4 5.600l-3.6 3.600M5.6 18.400l3.6-3.600M18.4 18.400l-3.6-3.6"/>'],
+ ['wind','Fair winds','Your ships sail a little faster the whole way.','<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2"/>'],
+ ['sight','Far sight','You see further through the ocean fog than anyone else.','<path d="m3 14 12-6 2 4-12 6ZM15 8l4-2 2.5 5L17 12M9 16l-2 5M11 15l3 6"/>'],
+ ['friends','Friends ashore','Your first trades in the new land cost nothing to send.','<path d="m3 8 4-2 5 2 5-2 4 2v7l-3 1-5 4-6-4-4-1ZM12 8l-3 4c1 1.5 3 1 4 0l5 4"/>'],
+ ['hold','Full hold','You land with extra cargo: the same amount for a small realm as for a great one.','<path d="M6 4h12c2 5 2 11 0 16H6C4 15 4 9 6 4ZM5 9h14M5 15h14"/>'],
+ ['dread','Dreaded name','The first sea monster to find you turns and flees.','<path d="M12 3c-5 0-8 3-8 7 0 3 1 4 3 5v3h10v-3c2-1 3-2 3-5 0-4-3-7-8-7ZM10 18v3M14 18v3"/><circle cx="9" cy="11" r="1.5"/><circle cx="15" cy="11" r="1.5"/>'],
+ ['charts','Master charts','The monsters&rsquo; waters are marked on your map before you sail.','<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2ZM9 4v14M15 6v14"/>']];
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s==null?'':s).replace(/[<>&"]/g,function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]; }); }
+function slug(n){ return n.normalize('NFD').replace(/[^A-Za-z ]/g,'').trim().toLowerCase().replace(/ +/g,'-'); }
+function icon(id){ var g=GIFTS.filter(function(x){ return x[0]===id; })[0]; return g?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+g[3]+'</svg>':''; }
+function giftName(id){ var g=GIFTS.filter(function(x){ return x[0]===id; })[0]; return g?g[1]:''; }
+function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){} return null; }
+/* the same name and PIN sums as the game */
+function pidFor(name){ var s=(name||'').toLowerCase().trim(), h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return 'p'+(h>>>0).toString(36); }
+function pinHash(pid,pin){ var s=pid+'|'+pin+'|marchland', h=2166136261, g=5381; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); g=Math.imul(g,33)^s.charCodeAt(i); } return 'k'+(h>>>0).toString(36)+(g>>>0).toString(36); }
+var LOG='marchland.voyage.'+ROLL, log={}, crew={}, sel=null, me=null, busy=false;
+try{ log=JSON.parse(store(LOG)||'{}')||{}; }catch(e){}
+var demoCrew=window.VOYAGE_DEMO||{};
+function url(p){ return DB+'/marchland/'+p+'.json'; }
+function readRoll(){                                     // -> {v, tag}
+  if(!DB) return Promise.resolve({v:demoCrew,tag:''});
+  return fetch(url(ROLL+'/crew'),{cache:'no-store',headers:{'X-Firebase-ETag':'true'}}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); var t=r.headers.get('ETag'); return r.json().then(function(v){ return {v:v||{},tag:t}; }); });
+}
+function writeRoll(v,tag){                               // -> true, or false if someone else wrote first
+  if(!DB){ demoCrew=v; return Promise.resolve(true); }
+  return fetch(url(ROLL+'/crew'),{method:'PUT',body:JSON.stringify(v),headers:{'Content-Type':'application/json','if-match':tag}}).then(function(r){ if(r.status===412) return false; if(!r.ok) throw new Error('HTTP '+r.status); return true; });
+}
+function mineOf(c){ if(!me) return null; for(var k in c) if(c[k]&&c[k].pid===me.pid) return k; return null; }
+function whoAmI(){
+  if(!DB){ me={pid:'you',name:'You'}; return Promise.resolve(); }
+  var n=store('marchland.name'), p=store('marchland.pin'); if(!n||!p) return Promise.resolve();
+  var pid=pidFor(n), at='marchland/'+GAME+'/players/'+pid;
+  return Promise.all(['name','pin'].map(function(f){ return fetch(DB+'/'+at+'/'+f+'.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }); }))
+    .then(function(a){ if(a[0] && a[1]===pinHash(pid,p)) me={pid:pid,name:a[0]}; });
+}
+function count(id){ var n=0; for(var k in log) if(log[k]===id) n++; return n; }
+function say(t){ var s=$('say'); s.hidden=!t; s.textContent=t||''; }
+function draw(){
+  var mk=mineOf(crew), free=0;
+  $('names').innerHTML=CAPTAINS.map(function(n){
+    var k=slug(n), c=crew[k], mine=k===mk; if(!c) free++;
+    return '<li><button type="button" data-k="'+k+'" class="'+(k===sel?'on ':'')+(c?'taken ':'')+(mine?'me':'')+'" aria-pressed="'+(k===sel)+'"><span><span class="nm">'+n+'</span>'+(c?'<small>'+(mine?'Your captain':'Sails with '+esc(c.n))+'</small>':log[k]?'<small>'+giftName(log[k])+'?</small>':'')+'</span>'+icon(log[k])+'</button></li>'; }).join('');
+  var done=Object.keys(log).length; $('left').textContent=OPEN?free+' of '+CAPTAINS.length+' still free. Tap a name to begin.':done?'You have a guess for '+done+' of '+CAPTAINS.length+'.':'Tap a name to begin.';
+  var name=sel&&CAPTAINS.filter(function(n){ return slug(n)===sel; })[0];
+  $('gifts').classList.toggle('picking',!!sel);
+  $('gh').textContent=name||'The advantages';
+  $('gp').textContent=name?'Which advantage is theirs? Your guesses are saved on this device.':'Tap a captain, then the advantage you think is theirs.';
+  $('act').hidden=!sel;
+  if(sel){ $('claim').hidden=!OPEN||!!mk||!!crew[sel]; $('look').href='https://www.google.com/search?q='+encodeURIComponent(name+' '+(/Tupaia|Creesy|Hawkins|Adams|Phillip|Every/.test(name)?'navigator captain history':'captain history')); }
+  $('g').innerHTML=GIFTS.map(function(g){ var n=count(g[0]), d=''; for(var i=0;i<3;i++) d+='<em class="'+(i<n?'f':'')+'"></em>';
+    return '<button type="button" class="gift" data-g="'+g[0]+'" aria-pressed="'+(!!sel&&log[sel]===g[0])+'"'+(sel?'':' tabindex="-1"')+'>'+icon(g[0])+'<b>'+g[1]+'</b><span>'+g[2]+'</span><i>'+d+' '+n+' of 3 guessed</i></button>'; }).join('');
+  var M=$('mine'); M.hidden=!mk;
+  if(mk){ var mn=CAPTAINS.filter(function(n){ return slug(n)===mk; })[0]; M.innerHTML='<b>'+mn+' sails with you.</b>'+(crew[mk].g?'You wrote down &ldquo;'+giftName(crew[mk].g)+'&rdquo;. ':'')+'You will find out if you were right when the ships leave.'; }
+}
+$('names').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; sel=sel===b.dataset.k?null:b.dataset.k; say(''); draw(); if(sel){ var f=$('names').querySelector('[data-k="'+sel+'"]'); f.focus({preventScroll:true}); if(innerWidth<=820){ $('gifts').scrollTop=0; f.scrollIntoView({block:'start',behavior:'smooth'}); } } });
+$('g').addEventListener('click',function(e){ var b=e.target.closest('.gift'); if(!b||!sel) return; var g=b.dataset.g;
+  if(log[sel]===g) delete log[sel];
+  else if(count(g)>=3){ say('You have already matched three captains to '+giftName(g)+'. One of them must go first.'); return; }
+  else log[sel]=g;
+  say(''); store(LOG,JSON.stringify(log)); draw(); var f=$('g').querySelector('[data-g="'+g+'"]'); if(f) f.focus({preventScroll:true}); });
+$('shut').onclick=function(){ sel=null; say(''); draw(); };
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&sel&&!$('dlg').open){ sel=null; say(''); draw(); } });
+$('claim').onclick=function(){ if(!OPEN) return;
+  var k=sel, name=CAPTAINS.filter(function(n){ return slug(n)===k; })[0], D=$('dlg');
+  if(!me){ D.innerHTML='<h3>Sign in first</h3><p>Open Marchland on this device and enter your name and PIN. Then come back here to choose.</p><div class="act"><a class="btn" href="../">Go to Marchland</a><button class="btn q" value="x">Not now</button></div>'; D.showModal(); D.querySelector('[value=x]').onclick=function(){ D.close(); }; return; }
+  if(!log[k]){ say('First tap the advantage you think '+name+' carries.'); return; }
+  D.innerHTML='<h3>Sail with '+name+'?</h3><p>You believe their advantage is <b>'+giftName(log[k])+'</b>. If you are wrong, you still get the one they really carry.</p><p>This is final. You cannot change captain, and nobody else can have this one.</p><div class="act"><button class="btn" id="yes">Yes, set sail</button><button class="btn q" id="no">Keep looking</button></div>';
+  D.showModal(); $('no').onclick=function(){ D.close(); };
+  $('yes').onclick=function(){ if(busy) return; busy=true; this.disabled=true; claim(k,name,4).then(function(t){ busy=false; D.close(); if(t) say(t); else { sel=null; say(''); } draw(); if(!t) $('mine').scrollIntoView({block:'center',behavior:'smooth'}); }); };
+};
+function claim(k,name,tries){                            // -> '' when done, or what went wrong
+  return readRoll().then(function(r){
+    crew=r.v; var had=mineOf(crew);
+    if(had) return 'You already have a captain.';
+    if(crew[k]) return name+' has just been taken by '+crew[k].n+'. Choose another.';
+    var next=Object.assign({},crew); next[k]={pid:me.pid,n:me.name,t:Date.now(),g:log[k]};
+    return writeRoll(next,r.tag).then(function(ok){ if(ok){ crew=next; return ''; } return tries>1?claim(k,name,tries-1):'The quay is crowded. Try again in a moment.'; });
+  }).catch(function(){ return 'Could not reach the harbour, so nothing was chosen. Check your connection and try again.'; });
+}
+function refresh(){ if(busy||document.hidden) return; readRoll().then(function(r){ if(busy) return; if(JSON.stringify(r.v)!==JSON.stringify(crew)){ crew=r.v; draw(); } }).catch(function(){}); }
+draw(); if(OPEN) whoAmI().catch(function(){}).then(function(){ return readRoll(); }).then(function(r){ crew=r.v; draw(); }).catch(function(){ $('left').textContent='Could not reach the harbour. Reload to see who is taken.'; });
+if(OPEN){ setInterval(refresh,20000); document.addEventListener('visibilitychange',refresh); }
+
+/* ── the sea at first light ── */
+(function(){
+  var c=$('sea'), gl=c.getContext('webgl',{alpha:false,antialias:false}); if(!gl) return;
+  var F='precision highp float; uniform vec2 R; uniform float T; float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float n(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); } float b(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*n(p); p=mat2(.8,.6,-.6,.8)*p*2.03+3.1; a*=.5; } return s; }'
+  +'vec3 sky(vec2 u){ float y=clamp(u.y,0.,1.); vec3 c=mix(vec3(1.,.74,.44),vec3(.86,.50,.42),smoothstep(0.,.18,y)); c=mix(c,vec3(.33,.36,.50),smoothstep(.12,.42,y)); c=mix(c,vec3(.09,.17,.28),smoothstep(.35,.85,y)); return c; }'
+  +'void main(){ vec2 u=gl_FragCoord.xy/R; float asp=R.x/R.y, hz=.43; vec2 s=vec2((u.x-.63)*asp,u.y-hz-.055); float d=length(s); vec3 c;'
+  +'if(u.y>hz){ vec2 v=vec2(u.x*asp,u.y-hz); c=sky(vec2(0.,v.y/.57)); c+=vec3(1.,.62,.28)*.55*exp(-d*5.5); c=mix(c,vec3(1.,.95,.78),smoothstep(.052,.047,d)); float cl=b(vec2(v.x*1.5+T*.010,v.y*7.-T*.003)+3.); float k=smoothstep(.50,.78,cl)*smoothstep(.0,.10,v.y); c=mix(c,mix(vec3(1.,.66,.42),vec3(.36,.32,.44),smoothstep(.0,.40,v.y)+.2),k*.72); float st=step(.9975,fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.9898,78.233)))*43758.5453))*smoothstep(.34,.55,v.y)*(.5+.5*sin(T*2.+gl_FragCoord.x)); c+=st*.7*(1.-k);'
+  +'float l=.030*b(vec2(v.x*2.2+9.,1.))*smoothstep(.0,.35,v.x-.0)*smoothstep(1.02,.62,u.x)+.055*pow(b(vec2(v.x*3.1+2.,4.)),1.4)*smoothstep(.02,.22,u.x)*smoothstep(.52,.22,u.x); c=mix(c,mix(vec3(.45,.33,.38),c,.10),smoothstep(l+.002,l,v.y)); }'
+  +'else { float z=.10/(hz-u.y+.012); vec2 w=vec2((u.x-.5)*asp*z*4.,z*6.); float a=b(w*vec2(.8,1.5)+vec2(T*.10,T*.38)), e=b(w*vec2(2.1,3.7)+vec2(-T*.16,T*.55)); float t=(a-.5)*.9+(e-.5)*.6; float dep=smoothstep(0.,hz,hz-u.y); vec3 rf=sky(vec2(0.,.10+.35*dep+t*.30)); c=mix(rf*.78,vec3(.05,.17,.22),.30+.58*dep); c+=vec3(.05,.15,.15)*smoothstep(.05,.40,t)*(1.-dep*.4); float gx=(u.x-.63)*asp/(.040+.34*dep); float gl=exp(-gx*gx)*smoothstep(.02+.10*dep,.20,t); c+=vec3(1.,.72,.40)*gl*(1.05-.55*dep); c=mix(c,vec3(.98,.80,.62),.40*exp(-(hz-u.y)*34.)); c=mix(c,vec3(.93,.95,.92),.30*smoothstep(.27,.36,t)*dep); c=mix(c,vec3(.043,.102,.141),smoothstep(.13,.0,u.y)); }'
+  +'gl_FragColor=vec4(c,1.); }';
+  function sh(t,s){ var x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
+  try{ var P=gl.createProgram(); gl.attachShader(P,sh(gl.VERTEX_SHADER,'attribute vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }')); gl.attachShader(P,sh(gl.FRAGMENT_SHADER,F)); gl.linkProgram(P); gl.useProgram(P); }catch(e){ console.warn(e.message); c.remove(); return; }
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(P,0,'a'); gl.linkProgram(P); gl.useProgram(P); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  var uR=gl.getUniformLocation(P,'R'), uT=gl.getUniformLocation(P,'T'), still=matchMedia('(prefers-reduced-motion:reduce)').matches, seen=true, last=0, raf=0;
+  function size(){ var k=Math.min(devicePixelRatio||1,1.5); c.width=Math.max(1,c.clientWidth*k|0); c.height=Math.max(1,c.clientHeight*k|0); gl.viewport(0,0,c.width,c.height); }
+  function paint(t){ gl.uniform2f(uR,c.width,c.height); gl.uniform1f(uT,t); gl.drawArrays(gl.TRIANGLES,0,3); }
+  function loop(ts){ raf=0; if(!seen||document.hidden) return; if(ts-last>40){ last=ts; paint(20+ts/1000); } raf=requestAnimationFrame(loop); }
+  function go(){ if(still){ paint(20); return; } if(!raf) raf=requestAnimationFrame(loop); }
+  size(); paint(20); addEventListener('resize',function(){ size(); paint(20+last/1000); }); document.addEventListener('visibilitychange',go);
+  if('IntersectionObserver' in window) new IntersectionObserver(function(es){ seen=es[0].isIntersecting; go(); }).observe(c); go();
+})();
+})();
+</script>
+</body>
+</html>

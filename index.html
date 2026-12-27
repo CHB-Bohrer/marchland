@@ -914,6 +914,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
           <button id="frostbtn" class="hide" aria-pressed="true" aria-label="Frost on or off" title="Frost on/off">&#10052;</button>
           <button id="xmasbtn" class="hide" aria-pressed="true" aria-label="Christmas decorations on or off" title="Christmas on/off">&#127876;</button><!-- CHRISTMAS LAYER -->
           <button id="sagabtn" aria-label="Watch the Marchland Saga cartoons" title="Watch the Marchland Saga cartoons">&#127916;</button>
+          <button id="captbtn" aria-label="The captains’ roll: research your captain" title="The captains’ roll: research your captain">&#9973;</button>
           <button id="harvestbtn" class="hide" aria-label="Harvest decorations" title="Harvest on/off">&#127810;</button><!-- HARVEST LAYER -->
           <button id="guidebtn" aria-label="How to play: the guides" title="How to play: the guides">&#128214;</button>
           <button id="helpme" class="helpme" aria-label="What should I do now?" title="What should I do now?">?</button>
@@ -10678,6 +10679,7 @@ function drawSickView(){
   sp.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); b.click(); } });
 })();
 document.getElementById('chronbtn').addEventListener('click',function(){ if(G&&me()) chronOpen(Date.now()-864e5,null,'The last day'); });
+document.getElementById('captbtn').addEventListener('click',function(){ location.href='voyage/'; });   // the captains' roll
 document.getElementById('sagabtn').addEventListener('click',function(){      // the Saga cartoons, to watch again any time
   var L='display:block;text-align:center;text-decoration:none;margin:8px 0';
   scrollDialog({eyebrow:'Sound on', title:'The Marchland Saga', cancel:null,
@@ -13885,6 +13887,11 @@ function chronPic(){                                    // the map with its colu
   return g+'</svg>';
 }
 var NOTES=[
+  {id:'voyage-captains', eyebrow:'We set sail on January 1', title:'&#9973; Start researching your captain', forNew:true,
+   html:'<p>Across the ocean lies a new land, and every realm will sail for it. You will need a captain.</p>'
+     +'<p><b>Thirty-six captains from history</b> are on the roll, and each one gives an advantage. You can see the names and you can see the advantages, but not which goes with which. <b>Look up what they did</b> and work it out.</p>'
+     +'<p><b>Nobody can choose yet.</b> When choosing opens, each captain goes to one player only, so have a few favourites ready. The roll is under the &#9973; button with the map tools, any time you want it.</p>'
+     +'<p><a href="voyage/"><b>Open the captains&rsquo; roll</b></a></p>', go:'To the books!'},
   {id:'dec27-half', eyebrow:'Word from the gods', title:'&#127761; Half harvests around Sir Charlton', when:function(){ return !!dark() && !dark().done && Date.now()<DARK_END; },
    html:'<p>The dark age does not stop at Sir Charlton&rsquo;s border. It spoils the fields around him too.</p>'
      +'<p><b>Half harvests.</b> <b>Sir Charlton&rsquo;s own land</b>, and every square within <b>'+CHARL_R+' squares</b> of it, now gives only <b>half</b> its grain, timber, stone and iron. It does not matter who owns the square.</p>'
@@ -15796,7 +15803,7 @@ function unparkAll(){
   phoneParked=[];
 }
 var MAPCTL_LBL={zin:'Zoom in',zout:'Zoom out',home:'My keep',nextband:'Next band',rival:'Find player',calm:'Animations',namesbtn:'Players',dipbtn:'Diplomacy',
-  ledgerbtn:'War ledger',supplybtn:'Supply',sickbtn:'Plague',chronbtn:'Chronicle',frostbtn:'Frost',xmasbtn:'Christmas',sagabtn:'Saga films',harvestbtn:'Harvest',guidebtn:'How to play',helpme:'What now?'};
+  ledgerbtn:'War ledger',supplybtn:'Supply',sickbtn:'Plague',chronbtn:'Chronicle',frostbtn:'Frost',xmasbtn:'Christmas',sagabtn:'Saga films',captbtn:'Captains',harvestbtn:'Harvest',guidebtn:'How to play',helpme:'What now?'};
 function phoneMeasure(){
   var de=document.documentElement, on=!!(phoneShell&&phoneMapOn), top=on?phoneShell.hud.offsetHeight:0, dk=on?phoneShell.dock.offsetHeight:0;
   if(de.style.getPropertyValue('--phud')!==top+'px') de.style.setProperty('--phud',top+'px');
