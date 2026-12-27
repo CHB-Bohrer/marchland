@@ -1044,8 +1044,8 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 <div id="sagenote" class="rulesnote hide" role="dialog" aria-modal="true" aria-labelledby="sagenote-h">
   <div class="rulesnote-card">
     <p class="rulesnote-eyebrow">A new Saga film &middot; sound on</p>
-    <h2 id="sagenote-h">The Fall of the Charlton Empire</h2>
-    <p>The greatest empire in Marchland has fallen. See the last day of <b>Sir Charlton</b>, and what <b>Elisa</b> was hiding.</p>
+    <h2 id="sagenote-h">Voyage to the New Land</h2>
+    <p>We set sail on <b>January 1</b>. See the plan for the ships, and start researching the <b>captains</b> today.</p>
     <button type="button" class="rulesnote-go" id="sagenote-watch">Watch it</button>
     <button type="button" class="rulesnote-go rulesnote-alt" id="sagenote-go">Not now</button>
   </div>
@@ -10682,7 +10682,8 @@ document.getElementById('sagabtn').addEventListener('click',function(){      // 
   var L='display:block;text-align:center;text-decoration:none;margin:8px 0';
   scrollDialog({eyebrow:'Sound on', title:'The Marchland Saga', cancel:null,
     html:'<p>Watch the chronicles of the realm again.</p>'
-      +'<a class="sc-btn primary" style="'+L+'" href="saga/fall/" target="_blank" rel="noopener">&#9654; The Fall of the Charlton Empire <span style="opacity:.7">(new)</span></a>'
+      +'<a class="sc-btn primary" style="'+L+'" href="saga/voyage/" target="_blank" rel="noopener">&#9654; Voyage to the New Land <span style="opacity:.7">(new)</span></a>'
+      +'<a class="sc-btn" style="'+L+'" href="saga/fall/" target="_blank" rel="noopener">&#9654; The Fall of the Charlton Empire</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/pudding/" target="_blank" rel="noopener">&#9654; Pudding vs. Santa</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/heist/" target="_blank" rel="noopener">&#9654; The Great Yule Heist</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/christmas/" target="_blank" rel="noopener">&#9654; A Very Handsome Christmas</a>'
@@ -14236,7 +14237,7 @@ function showAimTutor(){
   return true;
 }
 /* The Marchland Saga cartoon: announced once per player, after the rules notice (if they still owe one). */
-var SAGA_ID='saga9', SAGA_FROM=0;   // The Fall of the Charlton Empire pops up for every player once, right away
+var SAGA_ID='saga10', SAGA_FROM=0;   // Voyage to the New Land pops up for every player once, right away
 function sagaSeen(){
   var pl=me();
   if(pl && pl.notes && pl.notes[SAGA_ID]) return true;
@@ -14263,7 +14264,7 @@ function showSaga(){
   document.addEventListener('keydown',sagaKey,true);
   document.getElementById('sagenote-go').onclick=closeSaga;
   var w=document.getElementById('sagenote-watch');
-  w.onclick=function(){ try{ window.open('saga/fall/','_blank','noopener'); }catch(e){} closeSaga(); };
+  w.onclick=function(){ try{ window.open('saga/voyage/','_blank','noopener'); }catch(e){} closeSaga(); };
   try{ w.focus(); }catch(e){}
   return true;
 }
