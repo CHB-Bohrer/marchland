@@ -7198,21 +7198,26 @@ function castlePct(c){ return Math.max(0,Math.min(100,Math.round((1-(c.cb-Date.n
 function sitesLine(){
   var ps=pendingCastles(ME); if(!ps.length) return '';
   return ' '+ps.map(function(p){ var c=G.cells[key(p[0],p[1])], left=c.cb-Date.now();
-    return '<b>A castle of yours is going up</b> &mdash; '+castlePct(c)+'% built, '+(left>0?'standing in <b>'+hoursLeft(c.cb)+'</b>':'ready as soon as you have the materials and a soldier')+' (the faint keep with a bar under it).'; }).join(' ');
+    return '<b>A castle of yours is going up</b> &mdash; '+castlePct(c)+'% built, '+(left>0?'standing in <b>'+hoursLeft(c.cb)+'</b>':siteWaits())+' (the faint keep with a bar under it).'; }).join(' ');
 }
 /* What tapping a castle site says: how far along it is, and what it still needs. */
 function castleStatus(q,r){
   var c=cellOf(q,r); if(!c||!c.cb) return;
-  var left=c.cb-Date.now(), cost=siteCost(ME), pl=me(), miss=[];
+  var left=c.cb-Date.now(), cost=siteCost(ME), miss=siteLack();
   var held=castleSurrounded(q,r,ME);
-  for(var g in cost){ if((pl.res[g]||0)<cost[g]) miss.push((cost[g]-Math.floor(pl.res[g]||0))+' more '+g); }
-  if(fieldOf(ME)<SPEC[CASTLE].gar[1]) miss.push('a soldier (muster one at a castle)');
   var h='<b>Castle going up &mdash; '+castlePct(c)+'% built.</b> '+(left>0?'It stands in <b>'+hoursLeft(c.cb)+'</b>.':'The day is up and it is only waiting on you.');
   h+=' '+(held?'All six squares around it are still yours.':'<span class="bad">A square around it is no longer yours, so the building will stop.</span>');
-  h+=' When it finishes you pay '+costLine(cost)+' and one soldier from your nearest band walks in to garrison it.';
-  h+=miss.length?' <span class="bad">You are still short of '+miss.join(', ')+'</span> &mdash; the keep will wait until you have them.':' You have everything it needs.';
+  h+=' <b>Nothing has been paid for it yet.</b> When it finishes you pay '+costLine(cost)+' and one soldier from your nearest band walks in to garrison it.';
+  h+=miss.length?' <span class="bad">You still need '+andList(miss)+'.</span> The materials are not set aside, so anything you muster, build or send away comes out of the same store. The keep waits, and rises by itself once you have it all.':' You have everything it needs.';
   say(h);
 }
+function siteLack(){                                  // what my finished-but-waiting site still lacks: ['143 more iron', ...]
+  var cost=siteCost(ME), pl=me(), miss=[];
+  for(var g in cost){ var have=Math.floor(pl.res[g]||0); if(have<cost[g]) miss.push((cost[g]-have)+' more '+g); }
+  if(fieldOf(ME)<SPEC[CASTLE].gar[1]) miss.push('a soldier');
+  return miss;
+}
+function siteWaits(){ var m=siteLack(); return m.length?'needs '+andList(m)+' &middot; nothing paid yet':'has all it needs &middot; rising now'; }
 /* What a site already going up costs to finish: the price quoted when it was begun. castleCost counts keeps still going up,
    so asked about a site that is itself going up it counted that site too and charged a whole tier more than was quoted
    (two sites at once: both waited forever for materials, 25 Nov 2026). */
@@ -7244,7 +7249,7 @@ function build0(q,r,kind){
   if(kind===CASTLE && myCastleCells(ME).length){          // a day to raise it; nothing is paid or lost until it stands
     c.cb=Date.now()+CASTLE_BUILD_MS; c.cbo=ME;
     writeCell(q,r,c); render(); pushCell(q,r);
-    return say('<b>Castle begun.</b> It will stand in <b>'+hoursLeft(c.cb)+'</b>, and the '+costLine(cost)+' is paid only when it is finished. If any of the six squares around it falls out of your hands before then, the building stops.');
+    return say('<b>Castle begun.</b> It will stand in <b>'+hoursLeft(c.cb)+'</b>, and the '+costLine(cost)+' is paid only when it is finished, so <b>keep that much in store</b>: it is not set aside for you. If any of the six squares around it falls out of your hands before then, the building stops.');
   }
   for(var k2 in cost) pl.res[k2]-=cost[k2];
   var from=fromFor(q,r,ME), pw=c.w||0;
@@ -7681,7 +7686,7 @@ function cellTitle(c){
   if(c.k===CASTLE) what=isRuin(c)?'fallen castle':'castle'+(c.l>1?' (level '+ROMAN[c.l]+')':'');
   else if(c.k===TOWER) what='tower'+(c.l>1?' (level '+ROMAN[c.l]+')':'')+' &middot; health '+towerH(c)+' of '+towerMax(c.l)+(towerRaising(c)?' &middot; being raised, ready in '+hoursLeft(c.tu):'');
   else if(wet) what=c.o?(building(c)?'bridge (being built)':'bridge'):'river';
-  else if(c.cb&&c.o) what='ground &middot; castle going up, '+(c.cb>Date.now()?'ready in '+hoursLeft(c.cb):'waiting on materials or a soldier');
+  else if(c.cb&&c.o) what='ground &middot; castle going up, '+(c.cb>Date.now()?'ready in '+hoursLeft(c.cb):(c.o===ME?siteWaits():'waiting on materials or a soldier'));
   else if(isChurch(c)) what='church'+(c.ch.f>Date.now()?' (being raised, ready in '+hoursLeft(c.ch.f)+')':'')+' &middot; on '+(c.t===PLAIN?'plain ground':TERRAIN_NAME[c.t]);
   else what=c.o?'ground ('+TERRAIN_NAME[c.t]+')':'Unclaimed '+TERRAIN_NAME[c.t];
   var t=who+what, sub=[];
@@ -7755,13 +7760,13 @@ function cellActions(q,r){
       A('Build a wall'+((c.w||0)&&(c.w||0)<3?' (course '+((c.w||0)+1)+')':''),WALL_COST+' stone',function(){ wall(q,r); },(c.w||0)>=3?'Already walled to level III':lackText({stone:WALL_COST}));
       if(!wet){ var bun0=beautyOf(c); A(bun0>=BEAUTY.length?'Beauty: Royal gardens (tier '+BEAUTY.length+')':'Beautify: '+BEAUTY[bun0].n+' (tier '+(bun0+1)+' of '+BEAUTY.length+')',bun0>=BEAUTY.length?'the finest square there is':BEAUTY[bun0].c+' timber &middot; +1% yield here &middot; lost if the square is taken or burned',function(){ beautify(q,r); },beautyWhy(c)); }
       if(!c.k && c.cb){
-        A('Castle going up',(c.cb>Date.now()?'ready in '+hoursLeft(c.cb)+' &middot; '+castlePct(c)+'%':'built &middot; waiting on materials or a soldier'),function(){ castleStatus(q,r); });
+        A('Castle going up',(c.cb>Date.now()?'ready in '+hoursLeft(c.cb)+' &middot; '+castlePct(c)+'%':siteWaits()),function(){ castleStatus(q,r); });
       } else if(!c.k && !isChurch(c)){
         var tc=SPEC[TOWER].cost;
         A('Raise a tower',costLine(tc)+' &middot; eats 1 grain a tick'+(Date.now()>=TOWER_RULE_T?' &middot; 12 h to raise':''),function(){ build(q,r,TOWER); },lackText(tc));
         var cc=castleCost(ME), tooClose=myCastleCells(ME).concat(pendingCastles(ME)).some(function(pt){ return hexDist(q,r,pt[0],pt[1])<CASTLE_SPACING; });
         var cwhy=isFarmCell(c,wrapQ(q),wrapR(r))?'Can&rsquo;t stand on a grain square':(!castleFed(q,r,ME)?'Needs unbroken ground of yours to a farm':(!castleSurrounded(q,r,ME)?'Needs all six squares around it to be yours':(tooClose?'Too close to another keep':(lackText(cc)||(mine<SPEC[CASTLE].gar[1]?'Needs a soldier to man it':'')))));
-        A('Found a castle',costLine(cc),function(){ build(q,r,CASTLE); },cwhy);
+        A('Found a castle',costLine(cc)+(myCastleCells(ME).length?' &middot; paid in a day, when it stands':''),function(){ build(q,r,CASTLE); },cwhy);
       }
       if((c.w||0)>0) A('Tear down a wall course',refundLine(demolishRefund(c,'wall',q,r)),function(){ tearDown(q,r,'wall'); });
       if(c.k!==CASTLE && !c.rd) A('Build a road',ROAD_MARCH+' march &middot; '+costLine(ROAD_COST)+' &middot; 24 h',function(){ buildRoad(q,r); },!touchesLive(q,r,ME)?'Must touch your ground':(marches(ROAD_MARCH)||lackText(ROAD_COST)));
