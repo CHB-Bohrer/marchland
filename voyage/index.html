@@ -75,7 +75,7 @@ dialog{ border:0; border-radius:5px; padding:30px; width:min(470px,calc(100vw - 
   <section class="how" aria-label="How it works">
     <div><b>Look them up</b><p>The roll gives you only a name. Tap it, press &ldquo;Look them up&rdquo; and find out what that captain really did.</p></div>
     <div><b>Match them</b><p>There are twelve advantages, and three captains carry each one. What they did in history is your only clue. Write down your guesses here.</p></div>
-    <div><b>Have a few favourites</b><p>Nobody can choose yet. When choosing opens, each captain goes to one player only, so have a second and a third in mind.</p></div>
+    <div><b>Have a few favourites</b><p id="fav">Nobody can choose yet. Choosing opens on January 1. Each captain goes to one player only, so have a second and a third in mind.</p></div>
   </section>
   <section class="mine" id="mine" hidden></section>
   <div class="table">
@@ -91,13 +91,14 @@ dialog{ border:0; border-radius:5px; padding:30px; width:min(470px,calc(100vw - 
    Which captain carries which advantage is deliberately NOT in this file, in the repository or in the database:
    this code is public and players would read it. The key is kept by the steward and added when the ships sail.
    So this page never says whether a match is right.
-   Until OPEN is true this is a research list only: nothing is read from the database or written to it, and nobody can choose.
+   Until OPENS this is a research list only: nothing is read from the database or written to it, and nobody can choose.
    The roll is stored at /marchland/voyage_2027/crew = { captain: {pid, n: name, t, g: the advantage they believe in} }.
    It is outside the board, so the reset leaves it alone, and it is written only with an ETag condition: if two players
    claim at the same moment, the second write is refused and that player is told. */
 (function(){
 "use strict";
-var OPEN=!!window.VOYAGE_DEMO;                         // choosing a captain is closed for now
+var OPENS=Date.UTC(2027,0,1,5), OPEN=!!window.VOYAGE_DEMO||Date.now()>=OPENS;      // choosing opens on 1 January 2027, midnight Eastern
+if(!OPEN&&OPENS-Date.now()<864e5) setTimeout(function(){ location.reload(); },OPENS-Date.now()+1500);
 var DB=window.VOYAGE_DEMO?'':'https://marchland-352fc-default-rtdb.firebaseio.com', GAME='OCT26', ROLL='voyage_2027';
 try{ var m=/[?&]game=(test[A-Za-z0-9_-]{0,20})/i.exec(location.search); if(m){ GAME=m[1]; ROLL='voyage_'+m[1]; } }catch(e){}
 var CAPTAINS=['Ahmad ibn Majid','Roald Amundsen','William Adams','Hayreddin Barbarossa','Blackbeard','William Bligh','Hendrik Brouwer','Pedro Álvares Cabral','Samuel de Champlain','Christopher Columbus','James Cook','Josiah Creesy','Bartolomeu Dias','Francis Drake','Juan Sebastián Elcano','Leif Erikson','Henry Every','Matthew Flinders','Vasco da Gama','Richard Hawkins','Piet Hein','John Paul Jones','James Lancaster','Ferdinand Magellan','Jacob van Neck','Horatio Nelson','Arthur Phillip','Piri Reis','Arthur Rostron','Ernest Shackleton','Abel Tasman','Tupaia','Andrés de Urdaneta','Yi Sun-sin','Zheng He','Zheng Yi Sao'];
@@ -159,8 +160,8 @@ function draw(){
   if(sel){ $('claim').hidden=!OPEN||!!mk||!!crew[sel]; $('look').href='https://www.google.com/search?q='+encodeURIComponent(name+' '+(/Tupaia|Creesy|Hawkins|Adams|Phillip|Every/.test(name)?'navigator captain history':'captain history')); }
   $('g').innerHTML=GIFTS.map(function(g){ var n=count(g[0]), d=''; for(var i=0;i<3;i++) d+='<em class="'+(i<n?'f':'')+'"></em>';
     return '<button type="button" class="gift" data-g="'+g[0]+'" aria-pressed="'+(!!sel&&log[sel]===g[0])+'"'+(sel?'':' tabindex="-1"')+'>'+icon(g[0])+'<b>'+g[1]+'</b><span>'+g[2]+'</span><i>'+d+' '+n+' of 3 guessed</i></button>'; }).join('');
-  var M=$('mine'); M.hidden=!mk;
-  if(mk){ var mn=CAPTAINS.filter(function(n){ return slug(n)===mk; })[0]; M.innerHTML='<b>'+mn+' sails with you.</b>'+(crew[mk].g?'You wrote down &ldquo;'+giftName(crew[mk].g)+'&rdquo;. ':'')+'You will find out if you were right when the ships leave.'; }
+  if(OPEN) $('fav').textContent='Choosing is open. Each captain goes to one player only, and your choice is final.'; var M=$('mine'); M.hidden=!mk;
+  if(mk){ var mn=CAPTAINS.filter(function(n){ return slug(n)===mk; })[0]; M.innerHTML='<b>'+mn+' sails with you.</b>'+(crew[mk].g?'You wrote down &ldquo;'+giftName(crew[mk].g)+'&rdquo;. ':'')+'You will find out if you were right once you are at sea.<br><a class="btn" style="margin-top:12px" href="sail.html">Go to the harbour</a>'; }
 }
 $('names').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; sel=sel===b.dataset.k?null:b.dataset.k; say(''); draw(); if(sel){ var f=$('names').querySelector('[data-k="'+sel+'"]'); f.focus({preventScroll:true}); if(innerWidth<=820){ $('gifts').scrollTop=0; f.scrollIntoView({block:'start',behavior:'smooth'}); } } });
 $('g').addEventListener('click',function(e){ var b=e.target.closest('.gift'); if(!b||!sel) return; var g=b.dataset.g;
