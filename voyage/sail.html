@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The voyage · Marchland</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..800&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{ --night:#0b1a24; --paper:#f3e8cd; --ink:#22190f; --ink2:#5f4d33; --wax:#a8321f; --sick:#55701c; --display:"Fraunces","Iowan Old Style",Georgia,serif; --body:"Archivo","Helvetica Neue",Arial,sans-serif; }
+*{ box-sizing:border-box; } html,body{ margin:0; height:100%; background:var(--night); overflow:hidden; font:16px/1.42 var(--body); color:var(--ink); }
+#map{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+.clock{ position:fixed; left:14px; top:14px; background:var(--paper); border-radius:4px; padding:8px 15px 9px; box-shadow:0 10px 30px rgba(4,16,24,.4); } .clock b{ display:block; font:640 21px/1.15 var(--display); } .clock span{ font-size:14px; color:var(--ink2); }
+.fleets{ position:fixed; left:14px; top:88px; width:236px; display:flex; flex-direction:column; gap:7px; }
+.fleets button{ display:block; text-align:left; width:100%; padding:9px 13px; background:rgba(243,232,205,.90); color:var(--ink); border-radius:4px; box-shadow:0 6px 18px rgba(4,16,24,.3); font-weight:500; font-size:14px; line-height:1.35; } .fleets button:hover{ background:var(--paper); } .fleets button.on{ background:var(--paper); box-shadow:0 0 0 3px #ffd67a,0 8px 22px rgba(4,16,24,.4); } .fleets b{ font:640 17px var(--display); display:block; } .ill{ color:var(--sick); font-weight:700; } .bad{ color:var(--wax); font-weight:700; }
+.side{ position:fixed; right:14px; top:14px; display:flex; gap:8px; } .side button,.side a{ background:rgba(11,26,36,.78); color:#fff3da; font-size:15px; } .side button:hover,.side a:hover{ background:#0b1a24; }
+.panel{ position:fixed; left:50%; bottom:16px; transform:translateX(-50%); width:min(720px,calc(100% - 28px)); background:var(--paper); border-radius:5px; padding:13px 18px 15px; box-shadow:0 16px 50px rgba(4,16,24,.5); }
+.panel h1{ font:640 22px/1.15 var(--display); margin:0 0 3px; } .panel p{ margin:0 0 9px; color:#4c3d28; } .log{ margin:0 0 10px; padding:0; list-style:none; font-size:15px; } .log li{ padding:2px 0; }
+.row{ display:flex; flex-wrap:wrap; gap:8px; } button{ font:600 16px var(--body); min-height:44px; padding:8px 15px; border-radius:4px; border:0; cursor:pointer; background:var(--ink); color:#fff3da; } button:hover{ background:#43321f; } button.q{ background:none; color:var(--ink); box-shadow:inset 0 0 0 1.5px #a58b5d; } button.q:hover{ background:#e8d8b2; } button.w{ background:var(--wax); } button.w:hover{ background:#c23e29; } button:disabled{ opacity:.45; cursor:default; } .end{ margin-left:auto; } :focus-visible{ outline:3px solid #2f7f96; outline-offset:2px; }
+dialog{ border:0; border-radius:6px; background:var(--paper); color:var(--ink); width:min(600px,calc(100% - 28px)); max-height:calc(100% - 28px); padding:22px 24px; box-shadow:0 20px 70px rgba(4,16,24,.6); } dialog::backdrop{ background:rgba(6,18,26,.55); } dialog h2{ font:640 27px/1.15 var(--display); margin:0 0 8px; } dialog p{ margin:0 0 12px; } dialog ul{ margin:0 0 14px; padding-left:20px; } dialog li{ margin:5px 0; }
+label{ font-weight:600; } select{ font:500 16px var(--body); width:100%; min-height:46px; padding:8px 10px; margin:5px 0 6px; border:1.5px solid #a58b5d; border-radius:4px; background:#fbf4e0; color:var(--ink); } .tip{ background:#e6d6ad; border-radius:4px; padding:10px 13px; } .chk{ display:flex; gap:10px; align-items:center; min-height:44px; font-weight:500; } .chk input{ width:20px; height:20px; } .num{ display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+@media (max-width:640px){ .clock{ left:10px; top:10px; padding:6px 11px 7px; } .clock b{ font-size:18px; } .clock span{ font-size:13px; } .side{ right:10px; top:10px; gap:6px; } .side button,.side a{ padding:8px 9px; font-size:13px; }
+ .fleets{ left:0; right:0; top:72px; width:auto; flex-direction:row; overflow-x:auto; padding:4px 10px 8px; } .fleets button{ flex:0 0 164px; font-size:13px; padding:7px 11px; } .fleets b{ font-size:15px; }
+ .panel{ bottom:10px; width:calc(100% - 20px); padding:10px 13px 12px; } .panel h1{ font-size:19px; } .panel p,.log{ font-size:14.5px; } .row{ gap:7px; } .panel button{ padding:7px 11px; font-size:15px; } dialog{ padding:17px; } dialog h2{ font-size:23px; } }
+.side a{ display:inline-flex; align-items:center; min-height:44px; padding:8px 15px; border-radius:4px; font-weight:600; text-decoration:none; } @media (max-width:640px){ .side a{ padding:8px 9px; } }
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="Ocean map"></canvas>
+<div class="clock" role="status"><b id="when"></b><span id="until"></span></div>
+<div class="fleets" id="fleets" aria-label="Your fleets"></div>
+<div class="side"><button id="snd" aria-pressed="true">Sound on</button><button id="how">Rules</button><a href="../">Marchland</a></div>
+<section class="panel" id="panel"></section>
+<dialog id="dlg"></dialog>
+<script src="land.js?v=1"></script>
+<script src="rules.js?v=1"></script>
+<script src="sail.js?v=1"></script>
+</body>
+</html>
