@@ -4085,6 +4085,19 @@ function settleNewsSay(){
   }).catch(function(){}).then(function(){ newsSay=false; });
   return true;
 }
+/* ── the gods on captains and newcomers (27 Dec) ──  once (fixes/crew1), before choosing day: one chat line from The gods; the 'dec27-crew' scroll has the full text */
+var CREW_DAY=Date.UTC(2027,0,1,5), crewSay=false;   // January 1, midnight US Eastern
+function settleCrewSay(){
+  if(!online||crewSay||Date.now()>=CREW_DAY||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.crew1)) return false;
+  var now=Date.now(), rec0={t:now}; crewSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/crew1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.crew1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.crew1=rec0; bumpRev().then(ok,fail);
+    plagueChat('Hear ye! We set sail on January 1. Get to know AT LEAST FOUR captains before then, and know them well: each captain goes to one player only, and yours may be taken. The list is under the \u26F5 button. And if someone you know would like to join Marchland, now is an excellent time to bring them in.',now,'crew1');
+  }).catch(function(){}).then(function(){ crewSay=false; });
+  return true;
+}
 /* ── the gods explain the harvest (5 Dec) ──  once (fixes/harvest1): one chat line from The gods; the 'dec5-harvest' scroll says more */
 var harvestSay=false;
 function settleHarvestSay(){
@@ -11645,6 +11658,7 @@ function render(){
     settleHarvestSay();
     settleDecreeSay();
     settleNewsSay();
+    settleCrewSay();
     settleHalfSay();
     settleBeautySay();
     settleCoalSay();
@@ -13892,6 +13906,13 @@ var NOTES=[
      +'<p><b>Thirty-six captains from history</b> are on the roll, and each one gives an advantage. You can see the names and you can see the advantages, but not which goes with which. <b>Look up what they did</b> and work it out.</p>'
      +'<p><b>Nobody can choose yet.</b> When choosing opens, each captain goes to one player only, so have a few favourites ready. The roll is under the &#9973; button with the map tools, any time you want it.</p>'
      +'<p><a href="voyage/"><b>Open the captains&rsquo; roll</b></a></p>', go:'To the books!'},
+  {id:'dec27-crew', eyebrow:'Hear ye', title:'&#9973; The gods command: know your captains', forNew:true, when:function(){ return Date.now()<CREW_DAY; },
+   html:'<p>On <b>January 1</b> the ships set sail, and every one of you will need a captain. The gods have looked down to see who is studying. They expect better.</p>'
+     +'<p><b>Get to know at least four captains.</b> Really, <i>really</i> get to know them. Find out where they sailed, what they did and what they were famous for. That is your only clue to the advantage each one gives.</p>'
+     +'<p><b>Why four?</b> Each captain goes to <b>one player only</b>. If someone takes your favourite first, you will want a second, a third and a fourth.</p>'
+     +'<p><a href="voyage/"><b>Open the captains&rsquo; roll</b></a>, or tap the &#9973; button by the map.</p>'
+     +'<p><b>Bring someone new.</b> Do you know someone who would like to join Marchland? This is an excellent time. Send them to the game. They type their name and pick <b>you</b> under <b>Who vouches for you?</b> Then you vouch for them, and they are in. Only vouch for someone you know in real life.</p>'
+     +'<p style="text-align:center"><i>So it is written.</i></p>', go:'I will study four'},
   {id:'dec27-half', eyebrow:'Word from the gods', title:'&#127761; Half harvests around Sir Charlton', when:function(){ return !!dark() && !dark().done && Date.now()<DARK_END; },
    html:'<p>The dark age does not stop at Sir Charlton&rsquo;s border. It spoils the fields around him too.</p>'
      +'<p><b>Half harvests.</b> <b>Sir Charlton&rsquo;s own land</b>, and every square within <b>'+CHARL_R+' squares</b> of it, now gives only <b>half</b> its grain, timber, stone and iron. It does not matter who owns the square.</p>'
