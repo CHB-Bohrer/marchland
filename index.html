@@ -1047,7 +1047,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
   <div class="rulesnote-card">
     <p class="rulesnote-eyebrow">A new Saga film &middot; sound on</p>
     <h2 id="sagenote-h">Voyage to the New Land</h2>
-    <p>We set sail on <b>January 1</b>. See the plan for the ships, and start researching the <b>captains</b> today.</p>
+    <p id="sagenote-p">We set sail on <b>January 1</b>. See the plan for the ships, and start researching the <b>captains</b> today.</p>
     <button type="button" class="rulesnote-go" id="sagenote-watch">Watch it</button>
     <button type="button" class="rulesnote-go rulesnote-alt" id="sagenote-go">Not now</button>
   </div>
@@ -10788,7 +10788,8 @@ document.getElementById('sagabtn').addEventListener('click',function(){      // 
   var L='display:block;text-align:center;text-decoration:none;margin:8px 0';
   scrollDialog({eyebrow:'Sound on', title:'The Marchland Saga', cancel:null,
     html:'<p>Watch the chronicles of the realm again.</p>'
-      +'<a class="sc-btn primary" style="'+L+'" href="saga/voyage/" target="_blank" rel="noopener">&#9654; Voyage to the New Land <span style="opacity:.7">(new)</span></a>'
+      +'<a class="sc-btn primary" style="'+L+'" href="saga/questions/" target="_blank" rel="noopener">&#9654; Your Questions, Answered <span style="opacity:.7">(new)</span></a>'
+      +'<a class="sc-btn" style="'+L+'" href="saga/voyage/" target="_blank" rel="noopener">&#9654; Voyage to the New Land</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/fall/" target="_blank" rel="noopener">&#9654; The Fall of the Charlton Empire</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/pudding/" target="_blank" rel="noopener">&#9654; Pudding vs. Santa</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/heist/" target="_blank" rel="noopener">&#9654; The Great Yule Heist</a>'
@@ -14344,10 +14345,10 @@ function showNotice(){
   if(due.film){ crewShown=Date.now(); try{ localStorage.setItem('marchland.crewnote.'+ME,String(crewShown)); }catch(e){} }
   if(film){                                             // not watched yet: the film first
     b.innerHTML='&#9654; Watch the movie';
-    b.onclick=function(){ try{ window.open(film,'_blank','noopener'); }catch(e){} if(!sagaSeen()) markSagaSeen(); closeNotice(); };
+    b.onclick=function(){ try{ window.open(film,'_blank','noopener'); }catch(e){} if(!sagaSeen(VOYAGE_SAGA)) markSagaSeen(VOYAGE_SAGA); closeNotice(); };
     [['Later',null],['I watched it','film-voyage-said']].forEach(function(o){
       var x=document.createElement('button'); x.type='button'; x.className='sc-btn'; x.textContent=o[0];
-      x.onclick=function(){ if(!sagaSeen()) markSagaSeen(); if(o[1]) markNoteSeen(o[1]); closeNotice(); }; b.parentNode.appendChild(x); });
+      x.onclick=function(){ if(!sagaSeen(VOYAGE_SAGA)) markSagaSeen(VOYAGE_SAGA); if(o[1]) markNoteSeen(o[1]); closeNotice(); }; b.parentNode.appendChild(x); });
   }
   var sb=document.getElementById('rulesnote-show'); if(sb) sb.onclick=function(){ closeNotice(due.show.run); };
   var wb=document.getElementById('rulesnote-watch'); if(wb) wb.onclick=function(){ try{ window.open(due.watch.url,'_blank','noopener'); }catch(e){} closeNotice(); };
@@ -14383,34 +14384,45 @@ function showAimTutor(){
   return true;
 }
 /* The Marchland Saga cartoon: announced once per player, after the rules notice (if they still owe one). */
-var SAGA_ID='saga10', SAGA_FROM=0;   // Voyage to the New Land pops up for every player once, right away
-function sagaSeen(){
+/* Each film pops up once for every player, oldest first, so a new film never hides one they have not been offered yet.
+   A new film: add a line at the end with the next id. */
+var SAGA_FILMS=[
+  {id:'saga10', url:'saga/voyage/', title:'Voyage to the New Land', html:'We set sail on <b>January 1</b>. See the plan for the ships, and start researching the <b>captains</b> today.'},
+  {id:'saga11', url:'saga/questions/', title:'Your Questions, Answered', html:'Captains, ships, cargo and sea monsters: the gods answer your <b>nine questions</b> about the voyage.'}
+], VOYAGE_SAGA='saga10', sagaOpen=null;
+function sagaSeen(id){
   var pl=me();
-  if(pl && pl.notes && pl.notes[SAGA_ID]) return true;
-  try{ return localStorage.getItem('marchland.notice.'+SAGA_ID+'.'+ME)==='1'; }catch(e){ return false; }
+  if(pl && pl.notes && pl.notes[id]) return true;
+  try{ return localStorage.getItem('marchland.notice.'+id+'.'+ME)==='1'; }catch(e){ return false; }
 }
-function markSagaSeen(){
+function markSagaSeen(id){
   var pl=me(); if(!pl) return;
-  pl.notes=pl.notes||{}; pl.notes[SAGA_ID]=Date.now();
-  try{ localStorage.setItem('marchland.notice.'+SAGA_ID+'.'+ME,'1'); }catch(e){}
+  pl.notes=pl.notes||{}; pl.notes[id]=Date.now();
+  try{ localStorage.setItem('marchland.notice.'+id+'.'+ME,'1'); }catch(e){}
   pushMe();
 }
 function closeSaga(){
   var n=document.getElementById('sagenote'); if(n) n.classList.add('hide');
   document.removeEventListener('keydown',sagaKey,true);
-  markSagaSeen();
+  if(sagaOpen) markSagaSeen(sagaOpen.id);
+  sagaOpen=null;
   setTimeout(showNext,250);
 }
 function sagaKey(e){ if(e.key==='Escape'){ e.preventDefault(); closeSaga(); } }
 function showSaga(){
-  var n=document.getElementById('sagenote'); if(!n||!G||!me()||sagaSeen()||Date.now()<SAGA_FROM) return false;
+  var n=document.getElementById('sagenote'); if(!n||!G||!me()) return false;
   var r=document.getElementById('rulesnote'); if(r&&!r.classList.contains('hide')) return false;   // never stack on the rules notice
+  if(!n.classList.contains('hide')) return true;                                                 // already up
+  var due=SAGA_FILMS.filter(function(x){ return !sagaSeen(x.id); })[0]; if(!due) return false;
+  sagaOpen=due;
+  document.getElementById('sagenote-h').textContent=due.title;
+  document.getElementById('sagenote-p').innerHTML=due.html;
   n.classList.remove('hide');
   n.scrollTop=0;
   document.addEventListener('keydown',sagaKey,true);
   document.getElementById('sagenote-go').onclick=closeSaga;
   var w=document.getElementById('sagenote-watch');
-  w.onclick=function(){ try{ window.open('saga/voyage/','_blank','noopener'); }catch(e){} closeSaga(); };
+  w.onclick=function(){ try{ window.open(due.url,'_blank','noopener'); }catch(e){} closeSaga(); };
   try{ w.focus(); }catch(e){}
   return true;
 }
