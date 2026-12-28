@@ -60,7 +60,7 @@ var FS=['#version 300 es',
 '  float lum=dot(c,vec3(.3,.59,.11)); c=mix(vec3(lum),c,1.04); vec3 nt=mix(vec3(lum),c,.72)*vec3(.27,.35,.47); if(w>sh)nt=nt*1.15+vec3(.0,.015,.03); c=mix(c,nt,uNight);',
 '  o=vec4(clamp(c,0.,1.),1.); }'].join('\n');
 
-var gl=null, cv=null, U={}, dead=false, epoch=null, scale=1, slow=0, frames=0, still=false, pic=null, fails=0, retryAt=0, lastS=0, lastSAt=0, waker=0, shown=false, paintedAt=-1e9, cost=0;
+var gl=null, cv=null, U={}, dead=false, epoch=null, scale=1, slow=0, frames=0, still=false, pic=null, fails=0, retryAt=0, lastS=0, lastSAt=0, waker=0, shown=false, paintedAt=-1e9, cost=0, why='';
 var PIX=new Uint8Array(4);
 function boot(){
   cv=document.createElement('canvas');
@@ -145,7 +145,7 @@ function ground(ctx,v){
     if(!shown || frames%120===0) keepPic(v,v.W,v.H,0,0);
     shown=true; return true;
   }catch(e){
-    if(!shown){ dead=true; if(window.console) console.warn('painted ground off:',e&&e.message); return false; }      // it never worked here: the old look, from the first frame on
+    if(!shown){ dead=true; why=(e&&e.message)||'unknown'; if(window.console) console.warn('painted ground off:',e&&e.message); return false; }      // it never worked here: the old look, from the first frame on
     lost(); return stillGround(ctx,v);
   }
 }
@@ -286,5 +286,5 @@ function stamp(ctx,kind,x,y,s,h){                          // h: 0–1, always t
   }
 }
 var MapLook=window.MapLook={ground:ground, stamp:stamp, dark:false, t:null,          // t: the time in seconds while the mills should turn, null when everything stands still
-  ok:function(){ return !dead; }, redraw:null, isStill:function(){ return still; }};
+  ok:function(){ return !dead; }, why:function(){ return why; }, redraw:null, isStill:function(){ return still; }};
 })();

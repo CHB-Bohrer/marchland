@@ -1215,7 +1215,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 </section>
 
 <button type="button" id="undo-pill" class="hide" aria-live="polite"></button>
-<script src="look/ground.js?v=4"></script>
+<script src="look/ground.js?v=5"></script>
 <script src="look/men.js?v=1"></script>
 <script>
 (function(){
@@ -2107,6 +2107,17 @@ function plagueChat(m,now,tag){
   if(!online) return;
   var t=Math.floor(now/60000)*60000, id=q36(t)+'-plague-'+tag;
   chatPut('/m/'+id,{pid:'sys',n:'The gods',t:t,m:m}).then(function(){ return chatPut('/rev',t); }).catch(function(){});
+}
+/* ── a castle is taken: the chat says so (28 Dec, asked for by Pietro) ──  Written by the captor's own screen, and only once the
+   conditional write of the square has gone through, so each capture is told exactly once however many are online. A failed send is
+   tried again under the same id, so it can never appear twice. */
+function castleTakenChat(q,r,by,prev,crusade){
+  if(!online) return;
+  var now=Date.now(), id=q36(now)+'-castle-'+key(q,r), n=0;
+  var m='A castle has been taken! '+nameOf(by)+(crusade?' and the crusaders':'')+' seized '+(G.players[prev]?nameOf(prev)+'\u2019s':'a')+' fallen castle at '+q+','+r+' and won '+CASTLE_BOUNTY+' marches'+(crusade?', shared among them':'')+'.';
+  (function send(){
+    chatPut('/m/'+id,{pid:'sys',n:'The gods',t:now,m:m.slice(0,CHAT_MAX)}).then(function(){ return chatPut('/rev',Date.now()); }).catch(function(){ if(++n<4) setTimeout(send,4000*n); });
+  })();
 }
 function settlePlague(){
   if(!G||!G.players||dirty||ELIM||!boardFresh()) return false;
@@ -6582,6 +6593,7 @@ function attackNow(q,r,band0,shown){
     writeCell(q,r,c);
     return cellPutIf(q,r,G.cells[k]||null,f.tag).then(function(okw){
       if(!okw){ if(before) G.cells[k]=before; else delete G.cells[k]; for(var sk in snaps){ if(sk===k) continue; if(snaps[sk]) G.cells[sk]=snaps[sk]; else delete G.cells[sk]; } pl.squares+=cost-bounty; throw {msg:'That square changed at the last moment. Nothing happened &mdash; look again and try once more.'}; }
+      if(bounty) castleTakenChat(q,r,ME,prev);
       pushCell(band.q,band.r); touched.forEach(function(g){ pushCell(g[0],g[1]); });
       var ev={v:2, seed:seed, n:band.n+bl, ln:L.p.map(function(x){ return Math.round(x*100); }), lt:L.units.map(function(u){ return UNIT_CODE[u.t]; }).join(''),
         won:res.won?1:0, kl:res.killed, pw:pw||null, pk:pk||null, pl:pk?plv:null, pg:pk?pg:null, cb:bounty||null};
@@ -10136,6 +10148,22 @@ window.addEventListener('pagehide',chronSave);
    Only drawn; it changes nothing in the game. A device that cannot draw it at all keeps the old look; a slow one gets it as a still picture. The two never mix in one visit, and ?look=old asks for that. */
 var LOOK_OLD=false; try{ LOOK_OLD=/[?&]look=old\b/.test(location.search); }catch(e){}
 function lookOn(){ return !LOOK_OLD && !!(window.MapLook && MapLook.ok()); }
+/* A browser that cannot draw the painted map falls back to the old one. It used to do so in silence, and Mario took it for an old
+   page (28 Dec): now it says why, and what usually cures it, until the player closes the note. */
+var lookTold=false;
+function lookNote(){
+  if(lookTold||LOOK_OLD||lookOn()) return; lookTold=true;
+  try{ if(localStorage.getItem('marchland.looknote')==='1') return; }catch(e){}
+  var why=!window.MapLook?'the map file did not load':(MapLook.why?MapLook.why():''), b=document.createElement('div');
+  b.id='looknote'; b.setAttribute('role','status');
+  b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9000;box-sizing:border-box;width:min(520px,94vw);background:#2a1c10;color:#f3e6bf;border:1px solid #c9a14e;border-radius:8px;padding:12px 16px;font:14px/1.45 Georgia,serif;box-shadow:0 6px 24px rgba(0,0,0,.5)';
+  b.innerHTML='<b>You are seeing the old map.</b> Your game is up to date, but this browser could not draw the new painted map.'
+    +(window.MapLook?' In Chrome or Edge, open <b>Settings</b>, search for <b>graphics acceleration</b>, turn it on, and restart the browser. If it is on already, try another browser.':' Reload the page to try again.')
+    +(why?'<div style="font-size:11px;opacity:.75;margin-top:6px">Reason: '+esc(String(why).slice(0,120))+'</div>':'')
+    +'<div style="text-align:right;margin-top:8px"><button type="button" id="looknote-x" style="background:#c9a14e;color:#2a1c10;border:0;border-radius:6px;padding:6px 14px;font:600 14px Georgia,serif;cursor:pointer">OK</button></div>';
+  document.body.appendChild(b);
+  document.getElementById('looknote-x').onclick=function(){ b.remove(); if(window.MapLook) try{ localStorage.setItem('marchland.looknote','1'); }catch(e){} };
+}
 function lookGround(){
   var o=toScreen(0,0); MapLook.dark=!!NAT_DARK; MapLook.t=REDUCE?null:clock(); MapLook.redraw=function(){ if(G) draw(); };
   return MapLook.ground(ctx,{W:W,H:H,S:S,ox:o[0],oy:o[1],t:REDUCE?0:clock(),dark:NAT_DARK,snow:frostOn(),WQ:WQ,WR:WR,epoch:gameCode+'|'+WORLD_EPOCH,groundAt:groundAt});
@@ -10161,6 +10189,7 @@ function draw(){
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle=NAT.ground[0][0]; ctx.fillRect(0,0,W,H);          // open country, the colour of plain ground
   var nl=lookOn() && lookGround();             // the ground: the whole country painted at once
+  if(!nl && !lookTold) lookNote();
   var sup=me()?supplied(ME):{};
   var haveMarch=me()&&avail()>0;
   var cols=Math.ceil(W/(S*Math.sqrt(3)))+3, rows=Math.ceil(H/(S*1.5))+3;
@@ -10609,6 +10638,16 @@ document.getElementById('skipreplay').addEventListener('click',endReplay);
   b.addEventListener('click',function(){ REDUCE=!REDUCE; try{ localStorage.setItem('marchland.calm',REDUCE?'1':'0'); }catch(e){} paint(); ambKick(); if(G) draw(); });
   paint(); })();
 
+/* when a player joined (28 Dec, asked for by Pietro). Accounts made before 31 Oct 2026 were never dated. For those the game shows
+   "Joined by", with the day of their first recorded step claim (read from the board and its October backups): they had joined by then.
+   REJOINED: players who were here before and came back on a new account, whose stored date is that of the return. */
+var JOINED_BY={pt7nfq4:1790804288709,pu8g4l3:1790811315558,p1rurnrd:1790811473437,p16vnclj:1790812242716,pi6msza:1790890433002,p1ds4xto:1790987424054,putkmj8:1791154632920,p8na7km:1791156095991,pazm71k:1791156514387,porgv1n:1792250641043,pd2diq9:1792372076930,pohocw3:1792372912593,pg4lzg3:1792750349817,p2ct9rv:1792750353386,ptfoao8:1792751167405,p1xlplnb:1792881424989,p1xtwnk2:1792882085598,pwb1e2c:1792887682143,pur5b27:1792896235057};
+var REJOINED={p1jzq6ij:1797984065235};
+function joinedText(pid){
+  var p=G.players[pid], t=p&&(p.joined||JOINED_BY[pid]); if(!t) return '';
+  var d=new Date(t).toLocaleDateString('en-US',{timeZone:'America/New_York',month:'2-digit',day:'2-digit',year:'numeric'});
+  return (!p.joined?'Joined by ':REJOINED[pid]===p.joined?'Rejoined ':'Joined ')+d;
+}
 /* the list of players, one tap from the map: choose a name and the map goes to their castle */
 function openPlayerList(byJoin){
   if(!G||!me()) return;
@@ -10616,8 +10655,8 @@ function openPlayerList(byJoin){
     ? function(a,b){ return ((ps[a].joined||0)-(ps[b].joined||0)) || ((ps[a].seat||0)-(ps[b].seat||0)); }   // when they joined (older accounts have no date, so their seat number, which was handed out in joining order, decides)
     : function(a,b){ return cellsOf(b)-cellsOf(a); });
   scrollDialog({eyebrow:'Players', title:byJoin?'In order of joining':'Go to a castle', cancel:null,
-    html:byJoin?'<p class="sc-note" style="color:inherit">Oldest first. Older accounts were never dated, so for them the order is by seat number, which can be a little off where someone left and their seat was reused.</p>':'',
-    list:ids.map(function(pid,i){ var st=pid===ME?'':stanceOf(ME,pid); return {label:(byJoin?(i+1)+'. ':'')+esc(full(ps[pid]))+(pid===ME?' <i>(you)</i>':'')+(st==='a'?' <b class="good">&middot; ally</b>':st==='e'?' <b class="bad">&middot; enemy</b>':''), cost:cellsOf(pid)+' squares', value:pid}; }),
+    html:byJoin?'<p class="sc-note" style="color:inherit">Oldest first. Accounts from before October 31 were never dated. &ldquo;Joined by&rdquo; is the day of their first recorded steps, so they joined on that day or a little earlier.</p>':'',
+    list:ids.map(function(pid,i){ var st=pid===ME?'':stanceOf(ME,pid); return {label:(byJoin?(i+1)+'. ':'')+esc(full(ps[pid]))+(pid===ME?' <i>(you)</i>':'')+(st==='a'?' <b class="good">&middot; ally</b>':st==='e'?' <b class="bad">&middot; enemy</b>':''), cost:cellsOf(pid)+' squares'+(joinedText(pid)?' &middot; '+joinedText(pid):''), value:pid}; }),
     buttons:[{label:'Close',value:null,primary:true},{label:byJoin?'By squares':'By joining',value:'__flip'}]}).then(function(res){
     var pid=res.value; if(!pid) return;
     if(pid==='__flip') return openPlayerList(!byJoin);
@@ -12009,7 +12048,7 @@ function renderChart(list){
         bars+='<rect class="hit" x="'+(x-1)+'" y="0" width="'+(BW+GAP)+'" height="'+VH+'"><title>'+esc(p.name)+' · '+label+'</title></rect>';
       });
       return '<div class="crow'+(pid===ME?' me':'')+'"><div class="rk">'+(pids.indexOf(pid)+1)+'</div>'
-        +'<div class="who"><span class="dot" style="background:'+col+'"></span><button type="button" class="linkish" data-pid="'+pid+'">'+esc(full(p))+'</button>'+(pid===ME?' &mdash; you':'')+' <button type="button" class="linkish" data-prof="'+pid+'" aria-label="Profile of '+esc(p.name)+'" title="Who vouched for them" style="opacity:.6">&#9432;</button><small>'+(pid===ME?'here now':'seen '+since(p.seen))+'</small></div>'
+        +'<div class="who"><span class="dot" style="background:'+col+'"></span><button type="button" class="linkish" data-pid="'+pid+'">'+esc(full(p))+'</button>'+(pid===ME?' &mdash; you':'')+' <button type="button" class="linkish" data-prof="'+pid+'" aria-label="Profile of '+esc(p.name)+'" title="Who vouched for them" style="opacity:.6">&#9432;</button><small>'+(pid===ME?'here now':'seen '+since(p.seen))+'</small>'+(joinedText(pid)?'<small>'+joinedText(pid)+'</small>':'')+'</div>'
         +'<div class="cl">'+cellsBy[pid]+'</div>'
         +'<svg viewBox="0 0 '+VW+' '+VH+'" preserveAspectRatio="none" role="img" aria-label="'+esc(p.name)+': '+tot.toLocaleString()+' steps claimed in the last 14 days">'
         +'<line x1="0" y1="'+(VH-.5)+'" x2="'+VW+'" y2="'+(VH-.5)+'" style="stroke:var(--rule)" stroke-width="1" vector-effect="non-scaling-stroke"/>'
@@ -13449,7 +13488,7 @@ function openProfile(pid){
   var p=G.players[pid]; if(!p) return;
   var s=sponsorRec(pid), mine=pid===ME, strikes=sponsorStrikes(pid);
   scrollDialog({eyebrow:'Player', title:esc(p.name)+(p.rn?' <span class="sc-sub">'+esc(p.rn)+'</span>':''),
-    html:'<p>'+cellsOf(pid)+' squares &middot; '+castlesOf(pid)+' castle'+(castlesOf(pid)===1?'':'s')+'</p>'
+    html:'<p>'+cellsOf(pid)+' squares &middot; '+castlesOf(pid)+' castle'+(castlesOf(pid)===1?'':'s')+(joinedText(pid)?' &middot; '+joinedText(pid):'')+'</p>'
       +'<p>'+(s?(s.by==='founding'?'A founding player.':'Sponsored by <b>'+esc(nameOf(s.by))+'</b>, '+new Date(s.t).toLocaleDateString()+'.'):'No sponsor on record.')+'</p>'
       +'<p>'+(mine?'Your':'Their')+' strikes as a sponsor: <b>'+strikes.length+'</b> of '+STRIKES_MAX+(strikes.length>=STRIKES_MAX?' &mdash; '+(mine?'you can':'they can')+' no longer sponsor anyone.':'.')+'</p>'
         +(strikes.length?'<ul>'+strikes.map(function(x){ return '<li>'+x.reason+' <i>('+new Date(x.t).toLocaleDateString()+')</i></li>'; }).join('')+'</ul>':''),
@@ -13783,6 +13822,7 @@ function strikeNow(id,q,r,pool0,shown){
     writeCell(q,r,tc);
     return cellPutIf(q,r,G.cells[k]||null,tf.tag).then(function(okw){
       if(!okw) throw {msg:'That square changed at the last moment. Nothing happened.'};
+      if(bounty) castleTakenChat(q,r,ME,prev,true);
       return Promise.all(Object.keys(bandOut).map(function(bk){
         var fc=bandOut[bk], p=bk.split('_'); if(!(fc.b>0)) delete fc.b;
         fc.q=parseInt(p[0],10); fc.r=parseInt(p[1],10); writeCell(fc.q,fc.r,fc);
