@@ -296,11 +296,13 @@ window.renderAudio=async function(){const ctx=new OfflineAudioContext(2,48000*LE
 /* ---------- run ---------- */
 let pT0=0;
 function clock(){return A&&A.c.state==='running'?A.c.currentTime-aT0:(performance.now()-pT0)/1000}
-function loop(){if(!playing)return;const t=Math.max(0,clock());frame(Math.min(t,LEN));if(t<LEN)requestAnimationFrame(loop);else playing=false}
+let seenS=0,lastT=0;   // seconds really on screen (a hidden tab draws no frames)
+function watched(){if(seenS<LEN*.8)return;try{localStorage.setItem('marchland.watched.voyage.'+(localStorage.getItem('marchland.name')||''),'1')}catch(e){}}   // the game reads this: played to the end
+function loop(){if(!playing)return;const t=Math.max(0,clock());if(t>lastT&&t-lastT<1.5)seenS+=t-lastT;lastT=t;frame(Math.min(t,LEN));if(t<LEN)requestAnimationFrame(loop);else{playing=false;watched()}}
 function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   try{const a=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');a.play().catch(()=>{})}catch(e){}
   if(A){try{const b=A.c.createBuffer(1,1,22050),s=A.c.createBufferSource();s.buffer=b;s.connect(A.c.destination);s.start(0)}catch(e){}}}
-function begin(){if(A)startSound();pT0=performance.now()+80;$('start').style.display='none';playing=true;loop()}
+function begin(){if(A)startSound();pT0=performance.now()+80;$('start').style.display='none';seenS=lastT=0;playing=true;loop()}
 function start(){playing=false;if(!A){try{initAudio()}catch(e){A=null}}unlockAudio();if(A&&A.c.state==='suspended')A.c.resume();if(!A){begin();return}
   const p=$('start').querySelector('p'),was=p.textContent;p.textContent='HOISTING THE SAILS…';if(!loading)loading=loadClips(A.c,CLIPS,joinLate);
   Promise.race([loading,new Promise(r=>setTimeout(r,20000))]).then(()=>{p.textContent=was;begin()})}
