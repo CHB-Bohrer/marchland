@@ -7,9 +7,9 @@
 var Voyage=(function(){
 "use strict";
 var R={ day:6, tickMs:4*3600*1000, start:Date.UTC(2027,0,1,13,0,0),        // the ships leave on 1 January 2027, 8 am Eastern
-  move:18, windMove:22, shore:3, sight:5, farSight:8, crew:20, hull:4, food:8, hold:100, fleets:5,        // crew, hull and hold are per ship; food is in ticks
+  move:18, windMove:22, shore:3, sight:5, farSight:8, crew:20, hull:4, food:8, hold:1000, fleets:5,        // crew, hull and hold are per ship; food is in ticks
   range:2, guns:2, volley:12, manning:5, hit:0.40, few:{1:0.70,2:0.60,3:0.50},
-  lure:2, monsterMove:2, bite:2, biteMore:3, tough:4, bait:25, baitTicks:4, sated:6, monsterHp:6, monsters:10, storms:3, chest:100,
+  lure:2, monsterMove:2, bite:2, biteMore:3, tough:4, bait:100, baitTicks:4, sated:6, monsterHp:6, monsters:10, storms:3, chest:500,
   fever:0.07, feverShare:0.10, spread:0.06, scurvy:0.12, death:0.10, mend:0.20, ashoreHull:2, passage:18,
   shipCost:50, log:60 };
 var GOODS=['grain','timber','stone','iron'];       // f.c is what a fleet has aboard, in this order
@@ -76,7 +76,7 @@ function take(f,n){                                        // n units out of the
   f.c=f.c.map(function(x,i){ return x-out[i]; }); return out;
 }
 function put(f,L){ f.c=f.c.map(function(x,i){ return x+(L[i]||0); }); }
-function list(L){ var w=GOODS.map(function(g,i){ return L[i]?L[i]+' '+g:''; }).filter(Boolean); return w.length>1?w.slice(0,-1).join(', ')+' and '+w[w.length-1]:w[0]||'nothing'; }
+function list(L){ var w=GOODS.map(function(g,i){ return L[i]?String(L[i]).replace(/\B(?=(\d{3})+$)/g,',')+' '+g:''; }).filter(Boolean); return w.length>1?w.slice(0,-1).join(', ')+' and '+w[w.length-1]:w[0]||'nothing'; }
 
 /* ── the harbour ── */
 function price(n){ return R.shipCost*Math.pow(2,n-1); }     // ship number n: the price doubles each time, and there is no limit
@@ -99,7 +99,7 @@ function build(S,pid,k,from,receipt){                      // ships already paid
 function load(S,pid,id,L,receipt){                         // goods already taken from the kingdom's stores, put aboard a fleet in its harbour
   var f=own(S,pid,id), P=S.P[pid], E=[], n; if(!f) return 'That fleet is gone.'; if(inPort(S,pid)!==f) return 'You can only load ships in your own harbour.';
   L=GOODS.map(function(g,i){ return Math.floor((L||[])[i])||0; }); if(L.some(function(x){ return x<0; })) return 'You can only load goods, not take them off.'; n=L.reduce(function(a,b){ return a+b; },0);
-  if(!n) return 'Choose something to load.'; if(n>room(f)) return 'There is only room for '+room(f)+' more.'; put(f,L); P.lc=receipt||''; tell(S,E,{t:'note',text:f.name+' loaded '+list(L)+'.'},[pid]); return E;
+  if(!n) return 'Choose something to load.'; if(n>room(f)) return 'There is only room for '+list([room(f),0,0,0]).split(' ')[0]+' more.'; put(f,L); P.lc=receipt||''; tell(S,E,{t:'note',text:f.name+' loaded '+list(L)+'.'},[pid]); return E;
 }
 function reveal(S,pid,g){                                  // the captain's real advantage, written in by the steward and by nothing else
   var P=S.P[pid], E=[]; if(!P||P.g||GIFTS.indexOf(g)<0) return 'Nothing to reveal.'; P.g=g; var F=fleetsOf(S,pid);
