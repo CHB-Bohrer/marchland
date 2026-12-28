@@ -822,6 +822,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
         </div>
         <label class="pick" id="shotpick" title="Optional: a screenshot of the Health app, so anyone checking your claim can see it"><input type="file" accept="image/*" id="shotin" class="hide"><span id="shotlbl">+ Health screenshot</span></label><span class="gods">let the pagen gods decide!</span>
         <button id="collect" class="go">Claim</button>
+        <button id="myshots" type="button" title="See the screenshots you have sent, and delete any of them">My screenshots</button>
         <span class="muted mono" id="bankinfo">—</span>
       </div>
       <input type="file" accept="image/*" id="shotlate" class="hide">
@@ -4115,6 +4116,19 @@ function settleCrewSay(){
   }).catch(function(){}).then(function(){ crewSay=false; });
   return true;
 }
+/* ── the gods on deleting screenshots (28 Dec) ──  once (fixes/shots1): one chat line from The gods; the 'dec28-shots' scroll says it too */
+var shotsSay=false;
+function settleShotsSay(){
+  if(!online||shotsSay||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.shots1)) return false;
+  var now=Date.now(), rec0={t:now}; shotsSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/shots1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.shots1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.shots1=rec0; bumpRev().then(ok,fail);
+    plagueChat('Hear ye! You can now delete your screenshots. Tap My screenshots, next to the Claim button (on a phone, tap Realm first). You keep your steps and marches.',now,'shots1');
+  }).catch(function(){}).then(function(){ shotsSay=false; });
+  return true;
+}
 /* ── the gods explain the harvest (5 Dec) ──  once (fixes/harvest1): one chat line from The gods; the 'dec5-harvest' scroll says more */
 var harvestSay=false;
 function settleHarvestSay(){
@@ -6221,6 +6235,59 @@ function attachShot(id,file){
     });
   }).then(function(){ notifySteward(id); render(); say('Screenshot attached — it has been sent to Bohrer to check, and anyone can open it from the claim log.'); },
           function(e){ say('<span class="bad">Could not attach the screenshot</span> ('+esc(e.message)+'). The claim itself is saved.'); });
+}
+/* a player's own screenshots: look at them and delete them for good (28 Dec). The picture itself is removed from
+   /marchland_shots, not just hidden. The claim keeps its steps and marches; without a picture it is an ordinary claim again,
+   so in its first 24 hours it can be disputed. shotDel (a time) lets the log say the player took the picture down. */
+function myShotIds(){
+  return Object.keys(G.claims||{}).filter(function(id){ var c=G.claims[id]; return c&&c.pid===ME&&c.shot; })
+    .sort(function(a,b){ return G.claims[b].t-G.claims[a].t; });
+}
+function shotDay(c){ return new Date(c.t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}); }
+function openMyShots(){
+  if(!G||!me()) return;
+  if(!online) return say('Screenshots need the shared database — this board is local only.');
+  var ids=myShotIds();
+  return scrollDialog({eyebrow:'Your step claims', title:'My screenshots', cancel:null, listLabel:'Your screenshots',
+    html:ids.length?'<p>Tap one to see it or delete it.</p>':'<p>You have no screenshots in the game.</p>',
+    list:ids.length?ids.map(function(id){ var c=G.claims[id]; return {label:esc(shotDay(c)),cost:(c.steps||0).toLocaleString()+' steps',value:id}; }):null,
+    buttons:[{label:'Close',value:null,primary:true}]
+  }).then(function(res){ if(res.value) return askDeleteShot(res.value,true); });
+}
+function askDeleteShot(id,fromList){
+  var c=G.claims&&G.claims[id]; if(!c||c.pid!==ME||!c.shot) return;
+  var fresh=claimState(Object.assign({},c,{shot:false})).s==='open';
+  return scrollDialog({eyebrow:esc(shotDay(c))+' &middot; '+(c.steps||0).toLocaleString()+' steps', title:'Delete this screenshot?', cancel:null,
+    html:'<div class="myshot" style="min-height:60px;text-align:center"><span class="muted">Loading&hellip;</span></div>'
+      +'<p>It will be gone for good, for everyone. <b>You keep your steps and marches.</b></p>'
+      +(fresh?'<p>This claim is less than a day old, so without a picture others can dispute it until the day is up.</p>':''),
+    buttons:[{label:fromList?'Back':'Keep it',value:null},{label:'Delete it',value:'del',primary:true}],
+    onOpen:function(w){
+      var box=w.querySelector('.myshot');
+      (shotCache[id]?Promise.resolve(shotCache[id]):dbGet('/marchland_shots/'+gameCode+'/'+id)).then(function(d){
+        if(!d){ box.innerHTML='<span class="muted">The picture could not be found.</span>'; return; }
+        var im=new Image(); im.alt='Your screenshot'; im.style.cssText='max-width:100%;max-height:38vh;border:1px solid var(--rule)'; im.src=d;
+        box.innerHTML=''; box.appendChild(im);
+      }).catch(function(){ box.innerHTML='<span class="muted">The picture could not be loaded.</span>'; });
+    }
+  }).then(function(res){
+    if(res.value==='del') return deleteShot(id).then(function(){ if(fromList&&myShotIds().length) return openMyShots(); });
+    if(fromList) return openMyShots();
+  });
+}
+function deleteShot(id){
+  var c=G.claims&&G.claims[id], path='/marchland_shots/'+gameCode+'/'+id; if(!online||!c||c.pid!==ME||!c.shot) return Promise.resolve();
+  say('Deleting the screenshot&hellip;');
+  return dbPut(path,null).then(function(){ return dbGet(path); }).then(function(left){      // look again: only say it is gone when it is
+    if(left) throw new Error('it is still there');
+    delete shotCache[id]; delete openShots[id];
+    var now=Date.now(), c2=G.claims[id], up={}, at='claims/'+id+'/';
+    if(!c2) return;
+    if(c2.votes&&!c2.final&&claimState(c2).s==='stands'){ c2.final='stands'; up[at+'final']='stands'; }   // a claim the picture had already saved stays saved
+    c2.shot=false; c2.shotDel=now; up[at+'shot']=false; up[at+'shotDel']=now;
+    render(); say('<span class="good">Screenshot deleted.</span> Your steps and marches are unchanged.');
+    return dbPatch('/marchland/'+gameCode,up).then(bumpRev).then(ok,fail);
+  }).catch(function(e){ nope('<span class="bad">Could not delete the screenshot</span> ('+esc(e.message)+'). Please try again.'); });
 }
 function resetShotPick(){
   pendingShot=null;
@@ -11676,6 +11743,7 @@ function render(){
     settleDecreeSay();
     settleNewsSay();
     settleCrewSay();
+    settleShotsSay();
     settleHalfSay();
     settleBeautySay();
     settleCoalSay();
@@ -11784,6 +11852,7 @@ function fmtK(n){ return n>=10000 ? Math.round(n/1000)+'k' : n>=1000 ? (n/1000).
 function renderClaims(){
   var list=Object.keys(G.claims||{}).map(function(id){ var c=G.claims[id]; return {id:id,c:c,st:claimState(c)}; })
     .sort(function(a,b){ return b.c.t-a.c.t; });
+  Object.keys(shotCache).concat(Object.keys(openShots)).forEach(function(id){ var c=G.claims&&G.claims[id]; if(!c||!c.shot){ delete shotCache[id]; delete openShots[id]; } });   // a picture its owner deleted leaves this screen too
   renderNotice(list);
   renderChart(list);
 
@@ -11807,12 +11876,14 @@ function renderClaims(){
     if(st.ver==='fix') meta.push('revised by '+verBy(st,c)+' to '+(c.ver.real||0).toLocaleString()+' steps → '+(c.ver.got||0)+' marches');
     if(st.blur) meta.push('<span class="bad">the gods cannot read this screenshot'+(c.pid===ME?': send a clearer one':'')+'</span>');
     if(!st.ver && c.shot && (st.s==='open'||st.s==='disputed')) meta.push('screenshot sent to Bohrer to check');
+    if(!c.shot && c.shotDel) meta.push('screenshot deleted by '+(c.pid===ME?'you':'the player'));
     if(st.s==='open') meta.push(hoursLeft(st.until)+' left to dispute');
     if(st.s==='disputed') meta.push('by '+namesOf(st.noBy)+' · '+st.no+' void, '+st.ok+' stand · closes in '+hoursLeft(st.until));
     if(st.s==='void' && !st.ver) meta.push('voided by '+namesOf(st.noBy));
     if(st.s==='stands' && st.disputed && !st.ver) meta.push('survived a dispute');
     var acts=[];
     if(c.shot) acts.push('<button data-act="photo" data-id="'+e.id+'" aria-expanded="'+!!openShots[e.id]+'">'+(openShots[e.id]?'Hide':'Screenshot')+'</button><span class="gods">let the pagen gods decide!</span>');
+    if(c.shot && c.pid===ME && online) acts.push('<button data-act="delshot" data-id="'+e.id+'">Delete screenshot</button>');
     if(c.shot && isDemi() && c.pid!==ME && !st.ver && openShots[e.id]) acts.push('<button data-act="demi" data-id="'+e.id+'">&#9889; Judge this picture</button>');
     if(c.pid===ME && ((!c.shot && (st.s==='open'||st.s==='disputed')) || st.blur) && online)
       acts.push('<button data-act="addshot" data-id="'+e.id+'">'+(st.blur?'+ Clearer screenshot':'+ Screenshot')+'</button>');
@@ -12144,6 +12215,7 @@ document.getElementById('zout').addEventListener('click',function(){ setZoom(S/1
 document.getElementById('home').addEventListener('click',function(){ if(me()) glideTo(me().q,me().r); });
 document.getElementById('rival').addEventListener('click',function(){ document.getElementById('namesbtn').click(); });
 document.getElementById('collect').addEventListener('click',collect);
+document.getElementById('myshots').addEventListener('click',openMyShots);
 document.getElementById('stepsin').addEventListener('keydown',function(e){ if(e.key==='Enter') collect(); });
 document.getElementById('shotin').addEventListener('change',function(){
   var f=this.files&&this.files[0];
@@ -12167,6 +12239,7 @@ function onClaimClick(ev){
   if(act==='alerts'){ claimAlertsOpen=!claimAlertsOpen; return renderClaims(); }
   if(act==='no'||act==='ok') return vote(id,act);
   if(act==='demi') return demiJudge(id);
+  if(act==='delshot') return askDeleteShot(id);
   if(act==='addshot'){ lateFor=id; document.getElementById('shotlate').click(); return; }
   if(act==='photo'){
     openShots[id]=!openShots[id];
@@ -13917,7 +13990,17 @@ function chronPic(){                                    // the map with its colu
     +'<text x="182" y="'+(cy+9)+'" font-size="10" text-anchor="end" fill="#cdb98a" font-family="inherit">the scroll, beside the map</text>';
   return g+'</svg>';
 }
+function shotsPic(){                                    // the steps box, with My screenshots lit up
+  var b='display:inline-block;padding:6px 9px;border-radius:3px;font:600 12px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;';
+  return '<div aria-hidden="true" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:8px 0 14px;padding:12px 8px;background:#f1f4ec;border:1px solid #c5ccc0;border-radius:4px">'
+    +'<span style="'+b+'border:1px dashed #9aa79f;color:#52635c">+ Health screenshot</span><span style="'+b+'background:#1f6b52;color:#fff">Claim</span>'
+    +'<span style="'+b+'background:#fff;color:#16221d;border:1px solid #b5311c;box-shadow:0 0 0 3px #e0a526">My screenshots</span></div>';
+}
 var NOTES=[
+  {id:'dec28-shots', eyebrow:'Hear ye', title:'You can delete your screenshots', forNew:true,
+   show:{label:'Show my screenshots',run:function(){ return openMyShots(); }},
+   html:'<p>Tap <b>My screenshots</b>, next to the <b>Claim</b> button. On a phone, tap <b>&#127984; Realm</b> first.</p>'+shotsPic()
+     +'<p>Pick one and delete it. It is gone for good, and you keep your steps and marches.</p>', go:'Got it'},
   {id:'voyage-captains', eyebrow:'We set sail on January 1', title:'&#9973; Start researching your captain', forNew:true,
    html:'<p>Across the ocean lies a new land, and every realm will sail for it. You will need a captain.</p>'
      +'<p><b>Thirty-six captains from history</b> are on the roll, and each one gives an advantage. You can see the names and you can see the advantages, but not which goes with which. <b>Look up what they did</b> and work it out.</p>'
@@ -14226,13 +14309,14 @@ function markNoteSeen(id,quiet){
 }
 function markNoticeSeen(){ NOTES.forEach(function(n){ if(!n.forNew) markNoteSeen(n.id,true); }); pushMe(); }
 var noteOpen=null, noteCine={};
-function closeNotice(){
+function closeNotice(then){
   var n=document.getElementById('rulesnote'); if(n) n.classList.add('hide');
   document.removeEventListener('keydown',noticeKey,true);
   var was=noteOpen;
   if(noteOpen) markNoteSeen(noteOpen);
   noteOpen=null;
   if(was==='tinv-gods') setTimeout(playTurkeyFlock,350);
+  if(typeof then==='function'){ Promise.resolve(then()).then(function(){ setTimeout(showNext,250); }); return; }   // the note's own button opens something: the next note waits for it
   setTimeout(showNext,250);
 }
 function noticeKey(e){ if(e.key==='Escape'){ e.preventDefault(); closeNotice(); } }
@@ -14244,7 +14328,7 @@ function showNotice(){
   noteOpen=due.id;
   if(/god/i.test((due.eyebrow||'')+' '+(due.title||''))) setTimeout(godsLightning,120);   // a scroll from the gods comes with lightning
   document.getElementById('rulesnote-body').innerHTML='<p class="sc-eyebrow">'+due.eyebrow+'</p><h2 id="rulesnote-h">'+due.title+'</h2>'+due.html
-    +'<div class="sc-btns">'+(due.watch?'<button type="button" class="sc-btn" id="rulesnote-watch">'+due.watch.label+'</button>':'')+'<button type="button" class="sc-btn primary" id="rulesnote-go">'+(due.go||'Got it')+'</button></div>';
+    +'<div class="sc-btns">'+(due.watch?'<button type="button" class="sc-btn" id="rulesnote-watch">'+due.watch.label+'</button>':'')+(due.show?'<button type="button" class="sc-btn" id="rulesnote-show">'+due.show.label+'</button>':'')+'<button type="button" class="sc-btn primary" id="rulesnote-go">'+(due.go||'Got it')+'</button></div>';
   n.classList.remove('hide'); n.scrollTop=0; unfurl(n.querySelector('.scroll'));
   document.addEventListener('keydown',noticeKey,true);
   var b=document.getElementById('rulesnote-go'); b.onclick=closeNotice; try{ b.focus(); }catch(e){}
@@ -14257,6 +14341,7 @@ function showNotice(){
       var x=document.createElement('button'); x.type='button'; x.className='sc-btn'; x.textContent=o[0];
       x.onclick=function(){ if(!sagaSeen()) markSagaSeen(); if(o[1]) markNoteSeen(o[1]); closeNotice(); }; b.parentNode.appendChild(x); });
   }
+  var sb=document.getElementById('rulesnote-show'); if(sb) sb.onclick=function(){ closeNotice(due.show.run); };
   var wb=document.getElementById('rulesnote-watch'); if(wb) wb.onclick=function(){ try{ window.open(due.watch.url,'_blank','noopener'); }catch(e){} closeNotice(); };
   return true;
 }
