@@ -79,7 +79,7 @@ function put(f,L){ f.c=f.c.map(function(x,i){ return x+(L[i]||0); }); }
 function list(L){ var w=GOODS.map(function(g,i){ return L[i]?L[i]+' '+g:''; }).filter(Boolean); return w.length>1?w.slice(0,-1).join(', ')+' and '+w[w.length-1]:w[0]||'nothing'; }
 
 /* ── the harbour ── */
-function price(n){ return R.shipCost*n*n; }                 // ship number n. There is no limit, so the price climbs steeply: 17 times the timber buys about 3 times the ships
+function price(n){ return R.shipCost*Math.pow(2,n-1); }     // ship number n: the price doubles each time, and there is no limit
 function cost(from,k){ var c=0; for(var i=1;i<=k;i++) c+=price(from+i); return c; }
 function port(S,pid){ return PORTS[S.P[pid].port]; }
 function inPort(S,pid){ var h=port(S,pid); return fleetsOf(S,pid).filter(function(f){ return f.q===h.q&&f.r===h.r; })[0]||null; }
