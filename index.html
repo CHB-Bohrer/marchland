@@ -1045,7 +1045,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 <!-- ── one-time announcement: the Marchland Saga cartoon (shown once per player, see showSaga) ── -->
 <div id="sagenote" class="rulesnote hide" role="dialog" aria-modal="true" aria-labelledby="sagenote-h">
   <div class="rulesnote-card">
-    <p class="rulesnote-eyebrow">A new Saga film &middot; sound on</p>
+    <p class="rulesnote-eyebrow" id="sagenote-e">A new Saga film &middot; sound on</p>
     <h2 id="sagenote-h">Voyage to the New Land</h2>
     <p id="sagenote-p">We set sail on <b>January 1</b>. See the plan for the ships, and start researching the <b>captains</b> today.</p>
     <button type="button" class="rulesnote-go" id="sagenote-watch">Watch it</button>
@@ -10840,7 +10840,7 @@ document.getElementById('sagabtn').addEventListener('click',function(){      // 
   var L='display:block;text-align:center;text-decoration:none;margin:8px 0';
   scrollDialog({eyebrow:'Sound on', title:'The Marchland Saga', cancel:null,
     html:'<p>Watch the chronicles of the realm again.</p>'
-      +'<a class="sc-btn primary" style="'+L+'" href="saga/questions/" target="_blank" rel="noopener">&#9654; Your Questions, Answered <span style="opacity:.7">(new)</span></a>'
+      +'<a class="sc-btn primary" style="'+L+'" href="saga/questions/?v=2" target="_blank" rel="noopener">&#9654; Your Questions, Answered <span style="opacity:.7">(new)</span></a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/voyage/" target="_blank" rel="noopener">&#9654; Voyage to the New Land</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/fall/" target="_blank" rel="noopener">&#9654; The Fall of the Charlton Empire</a>'
       +'<a class="sc-btn" style="'+L+'" href="saga/pudding/" target="_blank" rel="noopener">&#9654; Pudding vs. Santa</a>'
@@ -14061,7 +14061,7 @@ function shotsPic(){                                    // the steps box, with M
 }
 var NOTES=[
   {id:'dec28-answers', eyebrow:'Hear ye', title:'&#9973; The gods answer your questions', forNew:true, when:function(){ return Date.now()<ANSWERS_END; },
-   show:{label:'Watch the answers',run:function(){ location.href='saga/questions/'; }},
+   show:{label:'Watch the answers',run:function(){ location.href='saga/questions/?v=2'; }},
    html:'<p><b>When do we choose captains?</b> On January 1 at midnight Eastern, first come, first served. Each captain goes to one player only, so have 4 favourites ready.</p>'
      +'<p><b>Do we build ships?</b> Yes, from January 1. Your first ship is free! After that you pay in timber, and each ship costs three times the last: 200, 600, 1,800, 5,400, and so on. There is no limit.</p>'
      +'<p><b>What comes with us?</b> Whatever you load. Each ship holds 1,000 resources: any mix of grain, timber, stone and iron from your stores. Your soldiers stay home. More ships also mean more castles. Every two days, 1/20 of what your old land earns is sent to the new one.</p>'
@@ -14453,7 +14453,7 @@ function showAimTutor(){
    A new film: add a line at the end with the next id. */
 var SAGA_FILMS=[
   {id:'saga10', url:'saga/voyage/', title:'Voyage to the New Land', html:'We set sail on <b>January 1</b>. See the plan for the ships, and start researching the <b>captains</b> today.'},
-  {id:'saga11', url:'saga/questions/', title:'Your Questions, Answered', html:'Captains, ships, cargo and sea monsters: the gods answer your <b>nine questions</b> about the voyage.'}
+  {id:'saga12', url:'saga/questions/?v=2', eyebrow:'The movie is fixed &middot; sound on', title:'Your Questions, Answered', html:'The music and voices now play all the way through. Watch the gods answer your <b>nine questions</b> about the voyage.'}   // was saga11; a new id, so it comes up once more for those who saw the broken one
 ], VOYAGE_SAGA='saga10', sagaOpen=null;
 function sagaSeen(id){
   var pl=me();
@@ -14480,6 +14480,7 @@ function showSaga(){
   if(!n.classList.contains('hide')) return true;                                                 // already up
   var due=SAGA_FILMS.filter(function(x){ return !sagaSeen(x.id); })[0]; if(!due) return false;
   sagaOpen=due;
+  document.getElementById('sagenote-e').innerHTML=due.eyebrow||'A new Saga film &middot; sound on';
   document.getElementById('sagenote-h').textContent=due.title;
   document.getElementById('sagenote-p').innerHTML=due.html;
   n.classList.remove('hide');

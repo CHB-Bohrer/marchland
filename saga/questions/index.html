@@ -16,7 +16,7 @@ html,body{margin:0;height:100%;background:#040506;overflow:hidden}
 #grade.ember{background:radial-gradient(ellipse at 50% 52%,#fff2e6 0%,#dc9a84 62%,#2a0c1c 100%);opacity:.6}
 #grade.ash{background:radial-gradient(ellipse at 50% 50%,#f6f8e6 0%,#b8c094 65%,#1e2a1c 100%);opacity:.55}
 #grade.clear{background:none}
-#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(24,74,110,.9),rgba(4,10,22,.98));color:#ffe6b0;cursor:pointer;text-align:center;z-index:5;font-family:'Cinzel',serif}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgb(23,70,104),rgb(4,10,22));color:#ffe6b0;cursor:pointer;text-align:center;z-index:5;font-family:'Cinzel',serif}
 #start h1{font-size:3.9cqw;letter-spacing:.1em;margin:0 0 .2em;font-weight:800;text-shadow:0 0 30px rgba(255,180,70,.6)}
 #start h2{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:2.8cqw;color:#c8d8f8;margin:0 0 1.4em;font-weight:600}
 #start p{font-size:1.5cqw;opacity:.75;margin:0;letter-spacing:.2em}
@@ -72,6 +72,6 @@ html,body{margin:0;height:100%;background:#040506;overflow:hidden}
 <script>
 /* the backdrops are painted with the film's own lettering, so wait (briefly) for the fonts before painting them */
 const FILES=['art.js','char.js','vcast.js','vsea.js','vsets.js','audio.js','time.js','qlib.js','qmain.js','qplay.js'];
-Promise.race([Promise.all(['800 40px Cinzel','italic 600 27px "Cormorant Garamond"'].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]).then(()=>FILES.forEach(f=>{const s=document.createElement('script');s.src=f+'?v=1';s.async=false;document.body.appendChild(s)}));
+Promise.race([Promise.all(['800 40px Cinzel','italic 600 27px "Cormorant Garamond"'].map(f=>document.fonts.load(f))).catch(()=>{}),new Promise(r=>setTimeout(r,3000))]).then(()=>FILES.forEach(f=>{const s=document.createElement('script');s.src=f+'?v=2';s.async=false;document.body.appendChild(s)}));
 </script>
 </body></html>
