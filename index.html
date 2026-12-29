@@ -4097,6 +4097,19 @@ function settleNewsSay(){
   }).catch(function(){}).then(function(){ newsSay=false; });
   return true;
 }
+/* ── the gods answer the voyage questions (28 Dec) ──  once (fixes/answers1), one chat line; the 'dec28-answers' scroll has the answers */
+var ANSWERS_END=Date.UTC(2027,1,1,5), answerSay=false;
+function settleAnswerSay(){
+  if(!online||answerSay||Date.now()>=CREW_DAY||!G||!G.players||dirty||ELIM||!boardFresh()||(G.fixes&&G.fixes.answers1)) return false;
+  var now=Date.now(), rec0={t:now}; answerSay=true;
+  dbPutIf('/marchland/'+gameCode+'/fixes/answers1',rec0).then(function(x){
+    if(x.halted) return;
+    if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.answers1=x.v; } return; }
+    G.fixes=G.fixes||{}; G.fixes.answers1=rec0; bumpRev().then(ok,fail);
+    plagueChat('Hear ye! You asked about the voyage, and the gods have answered. Captains: January 1 at midnight Eastern, first come, first served. Ships: your first one is free, and each holds 1,000 resources. Open or reload the game to read the rest.',now,'answers1');
+  }).catch(function(){}).then(function(){ answerSay=false; });
+  return true;
+}
 /* ── the gods on captains and newcomers (28 Dec) ──  once (fixes/crew1), before choosing day: one chat line from The gods; the 'dec28-crew' scroll says it too */
 var CREW_FROM=Date.UTC(2026,11,28,17), CREW_DAY=Date.UTC(2027,0,1,5), crewSay=false;   // from December 28, noon, until January 1, midnight, US Eastern
 /* Who has watched the voyage film? The film leaves a mark in this browser when it has been played to the end (saga/voyage/vmain.js);
@@ -11790,6 +11803,7 @@ function render(){
     settleDecreeSay();
     settleNewsSay();
     settleCrewSay();
+    settleAnswerSay();
     settleShotsSay();
     settleHalfSay();
     settleBeautySay();
@@ -14046,6 +14060,17 @@ function shotsPic(){                                    // the steps box, with M
     +'<span style="'+b+'background:#fff;color:#16221d;border:1px solid #b5311c;box-shadow:0 0 0 3px #e0a526">My screenshots</span></div>';
 }
 var NOTES=[
+  {id:'dec28-answers', eyebrow:'Hear ye', title:'&#9973; The gods answer your questions', forNew:true, when:function(){ return Date.now()<ANSWERS_END; },
+   show:{label:'Watch the answers',run:function(){ location.href='saga/questions/'; }},
+   html:'<p><b>When do we choose captains?</b> On January 1 at midnight Eastern, first come, first served. Each captain goes to one player only, so have 4 favourites ready.</p>'
+     +'<p><b>Do we build ships?</b> Yes, from January 1. Your first ship is free! After that you pay in timber, and each ship costs three times the last: 200, 600, 1,800, 5,400, and so on. There is no limit.</p>'
+     +'<p><b>What comes with us?</b> Whatever you load. Each ship holds 1,000 resources: any mix of grain, timber, stone and iron from your stores. Your soldiers stay home. More ships also mean more castles. Every two days, 1/20 of what your old land earns is sent to the new one.</p>'
+     +'<p><b>What if a ship sinks?</b> Its cargo goes down with it. If a player sank it, they can fish out up to half.</p>'
+     +'<p><b>Save or spend?</b> Save timber for ships, and save what you want to carry.</p>'
+     +'<p><b>Do we need marches?</b> No. Each fleet gets 18 moves a day, free.</p>'
+     +'<p><b>Will we meet sea monsters?</b> Probably! Most fleets will, and big fleets are easier to find.</p>'
+     +'<p><b>Can we still see our old land?</b> Yes. You can play there all January, but ships cannot sail back.</p>'
+     +'<p><b>What if we lose everything?</b> At sea, you always get one last ship. In the new land, you can always start again.</p>', go:'We are ready'},
   {id:'dec28-shots', eyebrow:'Hear ye', title:'You can delete your screenshots', forNew:true,
    show:{label:'Show my screenshots',run:function(){ return openMyShots(); }},
    html:'<p>Tap <b>My screenshots</b>, next to the <b>Claim</b> button. On a phone, tap <b>&#127984; Realm</b> first.</p>'+shotsPic()
