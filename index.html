@@ -7828,6 +7828,23 @@ function bestBandBeside(q,r){                        // the biggest band of mine
   for(var i=0;i<6;i++){ var nk=key(q+AX[i][0],r+AX[i][1]), c=G.cells[nk]; if(c&&c.o===ME&&c.b>0&&!building(c)&&c.b>m) m=c.b; }
   return m;
 }
+/* how many soldiers a rival would need to pass 70% against a square of mine: the figure they see when they tap it (asked for by Pietro
+   and Mario, 29 Dec 2026). A rival's own castles never fire on their attack, so each rival with ground beside it is counted apart and
+   the lowest figure shown. */
+function holdNeed(q,r){
+  var by={}, best, i;
+  for(i=0;i<6;i++){ var n=G.cells[key(q+AX[i][0],r+AX[i][1])]; if(n&&n.o&&n.o!==ME) by[n.o]=1; }
+  var rivals=Object.keys(by); if(!rivals.length) rivals=['-'];             // nobody beside it yet: any rival at all ('-' is no one's id, so my guns count)
+  rivals.forEach(function(pid){ var need=soldiersFor70(defenderLine(q,r,pid).p); if(need!=null&&(best==null||need<best)) best=need; });
+  return best==null?null:best;
+}
+function holdText(c){
+  if(c.k===CASTLE&&!isRuin(c)) return 'can&rsquo;t be stormed while it stands';
+  var n=holdNeed(c.q,c.r);
+  if(n===1 && !defenderLine(c.q,c.r,'-').p.length) return 'nobody guards it, so a rival takes it with <b>1 soldier</b>';
+  if(n==null) return 'even 400 soldiers would not have a 70% chance of taking it';
+  return 'a rival needs <b>'+n+' soldier'+(n>1?'s':'')+'</b> for a 70% chance of taking it';
+}
 function cellTitle(c){
   var wet=c.t===RIVER, who=c.o?(c.o===ME?'Your ':esc(nameOf(c.o))+'&rsquo;s '):'', what;
   if(c.k===CASTLE) what=isRuin(c)?'fallen castle':'castle'+(c.l>1?' (level '+ROMAN[c.l]+')':'');
@@ -7837,6 +7854,8 @@ function cellTitle(c){
   else if(isChurch(c)) what='church'+(c.ch.f>Date.now()?' (being raised, ready in '+hoursLeft(c.ch.f)+')':'')+' &middot; on '+(c.t===PLAIN?'plain ground':TERRAIN_NAME[c.t]);
   else what=c.o?'ground ('+TERRAIN_NAME[c.t]+')':'Unclaimed '+TERRAIN_NAME[c.t];
   var t=who+what, sub=[];
+  if(c.q!=null) sub.push('at '+wrapQ(c.q)+','+wrapR(c.r));            // where the square is, written as the chat writes it (asked for by Pudding, 29 Dec 2026)
+  if(c.o===ME && c.q!=null){ var ht=holdText(c); if(ht) sub.push(ht); }
   if(c.o && c.q!=null && !wet){ var sn=''; try{ sn=supplyNote(c); }catch(e){} if(sn) sub.push(sn); }
   if((c.k===CASTLE||c.k===TOWER)&&!wet&&c.t!=null) sub.push('built on '+(c.t===PLAIN?'plain ground':TERRAIN_NAME[c.t]));
   if(c.o&&c.b>0){ sub.push('band of '+c.b); if(c.o===ME && !building(c) && !fedGround(ME)[key(c.q,c.r)]){ var sv0=c.sv||0; sub.push(sv0>STRAND_GRACE_TICKS?'<span class="bad">cut off &mdash; starving, losing a man every tick</span>':'<span class="bad">cut off from every castle and farm &mdash; starves in '+fmtDur((STRAND_GRACE_TICKS-sv0+1)*TICK_MS)+'</span>'); } }
