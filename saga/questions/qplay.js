@@ -4,7 +4,7 @@ let LIVE=[],loading=null;const CLIPS={},ALL_CLIPS=['music'].concat(LINES.map(L=>
 const BYTES={};
 let loaded=0,spoken=0;                                             // how much of the score is here, 0 to 1
 async function withProgress(r){const n=+r.headers.get('content-length');if(!n||!r.body)return r.arrayBuffer();const rd=r.body.getReader(),parts=[];let k=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);k+=value.length;loaded=Math.min(1,k/n)}return new Blob(parts).arrayBuffer()}
-async function grab(id){for(let n=0;n<4;n++){try{const r=await fetch('vo/'+id+'.mp3?v=2');if(r.ok)return await (id==='music'?withProgress(r):r.arrayBuffer())}catch(e){}await new Promise(r=>setTimeout(r,500*(n+1)))}return null}
+async function grab(id){for(let n=0;n<4;n++){try{const r=await fetch('vo/'+id+'.mp3?v=3');if(r.ok)return await (id==='music'?withProgress(r):r.arrayBuffer())}catch(e){}await new Promise(r=>setTimeout(r,500*(n+1)))}return null}
 function fetchAll(){if(BYTES.music)return;const todo=ALL_CLIPS.slice(),done={};ALL_CLIPS.forEach(id=>{BYTES[id]=new Promise(r=>{done[id]=r})});
   const work=async()=>{while(todo.length){const id=todo.shift();done[id](await grab(id))}};const m=todo.shift();grab(m).then(b=>{done[m](b);for(let i=0;i<4;i++)work()})}
 function loadClips(ctx,store,got){fetchAll();const each={};ALL_CLIPS.forEach(id=>{each[id]=BYTES[id].then(b=>b&&new Promise((ok,no)=>ctx.decodeAudioData(b.slice(0),ok,no))).then(buf=>{if(buf){store[id]=buf;if(got)got(id)}}).catch(()=>{})});
