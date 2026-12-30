@@ -75,7 +75,7 @@ dialog{ border:0; border-radius:5px; padding:30px; width:min(470px,calc(100vw - 
   <section class="how" aria-label="How it works">
     <div><b>Look them up</b><p>The roll gives you only a name. Tap it, press &ldquo;Look them up&rdquo; and find out what that captain really did.</p></div>
     <div><b>Match them</b><p>There are twelve advantages, and three captains carry each one. What they did in history is your only clue. Write down your guesses here.</p></div>
-    <div><b>Have a few favourites</b><p id="fav">Nobody can choose yet. Choosing opens on January 1. Each captain goes to one player only, so have a second and a third in mind.</p></div>
+    <div><b>Have a few favourites</b><p id="fav">Nobody can choose yet. Choosing opens on January 1 at noon Eastern, first come, first served. Each captain goes to one player only, so have four in mind.</p></div>
   </section>
   <section class="mine" id="mine" hidden></section>
   <div class="table">
@@ -97,7 +97,7 @@ dialog{ border:0; border-radius:5px; padding:30px; width:min(470px,calc(100vw - 
    claim at the same moment, the second write is refused and that player is told. */
 (function(){
 "use strict";
-var OPENS=Date.UTC(2027,0,1,5), OPEN=!!window.VOYAGE_DEMO||Date.now()>=OPENS;      // choosing opens on 1 January 2027, midnight Eastern
+var OPENS=Date.UTC(2027,0,1,17), OPEN=!!window.VOYAGE_DEMO||Date.now()>=OPENS;      // choosing opens on 1 January 2027, noon Eastern
 if(!OPEN&&OPENS-Date.now()<864e5) setTimeout(function(){ location.reload(); },OPENS-Date.now()+1500);
 var DB=window.VOYAGE_DEMO?'':'https://marchland-352fc-default-rtdb.firebaseio.com', GAME='OCT26', ROLL='voyage_2027';
 try{ var m=/[?&]game=(test[A-Za-z0-9_-]{0,20})/i.exec(location.search); if(m){ GAME=m[1]; ROLL='voyage_'+m[1]; } }catch(e){}

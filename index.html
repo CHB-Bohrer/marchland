@@ -4106,12 +4106,12 @@ function settleAnswerSay(){
     if(x.halted) return;
     if(!x.ok){ if(x.v){ G.fixes=G.fixes||{}; G.fixes.answers1=x.v; } return; }
     G.fixes=G.fixes||{}; G.fixes.answers1=rec0; bumpRev().then(ok,fail);
-    plagueChat('Hear ye! You asked about the voyage, and the gods have answered. Captains: January 1 at midnight Eastern, first come, first served. Ships: your first one is free, and each holds 1,000 resources. Open or reload the game to read the rest.',now,'answers1');
+    plagueChat('Hear ye! You asked about the voyage, and the gods have answered. Captains: January 1 at noon Eastern, first come, first served. Ships: your first one is free, and each holds 1,000 resources. Open or reload the game to read the rest.',now,'answers1');
   }).catch(function(){}).then(function(){ answerSay=false; });
   return true;
 }
 /* ── the gods on captains and newcomers (28 Dec) ──  once (fixes/crew1), before choosing day: one chat line from The gods; the 'dec28-crew' scroll says it too */
-var CREW_FROM=Date.UTC(2026,11,28,17), CREW_DAY=Date.UTC(2027,0,1,5), crewSay=false;   // from December 28, noon, until January 1, midnight, US Eastern
+var CREW_FROM=Date.UTC(2026,11,28,17), CREW_DAY=Date.UTC(2027,0,1,17), crewSay=false;   // from December 28, noon, until choosing opens on January 1, noon, US Eastern (voyage/index.html OPENS)
 /* Who has watched the voyage film? The film leaves a mark in this browser when it has been played to the end (saga/voyage/vmain.js);
    the game copies it to the player's record (notes['film-voyage']; 'film-voyage-said' if they only told us so). Until then the
    scroll comes back when they do, at most once every 4 hours. */
@@ -14079,9 +14079,19 @@ function shotsPic(){                                    // the steps box, with M
     +'<span style="'+b+'background:#fff;color:#16221d;border:1px solid #b5311c;box-shadow:0 0 0 3px #e0a526">My screenshots</span></div>';
 }
 var NOTES=[
+  {id:'jan1-sail', eyebrow:'Hear ye', title:'&#9973; Choose your captain now', forNew:true, when:function(){ return Date.now()>=CREW_DAY && Date.now()<ANSWERS_END; },
+   show:{label:'Choose my captain',run:function(){ location.href='voyage/'; }},
+   html:'<p><b>1. Choose your captain.</b> First come, first served, and your choice is final.</p>'
+     +'<p><b>2. Go to the harbour.</b> Your first ship is free. Load it with goods from your stores.</p>'
+     +'<p><b>3. Set sail.</b> The ships leave on January 1 at 1 PM Eastern. If you come later, you can still sail.</p>'
+     +'<p>You can always get there with the &#9973; button.</p>', go:'Later'},
+  {id:'dec30-noon', eyebrow:'Hear ye', title:'&#9973; Captains open at noon, not midnight', forNew:true, when:function(){ return Date.now()<CREW_DAY; },
+   html:'<p>The gods have changed the time, so that nobody has to choose in the middle of the night.</p>'
+     +'<p><b>Choose your captain:</b> January 1 at <b>noon Eastern</b> (6 PM in Italy). First come, first served.</p>'
+     +'<p><b>Ships leave:</b> January 1 at <b>1 PM Eastern</b> (7 PM in Italy).</p>', go:'I will be there'},
   {id:'dec28-answers', eyebrow:'Hear ye', title:'&#9973; The gods answer your questions', forNew:true, when:function(){ return Date.now()<ANSWERS_END; },
    show:{label:'Watch the answers',run:function(){ location.href='saga/questions/?v=2'; }},
-   html:'<p><b>When do we choose captains?</b> On January 1 at midnight Eastern, first come, first served. Each captain goes to one player only, so have 4 favourites ready.</p>'
+   html:'<p><b>When do we choose captains?</b> On January 1 at noon Eastern, first come, first served. Each captain goes to one player only, so have 4 favourites ready.</p>'
      +'<p><b>Do we build ships?</b> Yes, from January 1. Your first ship is free! After that you pay in timber, and each ship costs three times the last: 200, 600, 1,800, 5,400, and so on. There is no limit.</p>'
      +'<p><b>What comes with us?</b> Whatever you load. Each ship holds 1,000 resources: any mix of grain, timber, stone and iron from your stores. Your soldiers stay home. More ships also mean more castles. Every two days, 1/20 of what your old land earns is sent to the new one.</p>'
      +'<p><b>What if a ship sinks?</b> Its cargo goes down with it. If a player sank it, they can fish out up to half.</p>'
@@ -14094,7 +14104,7 @@ var NOTES=[
    show:{label:'Show my screenshots',run:function(){ return openMyShots(); }},
    html:'<p>Tap <b>My screenshots</b>, next to the <b>Claim</b> button. On a phone, tap <b>&#127984; Realm</b> first.</p>'+shotsPic()
      +'<p>Pick one and delete it. It is gone for good, and you keep your steps and marches. Once a claim has been disputed, its screenshot has to stay.</p>', go:'Got it'},
-  {id:'voyage-captains', eyebrow:'We set sail on January 1', title:'&#9973; Start researching your captain', forNew:true,
+  {id:'voyage-captains', eyebrow:'We set sail on January 1', title:'&#9973; Start researching your captain', forNew:true, when:function(){ return Date.now()<CREW_DAY; },
    html:'<p>Across the ocean lies a new land, and every realm will sail for it. You will need a captain.</p>'
      +'<p><b>Thirty-six captains from history</b> are on the roll, and each one gives an advantage. You can see the names and you can see the advantages, but not which goes with which. <b>Look up what they did</b> and work it out.</p>'
      +'<p><b>Nobody can choose yet.</b> When choosing opens, each captain goes to one player only, so have a few favourites ready. The roll is under the &#9973; button with the map tools, any time you want it.</p>'

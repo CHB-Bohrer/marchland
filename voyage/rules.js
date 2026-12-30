@@ -6,7 +6,7 @@
    Every number a rule turns on is in R. */
 var Voyage=(function(){
 "use strict";
-var R={ day:6, tickMs:4*3600*1000, start:Date.UTC(2027,0,1,13,0,0),        // the ships leave on 1 January 2027, 8 am Eastern
+var R={ day:6, tickMs:4*3600*1000, start:Date.UTC(2027,0,1,18,0,0),        // the ships leave on 1 January 2027, 1 pm Eastern
   move:18, windMove:22, shore:3, sight:5, farSight:8, crew:20, hull:4, food:8, hold:1000, fleets:5,        // crew, hull and hold are per ship; food is in ticks
   range:2, guns:2, volley:12, manning:5, hit:0.40, few:{1:0.70,2:0.60,3:0.50},
   lure:2, monsterMove:2, bite:2, biteMore:3, tough:4, bait:100, baitTicks:4, sated:6, monsterHp:6, monsters:10, storms:3, chest:500,
@@ -156,7 +156,7 @@ var DO={
 function joinable(S,f){ return fleetsOf(S,f.own).filter(function(o){ return o!==f&&dist(o,f)<=1; }); }
 function act(S,pid,what,args){
   if(what==='join_sea') return join_sea(S,pid,args[0]); if(what==='build') return build(S,pid,args[0],args[1],args[2]); if(what==='load') return load(S,pid,args[0],args[1],args[2]);
-  if(!DO[what]) return 'That is not an order.'; var f=own(S,pid,args[0]); if(!f) return 'That fleet is gone.'; if(S.now<R.start) return 'The ships leave on January 1 at 8 in the morning, Eastern time.';
+  if(!DO[what]) return 'That is not an order.'; var f=own(S,pid,args[0]); if(!f) return 'That fleet is gone.'; if(S.now<R.start) return 'The ships leave on January 1 at 1 in the afternoon, Eastern time.';
   return DO[what].apply(null,[S,pid,f].concat(args.slice(1)));
 }
 function rise(S,m,f,E){
