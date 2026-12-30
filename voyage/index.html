@@ -179,13 +179,19 @@ $('claim').onclick=function(){ if(!OPEN) return;
   D.showModal(); $('no').onclick=function(){ D.close(); };
   $('yes').onclick=function(){ if(busy) return; busy=true; this.disabled=true; claim(k,name,4).then(function(t){ busy=false; D.close(); if(t) say(t); else { sel=null; say(''); } draw(); if(!t) $('mine').scrollIntoView({block:'center',behavior:'smooth'}); }); };
 };
+function serverTime(){                                    // the database's clock: a device whose clock runs ahead cannot choose early
+  if(!DB) return Promise.resolve(OPENS); return fetch(url(ROLL+'/clock/'+me.pid),{method:'PUT',body:'{".sv":"timestamp"}'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+}
 function claim(k,name,tries){                            // -> '' when done, or what went wrong
+  return serverTime().then(function(t){ return t<OPENS?'Not yet! Choosing opens in '+Math.ceil((OPENS-t)/60000)+' min. Your clock runs a little ahead.':claimNow(k,name,tries); }).catch(function(){ return 'Could not reach the harbour, so nothing was chosen. Check your connection and try again.'; });
+}
+function claimNow(k,name,tries){
   return readRoll().then(function(r){
     crew=r.v; var had=mineOf(crew);
     if(had) return 'You already have a captain.';
     if(crew[k]) return name+' has just been taken by '+crew[k].n+'. Choose another.';
     var next=Object.assign({},crew); next[k]={pid:me.pid,n:me.name,t:Date.now(),g:log[k]};
-    return writeRoll(next,r.tag).then(function(ok){ if(ok){ crew=next; return ''; } return tries>1?claim(k,name,tries-1):'The quay is crowded. Try again in a moment.'; });
+    return writeRoll(next,r.tag).then(function(ok){ if(ok){ crew=next; return ''; } return tries>1?claimNow(k,name,tries-1):'The quay is crowded. Try again in a moment.'; });
   }).catch(function(){ return 'Could not reach the harbour, so nothing was chosen. Check your connection and try again.'; });
 }
 function refresh(){ if(busy||document.hidden) return; readRoll().then(function(r){ if(busy) return; if(JSON.stringify(r.v)!==JSON.stringify(crew)){ crew=r.v; draw(); } }).catch(function(){}); }
