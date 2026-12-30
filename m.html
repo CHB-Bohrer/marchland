@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Marchland</title></head>
+<body style="font:17px/1.5 Georgia,serif;background:#E5E8E2;color:#16242A;display:grid;place-items:center;min-height:90vh;margin:0;padding:20px;text-align:center"><p id="p">Opening…</p>
+<script>
+(async function(){
+  var say=function(t){ document.getElementById('p').textContent=t; };
+  var h=location.hash.slice(1).split('.'), db='https://marchland-352fc-default-rtdb.firebaseio.com/marchland_shots/';
+  if(typeof DecompressionStream!=='function') return say('This browser is too old for this page. Update it, or open the link on another device.');
+  if(h.length<2||!/^[\w-]+$/.test(h[0])||!h[1]) return say('There is nothing here.');
+  try{
+    var b=function(s){ return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),function(c){ return c.charCodeAt(0); }); };
+    var key=await crypto.subtle.importKey('raw',b(h[1]),'AES-GCM',false,['encrypt','decrypt']);
+    var r=await fetch('m.dat',{cache:'no-cache'}); if(!r.ok) throw 0;
+    var d=new Uint8Array(await r.arrayBuffer()), t=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12));
+    t=await new Response(new Blob([t]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    window.SEAL={id:h[0],key:key,db:db,hash:location.hash};
+    var x=new TextDecoder().decode(t); document.open(); document.write(x); document.close();
+  }catch(e){ say(e&&e.name==='OperationError'?'This link is not complete. Copy the whole link and try again.':'It did not open. Check your connection and reload the page.'); }
+})();
+</script></body></html>
