@@ -14898,6 +14898,10 @@ function join(){
         return;
       }
     }
+    try{                                             // a device that was last playing on another page goes back to it (?old=1 stays here)
+      var hm=localStorage.getItem('nl.home'), hn=localStorage.getItem('nl.marchland.name');
+      if(hm && hn && pidFor(hn)===tryPid && /^#[\w-]+\.[\w-]+$/.test(hm) && !/[?&](old|game)=/.test(location.search)){ G=null; location.replace('m.html'+hm); return; }
+    }catch(e){}
     ME=tryPid; myName=name; myPin=pinIn;
     try{ localStorage.setItem('marchland.name',name); localStorage.setItem('marchland.pin',pinIn); }catch(e){}
     var isNew=!G.players[ME];
