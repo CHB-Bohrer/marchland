@@ -13664,7 +13664,7 @@ function loadLetters(){
       if(!d){ letters.gone[id]=1; return; }
       return unsealLetter(d,ME,id).then(function(l){ letters.list[id]=l; });
     }).catch(function(){ letters.blocked=true; });
-  })).then(function(){ renderLetterBtn(); });
+  })).then(function(){ renderLetterBtn(); popLetter(); });
 }
 function lettersHere(){
   var now=Date.now();
@@ -13684,12 +13684,25 @@ function openShelf(){
     list:here.map(function(x){ return {label:(x.l.read?'':'&#9679; ')+'From '+esc(nameOf(x.l.from)), cost:new Date(x.l.eta).toLocaleDateString(), value:x.id}; }),
     buttons:[{label:'Close',value:null}]}).then(function(res){ if(res.value) readLetter(res.value); });
 }
+/* addresses of this game inside a letter can be tapped */
+function linkText(t){ return esc(t).replace(/https:\/\/chb-bohrer\.github\.io\/marchland\/[\w.\/?=#-]*[\w\/=#-]/g,function(u){ return '<a class="lt-link" href="'+u+'" style="color:inherit;font-weight:700">'+u+'</a>'; }); }
+function burnLetter(id){ delete letters.list[id]; if(me()&&me().lids) delete me().lids[id]; return Promise.all([dbPut(letterPath(ME,id),null),dbPut('/marchland/'+gameCode+'/players/'+ME+'/lids/'+id,null)]).catch(function(){}); }
+/* a letter marked once opens by itself, and is burned when its address is followed */
+function popLetter(){
+  var x=lettersHere().filter(function(x){ return x.l.once&&!x.l.read; })[0]; if(!x) return;
+  if(replaying||document.querySelector('.sc-dlg:not(.hide)')){ setTimeout(popLetter,2000); return; }
+  readLetter(x.id);
+}
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a.lt-link'); if(!a) return; var id=a.closest('.sc-dlg')&&letters.open, l=id&&letters.list[id]; if(!l||!l.once) return;
+  e.preventDefault(); var u=a.href, go=function(){ location.href=u; }; Promise.race([burnLetter(id),new Promise(function(ok){ setTimeout(ok,2500); })]).then(go,go);
+});
 function readLetter(id){
-  var l=letters.list[id]; if(!l) return;
+  var l=letters.list[id]; if(!l) return; letters.open=id;
   if(!l.read){ l.read=Date.now(); dbPut(letterPath(ME,id)+'/read',l.read).catch(function(){}); renderLetterBtn(); }
   scrollDialog({eyebrow:'A letter', title:'From '+esc(nameOf(l.from)),
     html:'<div class="seal" aria-hidden="true">M</div><p class="sc-sub">Sent '+new Date(l.t).toLocaleString()+', arrived '+new Date(l.eta).toLocaleString()+'</p>'
-      +'<p class="letter-text">'+esc(l.text||'')+'</p>',
+      +'<p class="letter-text">'+linkText(l.text||'')+'</p>',
     cancel:null, buttons:[{label:'Delete',value:'del'},{label:'Close',value:null,primary:true}]}).then(function(res){
     if(res.value==='del'){ delete letters.list[id]; if(me().lids) delete me().lids[id]; dbPut(letterPath(ME,id),null).catch(function(){}); dbPut('/marchland/'+gameCode+'/players/'+ME+'/lids/'+id,null).catch(function(){}); renderLetterBtn(); say('The letter is burned.'); }
   });
