@@ -69,7 +69,7 @@ dialog{ border:0; border-radius:5px; padding:30px; width:min(470px,calc(100vw - 
     <g fill="#ffcf73"><rect x="46" y="254" width="10" height="13"/><rect x="62" y="254" width="10" height="13"/><rect x="54" y="276" width="10" height="13"/></g><g fill="#150c08"><rect x="122" y="288" width="13" height="11"/><rect x="156" y="288" width="13" height="11"/><rect x="190" y="288" width="13" height="11"/><rect x="224" y="288" width="13" height="11"/><rect x="258" y="288" width="13" height="11"/></g>
   </svg>
   <a class="back" href="../">&larr; Back to Marchland</a>
-  <div class="words"><h1>Who will carry you across?</h1><p>A new land lies over the ocean. We set sail on January 1. Thirty-six captains from history are waiting, and each one gives you an advantage. Start your research now.</p></div>
+  <div class="words"><h1>Who will carry you across?</h1><p id="lead">A new land lies over the ocean. We set sail on January 1. Thirty-six captains from history are waiting, and each one gives you an advantage. Start your research now.</p></div>
 </header>
 <main>
   <section class="how" aria-label="How it works">
@@ -86,7 +86,7 @@ dialog{ border:0; border-radius:5px; padding:30px; width:min(470px,calc(100vw - 
   </div>
 </main>
 <dialog id="dlg"></dialog>
-<script src="../lang/lang.js?v=1"></script>
+<script src="../lang/lang.js?v=2"></script>
 <script>
 /* ═══ the captains' quay ═══════════════════════════════════════════════════
    Which captain carries which advantage is deliberately NOT in this file, in the repository or in the database:
@@ -161,7 +161,7 @@ function draw(){
   if(sel){ $('claim').hidden=!OPEN||!!mk||!!crew[sel]; $('look').href='https://www.google.com/search?q='+encodeURIComponent(name+' '+(/Tupaia|Creesy|Hawkins|Adams|Phillip|Every/.test(name)?'navigator captain history':'captain history')); }
   $('g').innerHTML=GIFTS.map(function(g){ var n=count(g[0]), d=''; for(var i=0;i<3;i++) d+='<em class="'+(i<n?'f':'')+'"></em>';
     return '<button type="button" class="gift" data-g="'+g[0]+'" aria-pressed="'+(!!sel&&log[sel]===g[0])+'"'+(sel?'':' tabindex="-1"')+'>'+icon(g[0])+'<b>'+g[1]+'</b><span>'+g[2]+'</span><i>'+d+' '+n+' of 3 guessed</i></button>'; }).join('');
-  if(OPEN) $('fav').textContent='Choosing is open. Each captain goes to one player only, and your choice is final.'; var M=$('mine'); M.hidden=!mk;
+  if(OPEN) $('lead').textContent='A new land lies over the ocean. Choose the captain who will carry you there. Each one gives you an advantage.'; if(OPEN) $('fav').textContent='Choosing is open. Each captain goes to one player only, and your choice is final.'; var M=$('mine'); M.hidden=!mk;
   if(mk){ var mn=CAPTAINS.filter(function(n){ return slug(n)===mk; })[0]; M.innerHTML='<b>'+mn+' sails with you.</b>'+(crew[mk].g?'You wrote down &ldquo;'+giftName(crew[mk].g)+'&rdquo;. ':'')+'You will find out if you were right once you are at sea.<br><a class="btn" style="margin-top:12px" href="sail.html">Go to the harbour</a>'; }
 }
 $('names').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; sel=sel===b.dataset.k?null:b.dataset.k; say(''); draw(); if(sel){ var f=$('names').querySelector('[data-k="'+sel+'"]'); f.focus({preventScroll:true}); if(innerWidth<=820){ $('gifts').scrollTop=0; f.scrollIntoView({block:'start',behavior:'smooth'}); } } });

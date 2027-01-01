@@ -2004,4 +2004,7 @@ This stone is already paid for. => Questa pietra è già pagata.
 The next stone is being loaded. => La prossima pietra si sta caricando.
 Leave now and it is wasted. => Se esci ora va sprecata.
 This try will not count. => Questo tentativo non conterà.
+⛵ Choose your captain => ⛵ Scegli il tuo capitano
+⛵ My ships => ⛵ Le mie navi
+Choose the captain who will carry you there. => Scegli il capitano che ti porterà lì.
 `);

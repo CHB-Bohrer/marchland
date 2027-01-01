@@ -668,6 +668,9 @@ html.phone .phud .stat .u{ font-size:8.5px; white-space:nowrap; }
 html.phone .phud #s-march{ order:-1; } html.phone .phud #s-plague{ order:-1; }
 .phud .ph-steps{ flex:0 0 auto; align-self:center; margin:0 6px; min-height:34px; padding:4px 10px; border-radius:17px; font-size:12.5px; font-weight:600; border-color:var(--p0); color:var(--p0); background:var(--paper); white-space:nowrap; }
 .phud .ph-steps.hide{ display:none; }
+/* the way to the captains and the ships, always in sight: under "You are" on a computer, over the map on the phone */
+.voygo{ display:inline-flex; align-items:center; min-height:34px; padding:6px 13px; border-radius:2px; background:#1f6b52; color:#fff; font-weight:600; font-size:13.5px; text-decoration:none; white-space:nowrap; } .voygo:hover{ background:#185541; color:#fff; } .voygo.has{ background:var(--paper); color:#1f6b52; box-shadow:inset 0 0 0 1px #1f6b52; } .voygo.hide{ display:none; }
+#ph-voy{ display:none; } html.pmap #ph-voy:not(.hide){ display:inline-flex; position:absolute; left:10px; top:calc(var(--phud,56px) + 46px); z-index:6; min-height:44px; padding:8px 15px; border-radius:22px; font-size:15px; box-shadow:0 3px 12px rgba(10,30,24,.35); } html.pmap.pmore #ph-voy, html.pmap:has(.cellmenu:not(.hide)) #ph-voy, html.pmap:has(.caravan.onmap:not(.hide)) #ph-voy, html.pmap:has(.ptip.on) #ph-voy{ display:none !important; }
 /* map buttons: the three you need all the time, the rest behind "more" */
 html.phone .mapctl{ top:calc(var(--phud) + 10px); right:10px; gap:8px; }
 html.phone .mapctl > button{ width:44px; height:44px; justify-content:center; padding:0; font-size:18px; border-radius:22px; box-shadow:0 2px 8px rgba(0,0,0,.25); background:var(--surface); }
@@ -854,6 +857,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
           <button id="leave" title="Sign out on this device, e.g. to let someone else play">Switch player</button>
         </div>
         <div class="copybox">
+          <a class="voygo hide" href="voyage/">&#9973; Choose your captain</a>
           <input id="invite" readonly aria-label="Link to the game">
           <button id="copy">Copy link</button>
         </div>
@@ -1215,7 +1219,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 </section>
 
 <button type="button" id="undo-pill" class="hide" aria-live="polite"></button>
-<script src="lang/lang.js?v=1"></script>
+<script src="lang/lang.js?v=2"></script>
 <script src="look/ground.js?v=5"></script>
 <script src="look/men.js?v=1"></script>
 <script>
@@ -10859,6 +10863,17 @@ function drawSickView(){
 })();
 document.getElementById('chronbtn').addEventListener('click',function(){ if(G&&me()) chronOpen(Date.now()-864e5,null,'The last day'); });
 document.getElementById('captbtn').addEventListener('click',function(){ location.href='voyage/'; });   // the captains' roll
+/* "Choose your captain" until this player has one, then "My ships" (Bohrer, 1 January: nobody should need the scroll for it) */
+var voyHas=null;
+function voyPaint(){
+  var ph=document.getElementById('ph-voy'); if(!ph){ ph=document.createElement('a'); ph.id='ph-voy'; ph.className='voygo hide'; document.querySelector('.mapctl').before(ph); }
+  document.querySelectorAll('.voygo').forEach(function(a){ a.classList.toggle('hide',voyHas===null); a.classList.toggle('has',!!voyHas); a.href=voyHas?'voyage/sail.html':'voyage/'; a.innerHTML='&#9973; '+(voyHas?'My ships':'Choose your captain'); });
+}
+function voyLook(){
+  if(gameCode!=='OCT26'||!ME||Date.now()<CREW_DAY||voyHas||document.hidden) return;
+  dbGet('/marchland/voyage_2027/crew').then(function(c){ voyHas=Object.keys(c||{}).some(function(k){ return c[k]&&c[k].pid===ME; }); voyPaint(); }).catch(function(){ if(voyHas===null){ voyHas=false; voyPaint(); } });
+}
+setInterval(voyLook,20000); document.addEventListener('visibilitychange',voyLook); window.addEventListener('pageshow',voyLook);
 document.getElementById('sagabtn').addEventListener('click',function(){      // the Saga cartoons, to watch again any time
   var L='display:block;text-align:center;text-decoration:none;margin:8px 0';
   scrollDialog({eyebrow:'Sound on', title:'The Marchland Saga', cancel:null,
@@ -16124,6 +16139,7 @@ function phoneTab(t){
 }
 function phoneInGame(){ var g=document.getElementById('game'); return !!(g&&!g.classList.contains('hide')); }   // the map shell only once the board is open, never over the sign-in screen
 enterGame=(function(orig){ return function(isNew){ var r=orig(isNew); if(PHONE){ phoneTab('map'); if(me()){ centreOn(me().q,me().r); draw(); } } return r; }; })(enterGame);
+enterGame=(function(orig){ return function(isNew){ var r=orig(isNew); voyLook(); return r; }; })(enterGame);
 function showMapArea(o){
   if(PHONE){ phoneTab('map'); return; }
   document.querySelector('.canvas-pad').scrollIntoView(o);
