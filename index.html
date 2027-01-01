@@ -1215,6 +1215,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 </section>
 
 <button type="button" id="undo-pill" class="hide" aria-live="polite"></button>
+<script src="lang/lang.js?v=1"></script>
 <script src="look/ground.js?v=5"></script>
 <script src="look/men.js?v=1"></script>
 <script>
@@ -16214,7 +16215,7 @@ setInterval(function(){
   if(!PHONE||!phoneShell) return;
   var n=0; ['disputealert','caravanalert','hungeralert','newlandbar','claimnote'].forEach(function(id){ var e=document.getElementById(id); if(e&&!e.classList.contains('hide')&&e.textContent.trim()) n++; });
   var bd=document.getElementById('ph-badge'); bd.textContent=n||''; bd.classList.toggle('hide',!n);
-  var bi=document.getElementById('bankinfo'), un=bi&&/not claimed/i.test(bi.textContent);
+  var bi=document.getElementById('bankinfo'), un=bi&&/not claimed|non ancora registrat/i.test(bi.textContent);
   var chip=document.getElementById('ph-steps'); if(chip.classList.contains('hide')===!!un){ chip.classList.toggle('hide',!un); phoneMeasure(); }
 },1500);
 applyDevice(devPref());
