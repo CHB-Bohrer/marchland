@@ -112,7 +112,7 @@ html.hv h1::after{ content:""; display:inline-block; width:1.05em; height:.7em; 
 @media (prefers-color-scheme: dark){ .thanks{ color:#F0B26A !important; } }
 /* ═══ end of the HARVEST LAYER (CSS) ═══ */
 
-/* ═══ CHRISTMAS LAYER (CSS) — 1 Dec to 6 Jan, see the CHRISTMAS LAYER block in the script ═══ */
+/* ═══ CHRISTMAS LAYER (CSS) — taken down 1 Jan 2027, see the CHRISTMAS LAYER block in the script ═══ */
 #xmassky{ display:none; }
 html.xm #xmassky{ display:block; position:fixed; inset:0; pointer-events:none; z-index:-1;
   background:
@@ -11466,8 +11466,10 @@ function harvestPaint(){                                // the page: glow, moon,
    woods; presents in the fields; snowmen on open ground; skaters on the frozen rivers; Santa hats on soldiers and
    elf caps on working folk; and now and then Santa's sleigh crosses the sky, dropping a present or two. On
    24–26 December there is more of everything and a banner over the page. The 🎄 button turns it all off.
-   ?xmas=1 forces it on outside the season (for testing). */
-var XMAS_OK=(function(){ var d=new Date(), m=d.getMonth(); return m===11||(m===0&&d.getDate()<=6)||/[?&]xmas=1/.test(location.search); })();
+   ?xmas=1 forces it on (for testing).
+   TAKEN DOWN on 1 January 2027 at King Bohrer's word, before Twelfth Night: XMAS_OK is off, so none of this is drawn
+   and the 🎄 button stays hidden. */
+var XMAS_OK=/[?&]xmas=1/.test(location.search);   // taken down on 1 Jan 2027: off for everybody, whatever the date, until somebody puts it up again
 var XMAS_ON=true; try{ XMAS_ON=localStorage.getItem('marchland.xmas')!=='0'; }catch(e){}
 function xmasOn(){ return XMAS_OK&&XMAS_ON; }
 function xmasDay(){ var d=new Date(); return (d.getMonth()===11&&d.getDate()>=24&&d.getDate()<=26)||/[?&]xmas=day/.test(location.search); }
@@ -14158,7 +14160,7 @@ var NOTES=[
    html:'<p><b>Every empire ends.</b> Rome had its roads, its legions and its marble, and still the lights went out. Now it is the turn of the empire of <b>Sir Charlton</b>.</p>'
      +'<p><b>His land is crumbling.</b> Square by square it falls, from the far borders inward, with everything that stands on it. Fog lies over the fields, crows sit on the walls and only the monks keep a candle burning. His keep falls last, on <b>New Year&rsquo;s Eve</b>. By the new year he is gone.</p>'
      +'<p><b>What falls is free ground.</b> Only ruins are left there, and anyone may claim them.</p>', go:'So ends an empire'},
-  {id:'dec17-krampus', eyebrow:'Word from the gods', title:'&#128121; The gods unchain Krampus on Theo', when:function(){ return !!krampus(); },
+  {id:'dec17-krampus', eyebrow:'Word from the gods', title:'&#128121; The gods unchain Krampus on Theo', when:function(){ return !!krampus() && Date.now()<krampus().t+KRAMPUS_MS; },
    html:'<p><b>The gods warned you all.</b> Davide was buried in coal for a filthy word, and still Theo dared to say &ldquo;fart&rdquo;.</p>'
      +'<p><b>The punishment.</b> Coal was too gentle, so the gods have unchained <b>Krampus</b>. For <b>two days</b> night lies over Theo&rsquo;s land while Krampus stomps from square to square, snatching logs and stones into the basket on his back. He carries off <b>a third of Theo&rsquo;s timber and stone</b>, and his hoofprints are there for all to see.</p>'
      +'<p><b>A warning to all.</b> The gods&rsquo; patience is spent. Whoever speaks it next will find out what comes after Krampus.</p>', go:'The gods have spoken'},
@@ -14166,13 +14168,6 @@ var NOTES=[
    html:'<p><b>The gods do not like the word &ldquo;farted&rdquo;.</b> Davide spoke it, and the heavens have answered.</p>'
      +'<p><b>The punishment.</b> For <b>two days</b>, lumps of coal rain down on every square Davide holds, and black heaps of it lie across his land for all to see.</p>'
      +'<p><b>A warning to all.</b> Keep your tongues clean in the chats. The gods have plenty more coal.</p>', go:'The gods have spoken'},
-  {id:'dec13-christmas', eyebrow:'Hear ye', title:'&#127876; Christmas comes to Marchland', forNew:true,
-   html:'<p>The snow lies deep, and the whole realm has dressed for the season.</p>'
-     +'<p><b>Lights</b> are strung along every border and twinkle through the night. <b>Wreaths</b> hang on the castle gates, and <b>stars</b> shine over every keep and tower. The woods are full of <b>decorated trees</b>, there are <b>presents</b> in the fields, <b>snowmen</b> on the open ground and <b>skaters</b> on the frozen rivers.</p>'
-     +'<p>Your soldiers wear <b>Santa hats</b> (unless you dressed them in another helmet), and the farm hands and miners wear <b>elf caps</b>. Keep an eye on the sky: now and then <b>Santa&rsquo;s sleigh</b> flies over, and a present or two tumbles out. On Christmas Eve and Christmas Day he comes twice as often.</p>'
-     +'<p>It is all for the eyes and changes nothing in the game. It stays until Twelfth Night (6 January). The &#127876; button beside the map turns it off and on.</p>'
-     +'<p><b>One correction to the rules.</b> The How to play guide said castles never catch the plague. That has not been true since 30 November: <b>castles can catch it</b>, and a sick castle can be lost like any square, except your <b>last standing castle</b>, which the plague never takes. Only churches are safe. The guide now says so.</p>'
-     +'<p style="text-align:center"><i>Merry Christmas, lords and ladies of Marchland.</i></p>', go:'Merry Christmas!'},
   {id:'dec13-answers', eyebrow:'The gods have read the chats', title:'&#9889; Answers, and two fixes', forNew:false,
    html:'<p><b>Your stores now show what you can spend.</b> The numbers at the top were rounded up, so 9.6 iron showed as 10, while a caravan or a price only lets you use whole ones (9). Now they all count the same way. Thanks to <b>Anna</b> for the report. The &ldquo;per tick&rdquo; figures are also tidied to one decimal.</p>'
      +'<p><b>Land lost to the plague.</b> A square that stays sick for 3 days without a priest&rsquo;s cure or a burning has a <b>1 in 5 chance of being lost</b>: it becomes nobody&rsquo;s. That used to be told in one easy-to-miss line. Now a banner at the top says how many squares the plague took, and stays until you press <b>Got it</b>. If ground vanished while you were away, this is the likely cause, not another player.</p>'
