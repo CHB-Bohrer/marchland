@@ -4989,6 +4989,7 @@ function flushTouched(){
 }
 
 /* offline accrual: harvest and decay are computed from elapsed real time */
+var SHIPS_LEFT=Date.UTC(2027,0,1,18);                  // 1 January 2027, 1 pm Eastern (R.start in voyage/rules.js)
 function catchUp(pid){
   var pl=G.players[pid]; if(!pl) return 0;
   var ticks=Math.min(MAX_TICKS,Math.floor((Date.now()-(pl.lastTick||Date.now()))/TICK_MS));
@@ -4999,6 +5000,7 @@ function catchUp(pid){
     var R=ratesFor(pid,tickEnd);                                         // (the moment this tick ends: which wagons were still rolling, and which land was still burning)
     pl.res.stone+=R.out.stone; pl.res.timber+=R.out.timber; pl.res.iron+=R.out.iron;
     pl.res.grain+=R.out.grain-(R.mouths-R.wagons+wagonsAt(pid,tickEnd));
+    if(tickEnd>SHIPS_LEFT){ pl.ern=pl.ern||{}; GOODS.forEach(function(g){ pl.ern[g]=Math.round(((pl.ern[g]||0)+(R.out[g]||0))*100)/100; }); }   // all this land has earned since the ships left: 1/20 of it follows its owner to the new land
     if(pl.res.grain<0){                       // hungry soldiers desert (and trebuchets are abandoned), biggest group first
       var gone=Math.ceil(-pl.res.grain/2), gone0=gone, tbGone=0; pl.res.grain=0;
       var groups=bandsOf(pid).map(function(bd){ return {k:bd.k,n:bd.n,f:'b'}; });
@@ -5898,6 +5900,7 @@ function absorbMine(v){                                // → true when v was an
     if(v.cq && (!pl.cq || v.cq.k>pl.cq.k || (v.cq.k===pl.cq.k && (v.cq.n||0)>(pl.cq.n||0)))) pl.cq=v.cq;   // chat messages this tick: the higher count wins
     ['notes','cvGot','hxIn','hxOut','cvOut','cvPub'].forEach(function(f){ if(v[f]){ pl[f]=pl[f]||{}; for(var k in v[f]) if(pl[f][k]==null) pl[f][k]=v[f][k]; } });
     if((v.wv||0)>(pl.wv||0)) pl.wv=v.wv;
+    if(v.ern){ pl.ern=pl.ern||{}; for(var eg in v.ern) if(!(pl.ern[eg]>=v.ern[eg])) pl.ern[eg]=v.ern[eg]; }
     if(v.led) ledMerge(pl,v.led);
   }
   if(v.res) meBase=snapRes(v.res);
