@@ -192,8 +192,8 @@ function snap(S1,jump){                                    // bring the picture 
 }
 function seeAll(){ if(!ME) return; var k=V.sight(G0,ME); mine().forEach(function(p){ reveal(p,k); }); var h=G0.P[ME]&&V.port(G0,ME); if(h) reveal(h,4); keepFog(); }
 function reveal(p,k){ for(var r=p.r-k;r<=p.r+k;r++) for(var q=p.q-k;q<=p.q+k;q++){ var i=idx(q,r); if(i>=0&&V.dist({q:q,r:r},p)<=k) SEEN[i]=1; } }
-function keepFog(){ var s='',i,b; for(i=0;i<SEEN.length;i+=6){ b=0; for(var j=0;j<6;j++) b=b*2+(SEEN[i+j]?1:0); s+=String.fromCharCode(48+b); } if(s!==keepFog.s){ keepFog.s=s; store('marchland.voyage.fog.'+ROLL+'.'+ME,s); } }
-function loadFog(){ var s=store('marchland.voyage.fog.'+ROLL+'.'+ME)||'', i, j; for(i=0;i<G.length;i++){ SEEN[i]=0; FOG[i]=1; } for(i=0;i<s.length;i++) for(j=0;j<6;j++) if((s.charCodeAt(i)-48)>>(5-j)&1&&i*6+j<G.length){ SEEN[i*6+j]=1; FOG[i*6+j]=0; } }
+function keepFog(){ var s='',i,b; for(i=0;i<SEEN.length;i+=6){ b=0; for(var j=0;j<6;j++) b=b*2+(SEEN[i+j]?1:0); s+=String.fromCharCode(48+b); } if(s!==keepFog.s){ keepFog.s=s; store('marchland.voyage.fog2.'+ROLL+'.'+ME,s); } }
+function loadFog(){ var s=store('marchland.voyage.fog2.'+ROLL+'.'+ME)||'', i, j; for(i=0;i<G.length;i++){ SEEN[i]=0; FOG[i]=1; } for(i=0;i<s.length;i++) for(j=0;j<6;j++) if((s.charCodeAt(i)-48)>>(5-j)&1&&i*6+j<G.length){ SEEN[i*6+j]=1; FOG[i*6+j]=0; } }
 function busyOwn(){ return acts.some(function(e){ return e.t!=='snap'; }); }
 function busy(){ return acts.length>0; }
 function cur(){ var f=sel&&G0&&V.get(G0,sel); if(!f||f.own!==ME){ f=mine()[0]||null; sel=f?f.id:null; } return f; }
