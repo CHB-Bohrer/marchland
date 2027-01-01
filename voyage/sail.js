@@ -202,7 +202,7 @@ function sailing(){ return now()>=R.start; }
 /* ── words and buttons ── */
 function local(t){ return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); }
 function span(ms){ var m=Math.max(1,Math.ceil(ms/60000)), h=Math.floor(m/60), d=Math.floor(h/24); return d?plural(d,'day')+(h%24?' '+h%24+' h':''):h?h+' h'+(m%60?' '+m%60+' min':''):m+' min'; }
-function clock(){ var t=now(), w, u; if(t<R.start){ w='In harbour'; u='Ships leave in '+span(R.start-t); } else { var k=V.due(t), nx=R.start+(k+1)*R.tickMs, dawn=R.start+(Math.floor(k/R.day)+1)*R.day*R.tickMs; w='Day '+(Math.floor(k/R.day)+1)+' at sea'; u=(W<700?'New moves in ':'New moves at '+local(dawn)+', in ')+span(dawn-t); $('until').title='The next four hours pass at '+local(nx); } $('when').textContent=w; $('until').textContent=trouble||u; }
+function clock(){ var t=now(), w, u; if(t<R.start){ w='In harbour'; u=(W<700?'Leave in ':'Ships leave in ')+span(R.start-t); } else { var k=V.due(t), nx=R.start+(k+1)*R.tickMs, dawn=R.start+(Math.floor(k/R.day)+1)*R.day*R.tickMs; w='Day '+(Math.floor(k/R.day)+1)+' at sea'; u=(W<700?'Moves in ':'New moves at '+local(dawn)+', in ')+span(dawn-t); $('until').title='The next four hours pass at '+local(nx); } $('when').textContent=w; $('until').textContent=trouble||u; }
 function chips(){
   $('fleets').innerHTML=mine().map(function(f){ return '<button data-f="'+f.id+'" class="'+(f.id===sel?'on':'')+'" aria-pressed="'+(f.id===sel)+'"><b>'+esc(f.name)+'</b>'+plural(f.ships,'ship')+(sailing()?', '+plural(f.left,'move')+' left':'')+'<br>'+f.crew+' crew'+(f.sick?', <span class="ill">'+f.sick+' sick</span>':'')+'<br>'+(f.food?'Fresh food for '+(f.food*4)+' h':'<span class="bad">No fresh food</span>')+'</button>'; }).join('');
 }
@@ -345,7 +345,8 @@ cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',function(e){ e.preventDefault(); S=Math.max(12,Math.min(70,S*Math.exp(-e.deltaY*0.0012))); },{passive:false});
 $('fleets').addEventListener('click',function(e){ var b=e.target.closest('[data-f]'); if(!b) return; sel=look=b.dataset.f; if(!busy()) log=[]; paint(); });
 $('how').onclick=function(){ box('<h2>How the voyage works</h2>'+TIP+rules(),[['Close',shut]]); };
-$('snd').onclick=function(){ sound=!sound; this.textContent=sound?'Sound on':'Muted'; this.setAttribute('aria-pressed',sound); };
+function sndLabel(){ var b=$('snd'), t=sound?'Sound on':'Muted'; b.textContent=innerWidth<700?(sound?'\uD83D\uDD0A':'\uD83D\uDD07'):t; b.setAttribute('aria-label',t); b.setAttribute('aria-pressed',sound); }
+$('snd').onclick=function(){ sound=!sound; sndLabel(); }; sndLabel(); addEventListener('resize',sndLabel);
 addEventListener('resize',size); size(); paint(); loadFog();
 function begin0(){ whoAmI().then(function(){ if(!ME){ ME=null; return; } loadFog(); return serverClock().then(myCaptain).then(function(c){ crew=c; return oldSlip(); }).then(function(){ return pull(true); }).then(function(){ if(!G0){ G0=V.create(1); G0.now=now(); rev=0; } var f=cur(), h=f||(G0.P[ME]?V.port(G0,ME):V.PORTS[18]), p=pos(h); if(!f&&!G0.P[ME]) reveal(h,6); camX=p[0]+(W>700?4:1); camY=p[1]; look=f?f.id:null; paint(); }); }).catch(function(){ trouble='Cannot reach the sea just now. Trying again.'; clock(); setTimeout(begin0,8000); }); }
 begin0();
