@@ -6,7 +6,7 @@
    What players write (chat, letters, names) is never changed; in the chat a "Traduci" link opens Google Translate. */
 (function(){
 "use strict";
-var V=2, KEY='marchland.lang', here=(document.currentScript||{}).src||'', BASE=here.replace(/[^\/]*$/,'');
+var V=3, KEY='marchland.lang', here=(document.currentScript||{}).src||'', BASE=here.replace(/[^\/]*$/,'');
 var on=false, want=false; try{ want=localStorage.getItem(KEY)==='it'; }catch(e){}
 var DICT=null, TPL=[], memo=new Map(), texts=new WeakMap(), attrs=new WeakMap(), ATTR=['title','aria-label','placeholder','alt'];
 var SKIP='script,style,textarea,[translate=no],.msg .txt,.letter-txt,#invite,#myname';

@@ -534,7 +534,7 @@ button.go[aria-disabled="true"]:hover{ background:var(--surface); color:var(--p0
 .coach-tag{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--brass); white-space:nowrap; flex:0 0 auto; }
 .coach-txt{ flex:1 1 auto; min-width:0; }
 .coach button{ flex:0 0 auto; padding:6px 11px; }
-.coach .coach-x{ border:0; background:transparent; color:var(--ink-2); padding:4px 6px; }
+.coach .coach-x{ border:0; background:transparent; color:var(--ink-2); padding:4px 6px; min-width:44px; min-height:44px; margin:-6px -8px -6px 0; font-size:17px; }
 .coach .coach-x:hover:not(:disabled){ color:var(--ink); }
 @keyframes coachflash{ 0%,45%{ background:var(--cb-flash); } 100%{ background:var(--surface); } }
 .coach.flash{ animation:coachflash 2.6s ease-out; }
@@ -887,7 +887,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
         <div class="stat"><span class="k">Iron</span><span class="v" id="v-iron">0</span><span class="u" id="u-iron" title="soldiers">+0 / tick</span></div>
         <div class="stat" id="s-grain"><span class="k">Grain</span><span class="v" id="v-grain">0</span><span class="u" id="u-grain">+0 net</span></div>
         <div class="stat"><span class="k">Soldiers</span><span class="v" id="v-field">0</span><span class="u" id="u-field">in bands</span></div>
-        <div class="stat" id="s-gar"><span class="k">Garrison</span><span class="v" id="v-gar">0/0</span><span class="u" id="u-gar">manned</span></div>
+        <div class="stat" id="s-gar" role="button" tabindex="0" style="cursor:pointer" title="The soldiers inside your castles. Tap to see what they need."><span class="k">Garrison</span><span class="v" id="v-gar">0/0</span><span class="u" id="u-gar">manned</span></div>
         <div class="stat" id="s-march"><span class="k">Marches</span><span class="v" id="v-march">0</span><span class="u" id="u-march">squares</span></div>
         <div class="stat plague-stat hide" id="s-plague" role="button" tabindex="0" title="Squares sick with the plague across all of Marchland (sickness still hiding is not counted). Tap for the plague view."><span class="k">&#9763; Plague</span><span class="v" id="v-plague">0</span><span class="u" id="u-plague">sick squares</span></div>
       </div>
@@ -1219,7 +1219,7 @@ html.phone.pmap .ptip.on{ display:block; position:fixed; left:12px; right:12px; 
 </section>
 
 <button type="button" id="undo-pill" class="hide" aria-live="polite"></button>
-<script src="lang/lang.js?v=2"></script>
+<script src="lang/lang.js?v=3"></script>
 <script src="look/ground.js?v=5"></script>
 <script src="look/men.js?v=1"></script>
 <script>
@@ -1443,11 +1443,11 @@ function dbPut(path,val){
    wrote; what others changed meanwhile is left alone. A square whose owner changed, or that is removed or new,
    is still written whole. CBASE: square key -> JSON of the last copy known to be in the database. */
 var CBASE={}, CELL_SKIP={q:1,r:1,t:1};
-function setCellBase(cells){ CBASE={}; if(cells) for(var k in cells) CBASE[k]=JSON.stringify(cells[k]); }
+function setCellBase(cells){ CBASE={}; for(var w in CQ) if(!CQ[w].n) delete CQ[w]; if(cells) for(var k in cells) CBASE[k]=JSON.stringify(cells[k]); }
 function markBase(k,json){ if(json==null||json==='null') delete CBASE[k]; else CBASE[k]=json; }
-function cellDiff(k,val){                              // -> null: write the square whole; else {field: new value or null}
+function cellDiff(k,val,base){                              // -> null: write the square whole; else {field: new value or null}
   if(!online || val==null || typeof val!=='object') return null;
-  var b=CBASE[k]; if(b==null) return null;
+  var b=base||CBASE[k]; if(b==null) return null;
   var bo; try{ bo=JSON.parse(b); }catch(e){ return null; }
   if(!bo || typeof bo!=='object' || (bo.o||null)!==(val.o||null)) return null;
   var d={}, n=0, f;
@@ -5937,13 +5937,63 @@ function pushMeNow(tries){
     });
   });
 }
+/* ── saving a square ── (1 Jan 2027) The square is read again just before it is written, and the write only lands if nobody
+   changed it in between (an ETag). Until now the owner was written along with every change, from this screen's own copy, so a
+   screen that had not yet heard that a square was taken gave it back to its old owner with the next wall or tower (20,44 on
+   31 Dec: Pudding took it, and nine minutes later Pietro's tower there handed it back). Now a square that has changed hands is
+   never written over: this screen takes the true square, pays back what was just spent on it and says so.
+   Saves of one square go one after another. CQ: square key -> {base: the last copy known to be in the database, n: saves
+   waiting, p: the last of them, off: saves numbered up to this are dropped}. Resolves false when the square was lost. */
+var CQ={}, cellSeq=0, cellWait=0;
+function saving(){ return cellWait>0 && Date.now()-lastWrite<60000; }   // (a save that hangs holds the board up for a minute at most)
+function ownerIn(json){ var v=json?JSON.parse(json):null; return (v&&v.o)||null; }
 function pushCell(q,r){
   if(!G) return Promise.resolve();
   var k=key(q,r); cellsGen++;
-  var val=G.cells[k]||null, json=JSON.stringify(val), d=cellDiff(k,val), w;
-  if(d){ if(!Object.keys(d).length) return Promise.resolve(); w=dbPatch('/marchland/'+gameCode+'/cells/'+k,d); }   // only what changed
-  else w=dbPut('/marchland/'+gameCode+'/cells/'+k,val);                                                              // new, removed or changed hands: whole
-  return w.then(function(){ markBase(k,json); }).then(bumpRev).then(ok,fail);
+  var json=JSON.stringify(G.cells[k]||null);
+  if(!online) return dbPut('/marchland/'+gameCode+'/cells/'+k,G.cells[k]||null).then(function(){ markBase(k,json); }).then(bumpRev).then(ok,fail);
+  var st=CQ[k]||(CQ[k]={base:CBASE[k]||null, n:0, p:Promise.resolve(), off:0}), no=++cellSeq;
+  st.n++; cellWait++; lastWrite=Date.now(); st.last=json;             // three quick walls: the first save to go carries all three, and the others find nothing left to do
+  st.p=st.p.then(function(){ return no<=st.off?false:st.last===(st.base||'null')?true:saveCell(k,st.last,st,0); }).then(function(res){ if(res===true) ok(); return res; },fail)
+    .then(function(res){ cellWait--; if(!--st.n && !dirty) delete CQ[k]; return res; });
+  return st.p;
+}
+function saveCell(k,json,st,tries){
+  var path='/marchland/'+gameCode+'/cells/'+k, val=JSON.parse(json);
+  return dbGetTag(path).then(function(x){
+    var now=(x.v&&x.v.o)||null, d=null, out=val;
+    if(now!==ownerIn(st.base) && now!==((val&&val.o)||null)){ st.off=cellSeq; lostCell(k,x.v,st); return false; }
+    if(x.v && st.base) d=cellDiff(k,val,st.base);                  // only what changed; a square that is new, removed or changed hands is written whole
+    if(d){ if(!Object.keys(d).length) return true; out=x.v; for(var f in d){ if(d[f]===null) delete out[f]; else out[f]=d[f]; } }
+    return dbPutIf(path,out,x.tag).then(function(w){
+      if(w.ok){ st.base=json==='null'?null:json; markBase(k,json); bumpRev().catch(fail); return true; }
+      if(w.halted) return;
+      if(tries>=5) throw new Error('this square keeps changing');
+      return saveCell(k,json,st,tries+1);
+    });
+  });
+}
+/* somebody else holds the square now: take it as it is, and give back what was spent on it since this screen last knew it */
+function lostCell(k,now,st){
+  var mine=G.cells[k]||null, was=st.base?JSON.parse(st.base):null, back={}, marches=0, pl=me(), p=k.split('_'), q=parseInt(p[0],10), r=parseInt(p[1],10);
+  if(pl && mine && mine.o===ME){
+    if(!was || was.o!==ME) marches=1;                                   // newly claimed, or a bridge begun: one march
+    else if(mine.rd && !was.rd) marches=ROAD_MARCH;
+    var cs=mine.cs||{}, wasMine=was&&was.o===ME?was:null;
+    ['k','w','br','rd'].forEach(function(part){
+      if(!cs[part]) return; var old=!wasMine?{}:part==='k'||part==='w'?spentOn(wasMine,part,q,r):(wasMine.cs&&wasMine.cs[part])||{};
+      for(var g in cs[part]){ var n=cs[part][g]-(old[g]||0); if(n>0) back[g]=(back[g]||0)+n; }
+    });
+    for(var b=wasMine?beautyOf(wasMine):0;b<beautyOf(mine);b++) back.timber=(back.timber||0)+BEAUTY[b].c;
+    GOODS.forEach(function(g){ if(back[g]) pl.res[g]=(pl.res[g]||0)+back[g]; }); pl.squares+=marches;
+  }
+  if(now) G.cells[k]=now; else delete G.cells[k];
+  st.base=now?JSON.stringify(now):null; markBase(k,st.base); cellsGen++; refetch=true;
+  render();
+  if(!pl || !((mine&&mine.o===ME) || (was&&was.o===ME))) return;
+  if(hasGoods(back)||marches) pushMe();
+  var paid=(hasGoods(back)?goodsText(back):'')+(marches?(hasGoods(back)?' and ':'')+marches+' march':'');
+  nope('<span class="bad"><b>That square has changed hands.</b></span> '+(now&&now.o?'It belongs to '+esc(nameOf(now.o))+' now.':'It is not yours any more.')+(paid?' You get back '+paid+'.':''));
 }
 /* one cell fresh from the database, with its ETag; and the write that only lands if it is unchanged */
 function cellFresh(q,r){
@@ -6005,7 +6055,7 @@ function applyRemote(remote){
 }
 var refetch=false;                                  // set when a pull was thrown away as stale
 function pull(){
-  if(!G||pulling||dirty) return;
+  if(!G||pulling||dirty||saving()) return;               // (a square still being saved: the board would come back without it)
   if(typeof document!=='undefined' && document.hidden) return;   // a hidden tab costs nothing
   pulling=true;
   var started=Date.now();
@@ -6018,7 +6068,7 @@ function pull(){
       pulling=false;
       // I wrote something while this was in flight, so the copy that came back
       // may be missing it. Drop it and fetch again on the next poll.
-      if(lastWrite>=started){ refetch=true; return; }
+      if(lastWrite>=started||saving()){ refetch=true; return; }
       refetch=false;
       myRev=rev; dlRev=rev; dlAt=Date.now();
       var changedBoard=applyRemote(remote);
@@ -7615,7 +7665,9 @@ function moveClick(q,r){
   sel=null;
   logMove('mv',q,r,[oq,or],null,0,{n:send,tb:sendt||null});
   render();
-  putPath('/treks/'+id,tk).then(function(){ return pushCell(oq,or); });
+  putPath('/treks/'+id,tk).then(function(){ return pushCell(oq,or); }).then(function(landed){
+    if(landed===false && G.treks && G.treks[id]){ delete G.treks[id]; putPath('/treks/'+id,null); render(); }   // the square they stood on had already been taken, and they with it: nobody set off
+  });
   say('<b>'+(send?send+' soldier'+(send>1?'s':''):'')+(send&&sendt?' and ':'')+(sendt?sendt+' trebuchet'+(sendt>1?'s':''):'')+'</b> set off &mdash; no marches spent. They arrive in <b>'+pathText(tp)+'</b>, and guard nothing until they do.'+(skSeen?' <span class="bad">They are sick, and carry the plague with them: the square they stop on will catch it.</span>':''));
 }
 /* where a walking band is right now: its map coordinates (on the copy of the world nearest the view) and screen point */
@@ -11892,7 +11944,7 @@ function render(){
   ['stone','timber','iron'].forEach(function(rs){ var e=document.getElementById('u-'+rs); if(e) e.textContent='+'+fmtRate(R.out[rs])+' / tick'; });   // nothing eats these, so the net is the harvest
   document.getElementById('s-grain').classList.toggle('warn',R.net<0);
   document.getElementById('v-gar').textContent=R.gar[0]+'/'+R.gar[1];
-  document.getElementById('u-gar').textContent=R.gar[0]<R.gar[1]?(R.gar[1]-R.gar[0])+' short — decaying':'manned';
+  document.getElementById('u-gar').textContent=R.gar[0]<R.gar[1]?'castles need '+(R.gar[1]-R.gar[0])+' more':'manned';
   document.getElementById('s-gar').classList.toggle('warn',R.gar[0]<R.gar[1]);
   var ca=castleAlert(ME);
   if(ca){ document.getElementById('u-gar').textContent=ca.short; document.getElementById('s-gar').classList.add('warn'); }
@@ -15474,6 +15526,17 @@ function coachPlan(){
   if(pl.res.stone>=30){ var bw=borderCell(); if(bw) return {key:'wall', txt:'Spare stone? A <b>wall</b> on a border cell makes it cost attackers more to take.'+extra, mode:'wall', target:bw, label:'Idea: a wall here', go:'Suggest a spot'}; }
   return {key:'rest', txt:(done?'That&rsquo;s everything for today &mdash; tomorrow&rsquo;s steps bring new marches.':'Nothing to spend until you claim some steps.')+' Say hello in the chat at the bottom of the screen.', el:'chat-in', go:'Open the chat'};
 }
+/* (1 Jan 2027, Mario asked what "6 short" meant) the Garrison box, explained with this player's own castles */
+function garrisonBox(){
+  if(!G||!me()) return;
+  var L=myCastleCells(ME).map(function(p){ var c=cellOf(p[0],p[1]), need=garNeed(c); return {q:wrapQ(p[0]),r:wrapR(p[1]),l:c.l||1,g:c.g||0,need:need}; }).filter(function(x){ return x.g<x.need; }), g=SPEC[CASTLE].gar;
+  scrollDialog({eyebrow:'Garrison', title:L.length?'Your castles need more soldiers':'Your castles are manned', cancel:null,
+    html:'<p>Every castle keeps soldiers inside it: <b>'+g[1]+'</b> at level I, <b>'+g[2]+'</b> at level II and <b>'+g[3]+'</b> at level III.</p>'
+      +(L.length?'<ul>'+L.map(function(x){ return '<li>Castle at <b>'+x.q+','+x.r+'</b>, level '+ROMAN[x.l]+': <b>'+x.g+' of '+x.need+'</b> soldiers.</li>'; }).join('')+'</ul>'
+        +'<p>A castle left short for two days can lose a level, and a level I castle left empty can crumble.</p><p><b>To fix it:</b> muster soldiers at any castle of yours. At the next harvest they walk in by themselves.</p>':''),
+    buttons:[{label:'Close',value:null,primary:true}]});
+}
+(function(){ var b=document.getElementById('s-gar'); b.addEventListener('click',garrisonBox); b.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); garrisonBox(); } }); })();
 function renderCoach(){
   var box=document.getElementById('coach'); if(!box) return;
   var p=coachPlan(); coach.plan=p;
@@ -15502,7 +15565,10 @@ function coachShow(how){                             // how: false = asked for i
     if(!auto && !mapInView()) showMapArea({behavior:'smooth',block:'center'});
     if(auto && !mapInView()) return;
     var nc=nearView(p.target[0],p.target[1]), sp=toScreen(nc[0],nc[1]);
-    if(sp[0]<S*1.5 || sp[0]>W-S*1.5 || sp[1]<S*2.2 || sp[1]>H-S*1.5){ centreOn(nc[0],nc[1]); }
+    if(sp[0]<S*1.5 || sp[0]>W-S*1.5 || sp[1]<S*2.2 || sp[1]>H-S*1.5){
+      if(auto) return;                                // (1 Jan 2027, Pietro) an idea nobody asked for never moves the map
+      centreOn(nc[0],nc[1]);
+    }
     coach.target={q:wrapQ(p.target[0]), r:wrapR(p.target[1]), glow:!!p.glow, label:p.label||'Not sure? Try here', until:clock()+15};
     coach.following=true;
     coachKick();

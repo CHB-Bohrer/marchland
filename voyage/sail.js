@@ -7,7 +7,7 @@
 var V=Voyage, R=V.R, COLS=V.COLS, ROWS=V.ROWS, G=V.G, h2=V.h2, idx=V.idx, R3=Math.sqrt(3), $=function(i){ return document.getElementById(i); };
 var DEMO=window.VOYAGE_DEMO||null, DBU='https://marchland-352fc-default-rtdb.firebaseio.com', GAME='OCT26', ROLL='voyage_2027';
 try{ var tm=/[?&]game=(test[A-Za-z0-9_-]{0,20})/i.exec(location.search); if(tm){ GAME=tm[1]; ROLL='voyage_'+tm[1]; } }catch(e){}
-var GIFTS={clean:['Clean ship','Your crew never falls sick at sea.'],fleet:['Great fleet','You have one extra ship, free. Sea monsters do not count it.'],passage:['Hidden passage','Once, one of your fleets gets a whole extra day of moves.'],plunder:['Plunder','The first sea monster you beat leaves you a chest of '+R.chest+' goods.'],
+var GIFTS={clean:['Clean ship','Your crew never falls sick at sea.'],fleet:['Great fleet','You have one extra ship, free. Sea monsters do not count it.'],passage:['Hidden passage','Once, one of your fleets gets a whole extra day of moves. It does not come back.'],plunder:['Plunder','The first sea monster you beat leaves you a chest of '+R.chest+' goods.'],
  few:['Few against many','A fleet of three ships or fewer hits more often. A lone ship hits best.'],rescue:['No one left behind','If a ship of yours goes down, everyone aboard is saved.'],wind:['Fair winds','You get '+R.windMove+' moves a day in place of '+R.move+'.'],sight:['Far sight','You see '+R.farSight+' squares through the fog in place of '+R.sight+'.'],
  friends:['Friends ashore','Your first trades in the new land will cost nothing to send.'],hold:['Full hold','You will land with extra cargo.'],dread:['Dreaded name','The first sea monster to find you turns and flees.'],charts:['Master charts','The sea monsters are marked on your map.']};
 var cv=$('map'), ctx=cv.getContext('2d'), W=0, H=0, D=1, S=34, camX=0, camY=0, look=null, T=0, REDUCE=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -208,7 +208,7 @@ function chips(){
 }
 function btns(list){ return '<div class="row">'+list.map(function(b,i){ return '<button data-b="'+i+'" class="'+(b[2]||'')+'"'+(b[3]?' disabled':'')+'>'+b[0]+'</button>'; }).join('')+'</div>'; }
 function wire(el,B){ el.querySelectorAll('[data-b]').forEach(function(b){ b.onclick=function(){ B[+b.dataset.b][1](); }; }); }
-function panel(h,p,B){ $('panel').innerHTML='<h1>'+h+'</h1>'+(log.length?'<ul class="log" aria-live="polite">'+log.slice(-3).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>':'<p>'+p+'</p>')+(B.length?btns(B):''); wire($('panel'),B); }
+function panel(h,p,B,note){ $('panel').innerHTML='<h1>'+h+'</h1>'+(log.length?'<ul class="log" aria-live="polite">'+log.slice(-3).map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>':'<p>'+p+'</p>')+(note?'<p>'+note+'</p>':'')+(B.length?btns(B):''); wire($('panel'),B); }
 function link(u){ return function(){ location.href=u; }; }
 function paint(){
   clock(); if(!G0&&ME===null) return panel('Sign in first','Open Marchland on this device and enter your name and PIN. Then come back to the harbour.',[['Go to Marchland',link('../')]]);
@@ -221,16 +221,28 @@ function paint(){
   if(out&&V.around(f).some(function(q){ return V.isNew(q.q,q.r); })&&!m) p='You have reached the new land! It is not open yet, so drop anchor here. Your crew stays fed and well in the shallows. '+hold(f);
   X.forEach(function(t){ B.push(['Fire on '+(t.kind?'the '+t.kind:esc(V.name(G0,t.own))),function(){ aimAt(f,t); },'w',no]); });
   if(m&&V.aboard(f)>=R.bait) B.push(['Throw the '+m.kind+' '+R.bait+' goods',function(){ order('bait',[f.id,m.id]); },'q',no]);
-  if(out&&V.shoreBy(f)&&(f.sick||f.food<R.food||f.hull<f.ships*R.hull)) B.push(['Go ashore ('+R.shore+' moves)',function(){ order('ashore',[f.id]); },'q',no||f.left<R.shore]);
-  if(out&&gift()==='passage'&&!P.used.passage) B.push(['Take the hidden passage',function(){ order('passage',[f.id]); },'q',no]);
+  if(out&&V.shoreBy(f)&&(f.sick||f.food<R.food||f.hull<f.ships*R.hull)) B.push(['Go ashore ('+R.shore+' moves)',function(){ ashoreBox(f); },'q',no||f.left<R.shore]);
+  if(out&&gift()==='passage'&&!P.used.passage) B.push(['Take the hidden passage',function(){ passageBox(f); },'q',no]);
   if(out&&f.ships>1&&mine().length<R.fleets) B.push(['Split the fleet',function(){ splitBox(f); },'q',no]);
   if(out&&J) B.push(['Join '+esc(J.name.toLowerCase()),function(){ order('join',[f.id,J.id]); },'q',no]);
   if(V.inPort(G0,ME)===f&&V.room(f)) B.push(['Load goods',function(){ loadBox(f); },out||V.aboard(f)?'q':'',no]);
   B.push(['Build ships',harbour,out?'q':'',no]);
   B.push(['Ship’s log',logBox,'q']);
   if(DEMO) B.push(['Skip 4 hours',function(){ DEMO.skip(); passHours(); },'end',no]);
-  panel(h,p,B);
+  panel(h,p,B,out?gunNote(f,X):'');
 }
+/* why a fleet can or cannot fire, said whenever it has fired or someone is near (1 Jan 2027: Pietro's second fleet had no Fire button and nothing said why) */
+function gunNote(f,X){
+  var near=G0.fleets.filter(function(e){ return e.own!==ME&&sees(e)&&V.dist(e,f)<=R.sight; }).concat(G0.monsters.filter(function(m){ return m.up&&sees(m)&&V.dist(m,f)<=R.sight; }));
+  if(f.fired) return '<b>Cannons:</b> this fleet has fired. It can fire again at '+local(R.start+(V.due(now())+1)*R.tickMs)+'.';
+  if(!near.length||X.length) return '';
+  if(!V.gunsOf(f)) return '<b>Cannons:</b> too few healthy crew to fire.';
+  if(V.calm(f)) return '<b>Cannons:</b> nobody can fire from the pale shallows. Sail into dark water first.';
+  if(near.some(function(e){ return !e.kind&&V.dist(e,f)<=R.range; })) return '<b>Cannons:</b> ready, but a ship in the pale shallows cannot be hit.';
+  return '<b>Cannons:</b> ready. They reach '+R.range+' squares, and nobody is that close.';
+}
+function ashoreBox(f){ box('<h2>Go ashore?</h2><p>It takes '+R.shore+' of your moves. The crew brings back fresh food for '+(R.food+1)*4+' hours, half of the sick get well, and some of the damage to the ships is mended.</p>',[['Go ashore',function(){ shut(); order('ashore',[f.id]); }],['Not now',shut,'q']]); }
+function passageBox(f){ box('<h2>Take the hidden passage?</h2><p>This fleet gets '+R.passage+' extra moves right now. It works once in the whole voyage and does not come back.</p>',[['Take it',function(){ shut(); order('passage',[f.id]); }],['Save it for later',shut,'q']]); }
 function hold(f){ var n=V.aboard(f); return n?'Aboard: '+V.list(f.c)+'.':'Nothing is loaded yet.'; }
 function aimAt(f,t){ if(t.kind) return order('fire',[f.id,t.id]); var n=esc(V.name(G0,t.own)); box('<h2>Fire on '+n+'?</h2><p>'+n+' will fire back if they can, and everyone will hear about any ship that sinks.</p>',[['Fire',function(){ shut(); order('fire',[f.id,t.id]); },'w'],['Hold fire',shut,'q']]); }
 function box(html,B){ var d=$('dlg'); d.innerHTML=html+btns(B); wire(d,B); if(!d.open) d.showModal(); }
@@ -257,7 +269,7 @@ function loadBox(f){
 }
 function logBox(){ var L=G0.log.filter(function(l){ return l.w.indexOf(ME)>=0||l.w.indexOf('*')>=0; }).slice(-16).reverse(), g=gift(), P=G0.P[ME]; box('<h2>Ship’s log</h2><p><b>'+esc(capName(P.cap))+'</b>. '+(g?GIFTS[g][0]+': '+GIFTS[g][1]:'You will soon find out what your captain can do.')+'</p>'+(L.length?'<ul>'+L.map(function(l){ return '<li><b>Day '+(Math.floor(l.t/R.day)+1)+'</b>: '+esc(l.x)+'</li>'; }).join('')+'</ul>':'<p>Nothing has happened yet.</p>'),[['Close',shut]]); }
 var TIP='<p class="tip"><b>Tip:</b> you don’t have to use all your moves at one sitting. Keep a few back, and you can still slip away from a monster, a storm or a rival later in the day.</p>';
-function rules(){ return '<ul><li><b>Moves:</b> every fleet gets '+R.move+' a day, big or small, and they come back at '+local(R.start)+'. They cost no marches.</li><li><b>Pale water is safe.</b> In the shallows beside land nobody can fire on you, and no monster or storm can reach you. A crew resting there gets fresh food and gets well, so stop there before you close the game.</li><li><b>Goods:</b> each ship holds '+num(R.hold)+'. Load grain, timber, stone and iron in your own harbour. If a ship sinks, its goods sink too, but a player who sinks it can fish out up to half.</li><li><b>Cannons:</b> a fleet can fire once every 4 hours at anything within '+R.range+' squares. Whoever you hit fires back. Sick crew cannot man the guns.</li><li><b>Sea monsters:</b> a big fleet is noticed from further away and hit harder, so splitting up is safer. A monster rises first and bites 4 hours later. When it has sunk a ship it leaves for a day.</li><li><b>Sickness:</b> fever can break out, and scurvy comes when fresh food runs out. Go ashore at an island to restock and heal.</li><li><b>Fleets:</b> you can have up to '+R.fleets+'. Split and join them when you like.</li><li><b>If you lose every ship,</b> one last ship is waiting in your harbour, so nobody is knocked out.</li><li><b>The new land</b> is in the east. It opens a few days after the ships leave.</li></ul>'; }
+function rules(){ return '<ul><li><b>Moves:</b> every fleet gets '+R.move+' a day, big or small, and they come back at '+local(R.start)+'. They cost no marches.</li><li><b>Pale water is safe.</b> In the shallows beside land nobody can fire on you, and no monster or storm can reach you. A crew resting there gets fresh food and gets well, so stop there before you close the game.</li><li><b>Goods:</b> each ship holds '+num(R.hold)+'. Load grain, timber, stone and iron in your own harbour. If a ship sinks, its goods sink too, but a player who sinks it can fish out up to half.</li><li><b>Cannons:</b> each fleet can fire once every 4 hours at anything within '+R.range+' squares. Whoever you fire on fires back if they can, and that uses their shot. If you split a fleet after it has fired, both halves have to wait. Nobody can fire from the pale shallows or into them. Sick crew cannot man the guns.</li><li><b>Sea monsters:</b> a big fleet is noticed from further away and hit harder, so splitting up is safer. A monster rises first and bites 4 hours later. When it has sunk a ship it leaves for a day.</li><li><b>Sickness:</b> fever can break out, and scurvy comes when fresh food runs out. Go ashore at an island to restock and heal: it takes '+R.shore+' moves, and brings fresh food for '+(R.food+1)*4+' hours.</li><li><b>Fleets:</b> you can have up to '+R.fleets+'. Split and join them when you like.</li><li><b>If you lose every ship,</b> one last ship is waiting in your harbour, so nobody is knocked out.</li><li><b>The new land</b> is in the east. It opens a few days after the ships leave.</li></ul>'; }
 function splitBox(f){
   var k=Math.floor(f.ships/2), sick=false;
   function show(){ var n=''; for(var i=1;i<f.ships;i++) n+='<button data-n="'+i+'" class="'+(i===k?'':'q')+'" aria-pressed="'+(i===k)+'">'+i+'</button>';
